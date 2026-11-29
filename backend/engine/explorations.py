@@ -75,7 +75,7 @@ ECC_CURVES: dict[str, dict[str, Any]] = {
     "gf2_4": {
         "id": "gf2_4",
         "name": "Teaching Curve · GF(2^4)",
-        "standard": "Stallings Ch. 10 binary curve pedagogy over GF(2^4)",
+        "standard": "Teaching example (Stallings Ch. 10)",
         "m": 4,
         "a": 1,
         "b": 1,

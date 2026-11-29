@@ -35,6 +35,7 @@ import {
   showFeedbackPopup,
   showInspectorPopup,
   TRACE_STEP_LIMIT_BITS,
+  toSuperscriptDigits,
 } from "./notation.js";
 import { setupAssistant } from "./assistant.js";
 import { createTraceView } from "./traces.js";
@@ -361,7 +362,7 @@ function renderOperands() {
       setMathText($("modulus-lock-badge"), "Locked to GF(2^" + degree + ")");
       setMathText(
         $("b-modulus-context"),
-        op === "modulo" ? "Reducing A(x) mod m(x)" : "Inverting A(x)^-1 mod m(x)",
+        op === "modulo" ? "Computing A(x) mod m(x)" : "Computing the inverse A(x)^-1 mod m(x)",
       );
 
       if (field) {
@@ -1021,7 +1022,9 @@ async function init() {
     const [catalog, tutorial] = await Promise.all([api("fields"), api("tutorial")]);
     for (const field of catalog.fields) {
       fields.set(field.m, field);
-      const option = element("option", field.m + " bits");
+      // e.g. "GF(2⁸) · 8 bits (AES)" so the menu says which field is which.
+      const tag = field.m === 8 ? " (AES)" : field.m === 163 ? " (default)" : field.category === "nist" ? " (NIST)" : "";
+      const option = element("option", "GF(2" + toSuperscriptDigits(field.m) + ") · " + field.m + " bits" + tag);
       option.value = field.m;
       $("field").append(option);
     }

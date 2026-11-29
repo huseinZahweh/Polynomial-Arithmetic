@@ -5,7 +5,7 @@
     {
       "id": 1,
       "title": "Bits as polynomial coefficients",
-      "body": "GF(2^m) has 2^m elements. Each is represented by a polynomial of degree less than m, with coefficients 0 or 1. Bit i is the coefficient of x^i. Addition and subtraction use XOR because 1 + 1 = 0 modulo 2.",
+      "body": "A Galois field (finite field) is a finite set in which you can add, subtract, multiply and divide (except by 0), and every result stays in the set. GF(2^m) has 2^m elements. Each is represented by a polynomial of degree less than m, with coefficients 0 or 1. Bit i is the coefficient of x^i. Addition and subtraction use XOR because 1 + 1 = 0 modulo 2.",
       "key_points": [
         "In GF(2^8), 01010111 = {57} = x^6 + x^4 + x^2 + x + 1.",
         "Addition and subtraction give the same result in characteristic 2.",
@@ -25,7 +25,7 @@
     {
       "id": 3,
       "title": "Multiply by shifting, invert with Extended Euclid",
-      "body": "For each bit i of the multiplier, compute x^i times the first operand by shifting and reducing. XOR the values selected by the set bits. For an inverse, run Extended Euclid with A = (1, 0, m(x)) and B = (0, 1, b(x) mod m(x)). In each round divide A3 by B3, subtract the quotient times B from A using XOR, and shift the triples.",
+      "body": "For each bit i of the multiplier, compute x^i times the first operand by shifting and reducing. XOR the values selected by the set bits. For an inverse, run Extended Euclid with A = (1, 0, m(x)) and B = (0, 1, b(x) mod m(x)). In each round, divide A3 by B3, subtract the quotient times B from A (using XOR), and move the triples along.",
       "key_points": [
         "The Shift-and-XOR tables show the shifted values and the selected values' cumulative XOR.",
         "If B3(x) = 1, B2(x) gives the inverse modulo m(x).",

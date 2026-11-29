@@ -206,7 +206,7 @@
             <label><span class="field-label">Polynomial</span><input type="text" id="custom-modulus" value="" placeholder="Enter modulus m(x)" spellcheck="false" autocomplete="off" required></label>
             <label><span class="field-label">Input notation</span><select id="modulus-base"><option value="algebraic">Polynomial</option><option value="hex">Hexadecimal</option><option value="binary">Binary</option></select></label>
           </div>
-          <p class="meta">Use a binary polynomial of degree 2 to 571 (for example <code>x^8 + x^4 + x^3 + x + 1</code>; pasted superscripts like <code>x<sup>8</sup></code> are accepted automatically).</p>
+          <p class="meta">Enter a polynomial of degree 2 to 571, for example x<sup>8</sup> + x<sup>4</sup> + x<sup>3</sup> + x + 1. Type exponents as <code>x^8</code>; pasted superscripts also work.</p>
           <div class="experiment-actions">
             <button type="submit" class="primary">Check irreducibility</button>
             <button type="button" class="outline" id="modulus-random">Random polynomial</button>
@@ -228,7 +228,7 @@
       <header class="hero">
         <div>
           <h1 tabindex="-1">Cryptographic applications</h1>
-          <p>See the same GF(2<sup>m</sup>) polynomial arithmetic power XTS-AES disk encryption, NIST binary elliptic curves, AES-GCM GHASH authentication, and the AES S-Box byte substitution.</p>
+          <p>See how the same GF(2<sup>m</sup>) arithmetic powers real cryptography: disk encryption (XTS-AES), elliptic curves, AES-GCM authentication and the AES S-box.</p>
         </div>
         <div class="hero-math" id="app-hero-badge" aria-hidden="true"><span id="app-hero-field">GF(2<sup>128</sup>)</span><code id="app-hero-std">IEEE 1619</code></div>
       </header>
@@ -243,7 +243,7 @@
       <section id="app-panel-xts" class="applications-subpanel" role="tabpanel" aria-labelledby="app-tab-xts">
         <section class="panel experiment-form" aria-labelledby="xts-form-title">
           <h2 id="xts-form-title">XTS-AES GF(2<sup>128</sup>) Tweak Multiplier</h2>
-          <p class="meta app-intro">IEEE 1619-2007 / Stallings Ch. 6 disk sector encryption masks each 128-bit block using <code>C<sub>j</sub> = E<sub>K<sub>1</sub></sub>(P<sub>j</sub> ⊕ T<sub>j</sub>) ⊕ T<sub>j</sub></code>, advancing the tweak by <code>T<sub>j</sub> = T<sub>0</sub> ⊗ α<sup>j</sup> mod (x<sup>128</sup> + x<sup>7</sup> + x<sup>2</sup> + x + 1)</code>. Whenever the top bit <code>b<sub>127</sub> = 1</code>, shifting left overflows <code>x<sup>128</sup></code> and triggers an XOR with <code>0x87</code>.</p>
+          <p class="meta app-intro">XTS-AES encrypts disk sectors. Each 128-bit block gets its own tweak <code>T<sub>j</sub></code>, and every tweak is the previous one multiplied by x in GF(2<sup>128</sup>): shift left by one bit and, if the top bit <code>b<sub>127</sub></code> falls off, XOR <code>0x87</code> (because x<sup>128</sup> = x<sup>7</sup> + x<sup>2</sup> + x + 1). Standard: IEEE 1619-2007 (Stallings Ch. 6).</p>
           <form id="xts-form">
             <div class="experiment-inputs xts-inputs">
               <label><span class="field-label">Initial 128-bit tweak <i>T</i><sub>0</sub> (hex)</span><input type="text" id="xts-t0" value="" placeholder="Enter 128-bit tweak T0 (hex)" spellcheck="false" autocomplete="off" required></label>
@@ -272,8 +272,8 @@
 
       <section id="app-panel-ecc" class="applications-subpanel" role="tabpanel" aria-labelledby="app-tab-ecc" hidden>
         <section class="panel experiment-form" aria-labelledby="ecc-form-title">
-          <h2 id="ecc-form-title">Polynomial / Binary Elliptic Curve (E<sub>2<sup>m</sup></sub>(a,b)) Explorer</h2>
-          <p class="meta app-intro">Stallings Ch. 10 &amp; NIST FIPS 186-4 / SEC 2 non-supersingular binary curves satisfy <code>y<sup>2</sup> + xy = x<sup>3</sup> + ax<sup>2</sup> + b</code> modulo irreducible polynomial <code>m(x)</code> (coefficients <code>a</code> and <code>b</code>, as well as <code>x</code> and <code>y</code>, are polynomials in <code>GF(2<sup>m</sup>)</code>). Every point doubling (<code>R = 2P</code>), point addition (<code>R = P + Q</code>), and ECDH scalar multiplication runs directly on our finite-field engine (<code>⊕</code>, Shift-and-XOR <code>×</code>, and Extended Euclid <code>÷</code>).</p>
+          <h2 id="ecc-form-title">Binary Elliptic Curves (E<sub>2<sup>m</sup></sub>(a, b))</h2>
+          <p class="meta app-intro">A binary elliptic curve is the set of points (x, y) with <code>y<sup>2</sup> + xy = x<sup>3</sup> + ax<sup>2</sup> + b</code>, where x, y, a and b are elements of GF(2<sup>m</sup>). Doubling and adding points needs only field operations: division (Extended Euclid ÷), multiplication (Shift-and-XOR ×) and addition (XOR ⊕). Choose the small teaching curve or NIST B-163, and pick two private keys for an ECDH key exchange. Standards: NIST FIPS 186-4, SEC 2 (Stallings Ch. 10).</p>
           <form id="ecc-form">
             <div class="experiment-inputs ecc-inputs">
               <label><span class="field-label">Curve &amp; field</span><select id="ecc-curve">
@@ -309,7 +309,7 @@
       <section id="app-panel-ghash" class="applications-subpanel" role="tabpanel" aria-labelledby="app-tab-ghash" hidden>
         <section class="panel experiment-form" aria-labelledby="ghash-form-title">
           <h2 id="ghash-form-title">GCM · GHASH Calculator (GF(2<sup>128</sup>))</h2>
-          <p class="meta app-intro">Compute the GHASH value of 1-8 complete 128-bit blocks using NIST SP 800-38D: <code>Y<sub>i</sub> = (Y<sub>i-1</sub> ⊕ X<sub>i</sub>) · H mod (x<sup>128</sup> + x<sup>7</sup> + x<sup>2</sup> + x + 1)</code>. In this standard, the leftmost block bit is the constant polynomial coefficient. For GCM, supply the correctly padded AAD/ciphertext and length block. A complete GCM authentication tag also requires the AES counter mask; this calculator returns the GHASH value only.</p>
+          <p class="meta app-intro">GHASH is the authentication part of AES-GCM. It folds 1 to 8 blocks of 128 bits into one value: <code>Y<sub>i</sub> = (Y<sub>i-1</sub> ⊕ X<sub>i</sub>) · H</code> in GF(2<sup>128</sup>), modulo x<sup>128</sup> + x<sup>7</sup> + x<sup>2</sup> + x + 1. The bit order follows NIST SP 800-38D (the leftmost bit is the coefficient of 1). This computes the GHASH value only: a full GCM tag also needs the padded data, the length block and the AES counter mask.</p>
           <form id="ghash-form">
             <div class="experiment-inputs ghash-inputs">
               <label><span class="field-label">Hash subkey <i>H</i> (128-bit hex)</span><input type="text" id="ghash-h" value="" placeholder="Enter 128-bit hash key H (hex)" spellcheck="false" autocomplete="off" required></label>
@@ -341,7 +341,7 @@
       <section id="app-panel-aes" class="applications-subpanel" role="tabpanel" aria-labelledby="app-tab-aes" hidden>
         <section class="panel experiment-form" aria-labelledby="aes-form-title">
           <h2 id="aes-form-title">AES S-Box Byte Substitution (GF(2<sup>8</sup>))</h2>
-          <p class="meta app-intro">FIPS 197 §5.1.1 / Stallings Ch. 5 transforms one input byte in two stages: multiplicative inversion in <code>GF(2<sup>8</sup>)</code> modulo <code>m(x) = x<sup>8</sup> + x<sup>4</sup> + x<sup>3</sup> + x + 1</code> (<code>0x11B</code>, mapping <code>00 → 00</code>), followed by an 8-bit affine XOR with four cyclic left rotations and constant <code>0x63</code>.</p>
+          <p class="meta app-intro">The AES S-box replaces each byte in two steps. First, take its multiplicative inverse in GF(2<sup>8</sup>) modulo x<sup>8</sup> + x<sup>4</sup> + x<sup>3</sup> + x + 1 (hex 11B); 00 stays 00. Then apply the affine transformation: XOR the result with its four left rotations and the constant 63. Standard: FIPS 197 §5.1.1 (Stallings Ch. 5).</p>
           <form id="aes-form">
             <div class="experiment-inputs aes-inputs">
               <label><span class="field-label">Input byte</span><input type="text" id="aes-byte" value="" placeholder="Enter byte (00 to FF)" spellcheck="false" autocomplete="off" required></label>
@@ -622,7 +622,7 @@
         </svg>
       </div>
       <p class="upload-dropzone-primary">Drag and drop a <code>.txt</code> or <code>.json</code> file here</p>
-      <p class="upload-dropzone-prompt">Click anywhere here to browse files</p>
+      <p class="upload-dropzone-prompt">or click to choose a file</p>
       <span class="upload-dropzone-hint">Accepted formats: <code>.txt</code>, <code>.json</code> · hex, binary or algebraic · up to 4,194,304 bits per operand</span>
       <input id="file" type="file" aria-label="Upload operand file" accept=".txt,.json" hidden>
     </div>
@@ -631,7 +631,7 @@
       <div class="upload-format-grid">
         <div class="upload-format-card">
           <div class="upload-format-head">
-            <strong><code>.txt</code> Format</strong>
+            <strong><code>.txt</code> format</strong>
             <button type="button" id="download-sample-txt" class="quiet upload-sample-btn">Download sample .txt</button>
           </div>
           <p class="meta">Use <code>A:</code> and optional <code>B:</code> lines, <code>#</code> comments, and <code>---</code> or <code>===</code> separators between pairs.</p>
@@ -644,7 +644,7 @@ A: 95</code></pre>
         </div>
         <div class="upload-format-card">
           <div class="upload-format-head">
-            <strong><code>.json</code> Format</strong>
+            <strong><code>.json</code> format</strong>
             <button type="button" id="download-sample-json" class="quiet upload-sample-btn">Download sample .json</button>
           </div>
           <p class="meta">Provide a <code>"pairs"</code> array with <code>"a"</code>, optional <code>"b"</code>, and <code>"base"</code> (<code>"hex"</code>, <code>"bin"</code>, or <code>"algebraic"</code>).</p>

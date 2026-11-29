@@ -225,7 +225,7 @@ def _dispatch(
         result, eea_trace = EXTENDED_EUCLID_GF2M(mod_poly, m, a, trace=want_trace)
         proof = VERIFY_INVERSE(a, result, mod_poly, m)
         ver = Verification(
-            label="A(x) * A(x)^-1 mod m(x) = 1",
+            label="A(x) × A(x)^-1 mod m(x) = 1",
             passed=bool(proof["passed"]),
             proof=proof,
         )
@@ -241,7 +241,7 @@ def _dispatch(
             result, div_trace = gf2m_multiply(a, b_inv, mod_poly, m), None
         proof = VERIFY_DIVISION(a, b, result, mod_poly, m)
         ver = Verification(
-            label="(A(x)/B(x)) * B(x) mod m(x) = A(x)",
+            label="(A(x) / B(x)) × B(x) mod m(x) = A(x)",
             passed=bool(proof["passed"]),
             proof=proof,
         )

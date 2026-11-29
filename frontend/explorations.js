@@ -297,8 +297,8 @@ function setupModulus(api, currentField, reportError) {
     });
     status("modulus-status", (data.irreducible ? "Irreducible" : "Reducible") + " · degree " + data.degree, data.irreducible);
     $("modulus-conclusion").textContent = data.irreducible
-      ? "Every GCD is 1, so there are no factors of degree at most half the modulus degree. This modulus defines a field."
-      : "The modulus factors into two nonzero remainders whose product reduces to zero.";
+      ? "Every GCD check equals 1, so the polynomial has no factor of degree up to half its own degree. It is irreducible and defines a field."
+      : "It factors into two smaller nonzero polynomials, so it cannot define a field: modulo this polynomial, their product would be 0.";
     $("modulus-witness").replaceChildren();
     if (data.witness) {
       const witness = data.witness;
@@ -306,16 +306,16 @@ function setupModulus(api, currentField, reportError) {
       box.append(
         element("h3", "Two nonzero factors"),
         mathElement("code", "(" + witness.a.poly + ") × (" + witness.b.poly + ") = " + witness.product.poly),
-        element("p", "Hex " + hex(witness.a) + " × " + hex(witness.b) + " leaves remainder " + hex(witness.remainder) + "."),
+        element("p", "In hex: " + hex(witness.a) + " × " + hex(witness.b) + " leaves remainder " + hex(witness.remainder) + " modulo the polynomial."),
       );
       if (data.split_with_berlekamp) {
-        box.append(element("p", "The first nontrivial GCD was the entire modulus. A binary linear system split it into smaller factors."));
+        box.append(element("p", "The first GCD that was not 1 was the whole polynomial (all of its factors have the same degree), so Berlekamp's method split it into smaller factors."));
       }
       $("modulus-witness").append(box);
     }
     const explanation = mathElement(
       "p",
-      "Each row computes gcd(f(x), x^(2^i) + x) to test whether f(x) has any irreducible factor of degree i; if every checkpoint up to floor(deg(f)/2) equals 1, no non-trivial factors exist and f(x) is irreducible.",
+      "Each row computes gcd(f(x), x^(2^i) + x) to test whether f(x) has an irreducible factor of degree i. If every row up to floor(deg(f)/2) equals 1, f(x) has no nontrivial factors, so it is irreducible.",
       "meta modulus-gcd-explain",
     );
     $("modulus-checks").replaceChildren(
@@ -486,7 +486,7 @@ function setupApplications(api, reportError) {
       } else if (block.reduced_xor_87) {
         head.append(mathElement("span", "b_127 = 1 → x^128 overflow → XOR 0x87", "diff-tag diff-reduced"));
       } else {
-        head.append(mathElement("span", "b_127 = 0 → Pure left shift (<< 1)", "diff-tag diff-carried"));
+        head.append(mathElement("span", "b_127 = 0 → plain left shift (<< 1)", "diff-tag diff-carried"));
       }
 
       const hexBox = element("code", block.tweak_hex, "xts-tweak-hex");
@@ -494,8 +494,8 @@ function setupApplications(api, reportError) {
 
       if (block.block_index > 0) {
         const detailText = block.reduced_xor_87
-          ? "Previous MSB b_127 = 1 popped x^128; shifted value " + block.shifted_hex + " XORed with 0x87 (x^7 + x^2 + x + 1)."
-          : "Previous MSB b_127 = 0; shifted left by 1 bit without exceeding degree 127.";
+          ? "The top bit b_127 was 1, so the shift overflowed into x^128. The shifted value " + block.shifted_hex + " was XORed with 0x87 (x^7 + x^2 + x + 1)."
+          : "The top bit b_127 was 0, so a plain left shift was enough (no reduction).";
         row.append(mathElement("p", detailText, "meta xts-block-detail"));
       }
       chainEl.append(row);
@@ -556,10 +556,13 @@ function setupApplications(api, reportError) {
 
     // Curve names already carry their field ("NIST B-163 · GF(2^163)"); only add it when missing.
     setMathText($("ecc-curve-badge"), /GF\(/.test(curve.name) ? curve.name : curve.name + " · GF(2^" + mDeg + ")");
+    const allVerified = gOnCurve && dblOnCurve && addOnCurve && ecdh.shared_secret_matches && ecdh.all_points_on_curve;
     status(
       "ecc-status",
-      curve.name + " (" + curve.standard + ") · G, 2G, 3G, and ECDH shared secret K all verified on curve y^2 + xy = x^3 + ax^2 + b",
-      gOnCurve && dblOnCurve && addOnCurve && ecdh.shared_secret_matches && ecdh.all_points_on_curve,
+      allVerified
+        ? curve.name + ": G, 2G, 3G and the shared ECDH key all lie on the curve y^2 + xy = x^3 + ax^2 + b ✓"
+        : curve.name + ": at least one point failed the curve check. See the results below.",
+      allVerified,
     );
 
     // Curve parameters summary (aligned with classroom "Polynomial ECC" slide)
@@ -568,7 +571,9 @@ function setupApplications(api, reportError) {
     const dl = element("dl", undefined, "equivalents ecc-params-dl");
     dl.append(
       element("dt", "Curve equation"),
-      mathElement("dd", curve.equation + " mod m(x)   (a = " + curve.a.hex.toUpperCase() + "; a, b, x, y are polynomials)"),
+      mathElement("dd", curve.equation + "   with a = {" + (curve.a.hex.toUpperCase().replace(/^0+(?=.)/, "")) + "}; x, y, a and b are elements of GF(2^" + mDeg + ")"),
+      element("dt", "Standard"),
+      element("dd", curve.standard || "Teaching example"),
       element("dt", "Irreducible m(x)"),
       mathElement("dd", curve.modulus_poly),
       element("dt", "Parameter b"),
@@ -881,7 +886,7 @@ function setupApplications(api, reportError) {
     aesTrace.show(data.inverse_trace);
     aesAffine.show({
       trace_type: "tabular_steps",
-      title: "XOR by step",
+      title: "Affine transformation",
       headers: ["Term", "Added (hex)", "Added (binary)", "Running XOR (hex)"],
       rows: data.affine_rows.map(row => [row.label, hex(row.value), row.value.bin, hex(row.running)]),
       selected: (row, col) => row === data.affine_rows.length - 1 && col === 3,

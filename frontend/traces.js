@@ -471,16 +471,16 @@ function euclidKnowledgeTitle(trace, rowIndex, stagePrefix = "") {
   const isFinal = rowIndex === rows.length - 1;
   const success = trace.termination.b3_final === 1;
   if (isFinal && !success) {
-    return stagePrefix + "Step " + row.step + ": Terminated (B3(x) = 0): No Inverse Exists; A3(x) = gcd(m(x), b(x))";
+    return stagePrefix + "Step " + row.step + ": B3(x) = 0, so there is no inverse (A3(x) = gcd(m(x), b(x)))";
   }
   if (isFinal && success) {
-    return stagePrefix + "Step " + row.step + ": Inverse Found: gcd(m(x), b(x)) = B3(x) = 1 → B2(x) is b^-1(x)";
+    return stagePrefix + "Step " + row.step + ": B3(x) = 1, so B2(x) is the inverse b^-1(x)";
   }
   if (row.step === 0) {
-    return stagePrefix + "Step 0: Initialize Bézout Triples: A ← m(x), B ← b(x) mod m(x)";
+    return stagePrefix + "Step 0: Start with A = (1, 0, m(x)) and B = (0, 1, b(x) mod m(x))";
   }
   const qPoly = formatCellText(row.cells.Q.algebraic, "algebraic", (trace.m_degree ?? 8) > 8, trace.m_degree ?? 8);
-  return stagePrefix + "Step " + row.step + ": Divide A3(x) by B3(x) (Q = " + qPoly + ") & Update Bézout Remainder T3(x)";
+  return stagePrefix + "Step " + row.step + ": Divide A3(x) by B3(x) (Q = " + qPoly + ") and update both triples";
 }
 
 /**
@@ -495,13 +495,13 @@ function euclidKnowledgeTitle(trace, rowIndex, stagePrefix = "") {
 function multiplyKnowledgeTitle(step, stagePrefix = "", mDeg = 8) {
   if (step.i === 0) {
     const startHex = formatCellText(step.partial_hex, "hex", mDeg > 8, mDeg);
-    return stagePrefix + "Step 1: Start with A(x) = {" + startHex + "} (no shift yet) & Check Bit b_0 of B(x)";
+    return stagePrefix + "Step 1: Start with A(x) = {" + startHex + "} and check bit b_0 of B(x)";
   }
   const n = step.i + 1;
   if (step.reduced) {
-    return stagePrefix + "Step " + n + ": Shift Previous Term Left by 1 Bit (<< 1), Reduce ⊕ m(x), & Check Bit b_" + step.i + " of B(x)";
+    return stagePrefix + "Step " + n + ": Shift left by 1, reduce with m(x), and check bit b_" + step.i + " of B(x)";
   }
-  return stagePrefix + "Step " + n + ": Shift Previous Term Left by 1 Bit (<< 1) & Check Bit b_" + step.i + " of B(x)";
+  return stagePrefix + "Step " + n + ": Shift left by 1 and check bit b_" + step.i + " of B(x)";
 }
 
 /**
@@ -513,8 +513,8 @@ function multiplyKnowledgeTitle(step, stagePrefix = "", mDeg = 8) {
  * @returns {string} Educational step title.
  */
 function reductionKnowledgeTitle(row, idx, stagePrefix = "") {
-  return stagePrefix + "Step " + (idx + 1) + ": Cancel Leading Term x^" + row.target_degree +
-    " using m(x) << " + (row.shift > 0 ? row.shift : 0);
+  return stagePrefix + "Step " + (idx + 1) + ": Cancel the leading term x^" + row.target_degree +
+    " with m(x) << " + (row.shift > 0 ? row.shift : 0);
 }
 
 /**
@@ -526,8 +526,8 @@ function reductionKnowledgeTitle(row, idx, stagePrefix = "") {
  */
 function xorKnowledgeTitle(bit, stagePrefix = "") {
   const cancels = bit.a === 1 && bit.b === 1;
-  return stagePrefix + "Column x^" + bit.exp + ": Compute a_" + bit.exp + " ⊕ b_" + bit.exp + " mod 2" +
-    (cancels ? " (Cancel 1 ⊕ 1 → 0)" : bit.xor === 1 ? " (Keep x^" + bit.exp + ")" : " (Stays 0)");
+  return stagePrefix + "Column x^" + bit.exp + ": a_" + bit.exp + " ⊕ b_" + bit.exp +
+    (cancels ? " (1 ⊕ 1 = 0, the terms cancel)" : bit.xor === 1 ? " (x^" + bit.exp + " stays)" : " (stays 0)");
 }
 
 /**
@@ -1118,7 +1118,7 @@ function multiplyStepCard(trace, idx, compactValues, isCurrentRegion, stagePrefi
   const shiftBlock = element("div", undefined, "mul-subblock mul-shift-block " + shiftDiffClass);
   const shiftHead = element("div", undefined, "mul-subblock-head");
   shiftHead.append(
-    mathElement("h4", "1. Shift & Reduce", "mul-subblock-title"),
+    mathElement("h4", "1. Shift and reduce", "mul-subblock-title"),
     mathElement("span", shiftBadgeText, "diff-tag " + shiftDiffClass),
   );
 
@@ -1163,7 +1163,7 @@ function multiplyStepCard(trace, idx, compactValues, isCurrentRegion, stagePrefi
   const sumBlock = element("div", undefined, "mul-subblock mul-sum-block " + sumDiffClass);
   const sumHead = element("div", undefined, "mul-subblock-head");
   sumHead.append(
-    mathElement("h4", "2. Check Bit b_" + step.i + " & Update Sum", "mul-subblock-title"),
+    mathElement("h4", "2. Check bit b_" + step.i + " and update the sum", "mul-subblock-title"),
     mathElement("span", sumBadgeText, "diff-tag " + sumDiffClass),
   );
 
