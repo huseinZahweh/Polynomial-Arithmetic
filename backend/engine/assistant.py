@@ -41,7 +41,7 @@ from .polyrepr import ALGEBRAIC_TO_INT, INT_TO_ALGEBRAIC
 
 KNOWLEDGE_PATH = Path(__file__).resolve().parents[2] / "data" / "assistant_knowledge.json"
 
-VIEWS = ("calculator", "lessons", "visual", "game", "modulus", "applications", "compare")
+VIEWS = ("calculator", "lessons", "visual", "game", "modulus", "applications")
 
 # Minimum retrieval score for a confident knowledge-base answer.
 CONFIDENT_SCORE = 3.2
@@ -83,7 +83,6 @@ _SYNONYMS = {
     "xor": "xor", "exclusive": "xor",
     "verify": "verified", "verification": "verified", "proof": "verified",
     "animation": "visual", "animated": "visual",
-    "benchmark": "compare", "comparison": "compare",
     "chatbot": "assistant", "bot": "assistant",
 }
 
@@ -491,7 +490,7 @@ def _sbox(byte: int) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 _VIEW_ENTRY = {
     "calculator": "view-calculator", "lessons": "view-lessons", "visual": "view-visual",
-    "modulus": "view-modulus", "applications": "view-applications", "compare": "view-compare",
+    "modulus": "view-modulus", "applications": "view-applications",
     "game": "view-game",
 }
 
@@ -502,7 +501,6 @@ SUGGESTIONS = {
     "game": ["How do I play Bit Vault?", "How does Lightning Round work?", "What is multiplying by x?", "Why is addition XOR?"],
     "modulus": ["What is an irreducible polynomial?", "Is x^8 + 1 irreducible?", "Why these field sizes?"],
     "applications": ["Where does AES use GF(2^8)?", "S-box of 53", "What is XTS-AES?", "How is ECC related?"],
-    "compare": ["Why reduce during multiplication?", "How does Shift-and-XOR work?", "How fast is it?"],
 }
 
 _GREETING = re.compile(r"^\s*(hi|hello|hey|salam|marhaba|good (morning|afternoon|evening)|yo)\b[!. ]*$", re.I)

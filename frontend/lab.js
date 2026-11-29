@@ -474,15 +474,12 @@ function display(value, notation) {
 
 /**
  * Render the primary result card with full untruncated Hex, Binary, and Polynomial values
- * (using cleanly wrapped vertically scrollable containers for large fields), clear multiplication
- * comparison shortcut + helper note, verification badge, and untouched timing/bit/Hamming metrics.
+ * (using cleanly wrapped vertically scrollable containers for large fields), verification badge,
+ * and timing/bit/Hamming metrics.
  */
 function renderResult() {
   $("result").hidden = false;
   const full = Object.fromEntries(Object.keys(bases).map(key => [key, display(result.result, key)]));
-  const isMultiply = result.operation === "multiply";
-  $("compare-product").hidden = !isMultiply;
-  $("compare-product-hint").hidden = !isMultiply;
   $("result-base").textContent = bases[base].label;
 
   const resultValEl = $("result-value");
@@ -579,7 +576,7 @@ async function copyText(text, feedback, notice = $("notice")) {
 }
 
 /**
- * Determine the currently visible top-level workbench view (`calculator`, `lessons`, `modulus`, `applications`, `compare`).
+ * Determine the currently visible top-level workbench view (`calculator`, `lessons`, `visual`, `game`, `modulus`, `applications`).
  * @returns {string} Active view name.
  */
 function activeViewName() {
@@ -593,7 +590,6 @@ function activeViewName() {
  * - **`#lessons`:** Active `lesson` and `section` (`?lesson=1&section=1.2#lessons`).
  * - **`#modulus`:** Polynomial `mod` and `mod_base` (`hex`/`bin`/`poly`).
  * - **`#applications`:** Active `app` (`xts`, `ecc`, or `ghash`) plus sub-tab parameters (`t0`/`steps`, `curve`/`na`/`nb`, or `h`/`blocks`).
- * - **`#compare`:** Hex-compressed `m`, `a`, `b`.
  *
  * @returns {{url: string, label: string}} Full shareable URL and toast context label.
  * @throws {Error} When required calculator operands cannot be parsed.
@@ -949,18 +945,6 @@ const gameController = setupGame();
 const explorationsController = setupExplorations(api, {
   closeTour: setupPageTour(),
   currentField: () => fields.get(activeDegree()),
-  currentOperands: () => {
-    const a = readOperand("a");
-    const b = readOperand("b");
-    // Transfer the exact operands (Compare shows its own reduction). Only operands too long to
-    // send as text fall back to their reduced values from the last result, which multiply identically.
-    const huge = bitLength(a) > TRACE_STEP_LIMIT_BITS || bitLength(b) > TRACE_STEP_LIMIT_BITS;
-    if (huge && result && result.operands.b) {
-      const trim = hex => hex.replace(/^0+(?=.)/, "");
-      return { m: result.field.m, a: trim(result.operands.a.hex), b: trim(result.operands.b.hex) };
-    }
-    return { m: activeDegree(), a: a.toString(16), b: b.toString(16) };
-  },
   onLessonRoute: slug => lessonsController.selectLessonById(slug),
   onViewChange: viewName => {
     visualLabController.onViewChange(viewName);
@@ -1041,7 +1025,6 @@ async function init() {
       option.value = field.m;
       $("field").append(option);
     }
-    explorationsController.loadFields(catalog.fields);
     slides = tutorial.slides;
     $("presets").replaceChildren(...slides.flatMap(slide => slide.presets || []).map(presetButton));
     let invalidLink;
@@ -1053,7 +1036,7 @@ async function init() {
     renderOperands();
     operationsIndicator.update();
 
-    // Restore shared URL state for non-calculator views (#lessons, #visual, #modulus, #applications, #compare).
+    // Restore shared URL state for non-calculator views (#lessons, #visual, #modulus, #applications).
     const urlParams = new URLSearchParams(location.search);
     const initialView = activeViewName();
     if (initialView === "lessons") {

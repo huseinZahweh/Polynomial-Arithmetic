@@ -5,7 +5,7 @@
  * Original Author: Ali Zahreddine - Milestone 4, Integration & Milestone 6 (Waves 1-4).
  *
  * Provides contextual guided tours for all six lab views (Calculator, Lessons, Visual lab,
- * Modulus explorer, Applications, Compare multiplication), dynamically falling back to the
+ * Field Quest, Modulus explorer, Applications), dynamically falling back to the
  * triggering action button whenever a step's result section has not yet been calculated, and
  * automatically re-highlighting newly rendered results on `lab:calculation-result` events.
  */
@@ -36,11 +36,8 @@ const calculatorSteps = [
     "Every calculation opens in Step view with built-in Previous → Current comparison from Step 1 onward. Switch to All steps grid (inline 4-step pagination with Show more) or Classic table (with a color highlight legend). Playback controls lock automatically outside Step view."],
   ["#trace-body", "Open Full-Value & Step Breakdown Popups",
     "In large fields (GF(2^163) to GF(2^571)), click any truncated value marked with an expand icon to open the Full Value Inspector popup with Hex, Binary, Polynomial, and a Copy button. Inside Extended Euclid steps click How Q / T1 / T2 / T3 is calculated, or click Show Shift & XOR illustration in multiplication steps."],
-  ["#compare-product", "Compare multiplication methods",
-    "Click Compare multiplication methods to run Shift-and-XOR side-by-side against Carry-Free Multiplication + Euclidean Long Division on the exact same field and operands.",
-    ["#presets", "Load the Chapter 4 example to show the comparison shortcut."]],
   ["#share", "Share a link to any page",
-    "Share link encodes your active page and parameters into a compact URL. Open it in another tab to restore the exact calculation, lesson section, modulus check, application demo, or comparison. Need help later? Close the tour and press Ask the guide (bottom right) to find any page or get a concept explained."],
+    "Share link encodes your active page and parameters into a compact URL. Open it in another tab to restore the exact calculation, lesson section, modulus check, or application demo. Need help later? Close the tour and press Ask the guide (bottom right) to find any page or get a concept explained."],
 ];
 
 /**
@@ -131,23 +128,6 @@ const walkthroughs = {
       ["#xts-results", "Inspect results across all four standards",
         "Spot x^128 overflows (XOR 0x87) in XTS-AES, verify NIST B-163 doubling/addition/ECDH in Binary ECC, chain 128-bit GHASH blocks in GCM · GHASH, or trace GF(2^8) inversion and affine XOR rows in AES S-Box.",
         ["#xts-form button[type=submit]", "Click Compute tweak chain to display the 128-bit sector tweaks."]],
-    ],
-  },
-  compare: {
-    name: "Multiplication walkthrough",
-    fallback: ["#compare-form button[type=submit]", "Click Compare methods to run both methods."],
-    steps: [
-      ["#compare-form", "Give both methods the same inputs",
-        "Enter two hex operands (or click Random operands / Use calculator operands) and select a field degree. Compare multiplication methods in the calculator brings its exact field and operands here and runs both methods."],
-      ["#compare-results", "Compare the remainders",
-        "Shift and XOR reduces during multiplication. Carry-free multiplication forms the raw product first, then uses long division. Both give identical remainders."],
-      ["#compare-shift-body", "Follow the multiplier bits",
-        "Step through each shift and XOR or switch to All steps grid or Classic table to compare rows.",
-        ["#compare-form button[type=submit]", "Compare a product with a nonzero multiplier to see the bit steps."], ".multiplier-bits"],
-      ["#compare-division-body", "Follow the long-division steps",
-        "Carry-free multiplication forms the raw product first, and each long-division step shifts the modulus and XORs it to cancel the leading term until the remainder matches Shift and XOR."],
-      ["#compare-benchmark", "Benchmark both methods",
-        "Click Run benchmark to compare median times at 163 and 571 bits. Both methods receive the same seeded operands at each degree, with trace generation left out of the timing."],
     ],
   },
 };

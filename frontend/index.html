@@ -8,7 +8,6 @@
     3b. #game        - Field Quest learning game: Bit Vault puzzles (12 levels) and the Lightning Round quiz
     4. #modulus      - Binary polynomial irreducibility checker & factor witness lab
     5. #applications - Real-world GF(2^m) applications: XTS-AES GF(2^128), Binary ECC (GF(2^4) + NIST B-163), GCM / GHASH GF(2^128), and AES S-Box GF(2^8)
-    6. #compare      - Shift-and-XOR vs. carry-free + long-division comparison & 163/571-bit benchmark
 -->
 <!doctype html>
 <html lang="en">
@@ -49,7 +48,6 @@
       <a href="#game" data-lab-tab="game">Field Quest</a>
       <a href="#modulus" data-lab-tab="modulus">Modulus explorer</a>
       <a href="#applications" data-lab-tab="applications">Applications</a>
-      <a href="#compare" data-lab-tab="compare">Compare multiplication</a>
     </nav>
     <div data-lab-view="calculator">
     <section class="hero" aria-labelledby="page-title">
@@ -168,10 +166,8 @@
         </div>
         <dl id="result-alternatives" class="equivalents"></dl>
         <div class="tools result-actions">
-          <button type="button" class="outline" id="compare-product" hidden>Compare multiplication methods</button>
           <span id="result-notice" role="status"></span>
         </div>
-        <p id="compare-product-hint" class="meta compare-product-hint" hidden>Compares Shift-and-XOR side-by-side against Carry-Free Multiplication + Euclidean Long Division on these exact operands.</p>
         <p id="verification" class="verification" hidden></p>
         <div id="metrics" class="metrics"></div>
       </section>
@@ -379,58 +375,6 @@
           <p class="meta">XOR the inverse byte with four left rotations and the constant <code>63</code> in hex. Each row shows the byte added and the running XOR.</p>
           <div id="aes-affine-table"></div>
         </section>
-      </section>
-    </main>
-
-    <main class="experiment" data-lab-view="compare" hidden>
-      <header class="hero">
-        <div>
-          <h1 tabindex="-1">Compare multiplication</h1>
-          <p>Compare reducing after each shift with reducing the full carry-free product at the end.</p>
-        </div>
-      </header>
-      <section class="panel experiment-form" aria-labelledby="compare-form-title">
-        <h2 id="compare-form-title">Run both methods</h2>
-        <form id="compare-form">
-          <div class="experiment-inputs compare-inputs">
-            <label><span class="field-label">Operand A (hex)</span><input type="text" id="compare-a" value="" placeholder="Enter A(x)" spellcheck="false" autocomplete="off" required></label>
-            <label><span class="field-label">Operand B (hex)</span><input type="text" id="compare-b" value="" placeholder="Enter B(x)" spellcheck="false" autocomplete="off" required></label>
-            <label><span class="field-label">Field degree</span><select id="compare-degree" required></select></label>
-          </div>
-          <div class="experiment-actions">
-            <button type="submit" class="primary">Compare methods</button>
-            <button type="button" class="outline" id="compare-random">Random operands</button>
-            <button type="button" class="outline" id="compare-current">Use calculator operands</button>
-          </div>
-        </form>
-      </section>
-      <section class="panel compare-results" id="compare-results" aria-labelledby="compare-result-title" hidden>
-        <h2 id="compare-result-title">Comparison result</h2>
-        <p id="compare-status" class="experiment-status" role="status"></p>
-        <p id="compare-reduced" hidden></p>
-        <div class="comparison-grid">
-          <section class="trace method" id="compare-shift" aria-labelledby="shift-method-title">
-            <h3 id="shift-method-title">Shift and XOR</h3>
-            <p id="shift-method-result" class="method-result"></p>
-            <details open><summary>Shift-and-XOR trace</summary>
-              <div class="trace-toolbar" id="compare-shift-tools"></div><div id="compare-shift-body"></div>
-            </details>
-          </section>
-          <section class="trace method" aria-labelledby="division-method-title">
-            <h3 id="division-method-title">Carry-free product and long division</h3>
-            <p id="division-method-result" class="method-result"></p>
-            <dl id="division-method-values" class="equivalents"></dl>
-            <details open><summary>Long-division trace</summary>
-              <div id="compare-division-trace"><div class="trace-toolbar" id="compare-division-tools"></div><div id="compare-division-body"></div></div>
-            </details>
-          </section>
-        </div>
-      </section>
-      <section class="panel trace" id="compare-benchmark" aria-labelledby="benchmark-title">
-        <div class="section-head"><h2 id="benchmark-title">Performance at 163 and 571 bits</h2>
-          <button class="outline" type="button" id="run-benchmark">Run benchmark</button></div>
-        <p>Both methods use the same seeded operands at each degree. Timings exclude trace generation, formatting, and network requests.</p>
-        <div id="benchmark-results" aria-live="polite"></div>
       </section>
     </main>
 

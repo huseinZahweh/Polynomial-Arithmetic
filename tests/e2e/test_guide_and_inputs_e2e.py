@@ -73,6 +73,8 @@ def test_guide_answers_navigates_and_runs_calculations(page):
     reply.get_by_role("button", name="Open the AES S-box").click()
     expect(page).to_have_url(re.compile(r"#applications$"))
     expect(page.locator("#app-tab-aes")).to_have_attribute("aria-selected", "true")
+    # The action finishes by focusing the highlighted control; wait for it before typing in the chat.
+    expect(page.locator("#aes-byte")).to_be_focused()
 
     page.locator("#guide-input").fill("57 x 83 in GF(2^8)")
     page.locator("#guide-input").press("Enter")

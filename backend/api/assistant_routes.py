@@ -20,7 +20,7 @@ from backend.engine import assistant, assistant_ai
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
-ViewName = Literal["calculator", "lessons", "visual", "game", "modulus", "applications", "compare"]
+ViewName = Literal["calculator", "lessons", "visual", "game", "modulus", "applications"]
 
 
 class LastResult(BaseModel):

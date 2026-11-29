@@ -1,6 +1,6 @@
 /**
  * @fileoverview Hash-based view routing and controllers for the exploration & real-world
- * application labs (`#modulus`, `#applications`, `#compare`), upgraded with gliding tab
+ * application labs (`#modulus`, `#applications`), upgraded with gliding tab
  * indicators, true `<sup>` polynomial input overlays, auto-uppercase Hex formatting,
  * JSON Export/Import, GHASH key save/share, Full-Value Inspector popups on 163-bit ECC
  * coordinates, legacy `#aes` redirect, and top-center error alerts.
@@ -15,7 +15,6 @@
  *                      (2) Polynomial / Binary ECC E_{2^m}(a,b) Explorer (Teaching GF(2^4) & NIST B-163, Stallings Ch. 10)
  *                      (3) GCM / GHASH GF(2^128) Authenticator (Stallings Ch. 12 / NIST SP 800-38D)
  *                      (4) AES S-Box GF(2^8) Byte Substitution (Stallings Ch. 5 / FIPS 197)
- *   - `#compare`:      Shift-and-XOR vs. carry-free + long-division comparison and 163/571-bit benchmark.
  */
 
 import {
@@ -208,7 +207,7 @@ function renderPointDisplay(pt, mDeg, label) {
 
 /**
  * Bind top-level hash navigation (`#calculator`, `#lessons`, `#lessons/<id>`, `#visual`,
- * `#modulus`, `#applications`, `#compare`, plus legacy `#aes` redirect) and attach the
+ * `#modulus`, `#applications`, plus legacy `#aes` redirect) and attach the
  * gliding active tab pill to `.lab-nav`.
  *
  * @param {() => void} closeTour - Callback closing any active spotlight walkthrough on switch.
@@ -1278,178 +1277,27 @@ function setupApplications(api, reportError) {
 }
 
 /**
- * Configure the Multiplication Comparison lab (`#compare`), operand transfer, auto-uppercase hex
- * formatting, and 163/571-bit benchmark.
- *
- * @param {(path: string, data?: object) => Promise<any>} api - Shared JSON API client.
- * @param {() => {m: number, a: string, b: string}} currentOperands - Accessor reading calculator operands in hex.
- * @param {(msg: string, title?: string) => void} reportError - Error alert reporter.
- */
-function setupComparison(api, currentOperands, reportError) {
-  const shiftTrace = createTraceView($("compare-shift"), $("compare-shift-body"), $("compare-shift-tools"));
-  const longDivision = createTraceView($("compare-division-trace"), $("compare-division-body"), $("compare-division-tools"));
-  const compareOverlays = ["compare-a", "compare-b"].map(id => {
-    const input = $(id);
-    const overlay = attachPolyInputOverlay(input, () => /x\s*\^/i.test(input.value));
-    input.addEventListener("input", () => {
-      applyInputFormatting(input, "hex");
-      overlay.sync();
-    });
-    return overlay;
-  });
-
-  const test = bindExperiment("compare-form", ["compare-results"], async () => {
-    const data = await api("explorations/compare-multiplication", {
-      m: Number($("compare-degree").value), a: $("compare-a").value, b: $("compare-b").value,
-    });
-    status("compare-status", data.agree ? "Both methods agree · GF(2^" + data.m + ")" : "The methods returned different results", data.agree);
-    message("compare-reduced", data.inputs_reduced ? "The operands were reduced first. A = " + hex(data.a) + " and B = " + hex(data.b) + " (hex)." : "");
-    $("shift-method-result").textContent = hex(data.shift_result) + " (hex)";
-    $("division-method-result").textContent = hex(data.remainder) + " (hex)";
-    $("division-method-values").replaceChildren();
-    for (const [label, value] of [["Raw product", hex(data.raw_product)], ["Modulus", data.modulus_hex], ["Quotient", hex(data.quotient)]]) {
-      $("division-method-values").append(element("dt", label), element("dd", value));
-    }
-    shiftTrace.show(data.shift_trace);
-    longDivision.show({
-      trace_type: "tabular_steps",
-      title: "Leading-term cancellations",
-      headers: ["Shift", "Before (hex)", "Shifted divisor (hex)", "After XOR (hex)"],
-      rows: data.division_steps.map(row => [row.shift, row.before_hex, row.divisor_hex, row.after_hex]),
-      selected: (row, col) => row === data.division_steps.length - 1 && col === 3,
-    });
-  }, reportError, "Multiplication comparison error");
-
-  const form = $("compare-form");
-  let queuedOperands;
-  /**
-   * Populate comparison inputs and submit, queueing the latest request if one is already running.
-   * @param {{m: number, a: string, b: string}} state - Field degree and hex operands.
-   */
-  function runWithOperands(state) {
-    if (form.getAttribute("aria-busy") === "true") {
-      queuedOperands = state;
-      return;
-    }
-    $("compare-degree").value = state.m;
-    $("compare-a").value = state.a.toUpperCase();
-    $("compare-b").value = state.b.toUpperCase();
-    compareOverlays.forEach(o => o.sync());
-    $("compare-results").hidden = true;
-    test();
-  }
-  form.addEventListener("lab:calculation-result", () => {
-    if (queuedOperands) {
-      const state = queuedOperands;
-      queuedOperands = undefined;
-      runWithOperands(state);
-    }
-  });
-  for (const [id, navigate] of [["compare-current", false], ["compare-product", true]]) {
-    $(id).addEventListener("click", () => {
-      try {
-        const state = currentOperands();
-        if (navigate) window.location.hash = "compare";
-        runWithOperands(state);
-      } catch (error) {
-        reportError(error.message, "Multiplication comparison error");
-      }
-    });
-  }
-  $("compare-random").addEventListener("click", async () => {
-    try {
-      const m = Number($("compare-degree").value || 8);
-      const pair = await api("random-polynomials", { m, density: "sparse" });
-      runWithOperands({ m, a: pair.a.hex.toUpperCase(), b: pair.b.hex.toUpperCase() });
-    } catch (error) {
-      reportError(error.message, "Random operand error");
-    }
-  });
-
-  const benchmark = $("run-benchmark");
-  benchmark.addEventListener("click", async () => {
-    benchmark.disabled = true;
-    $("benchmark-results").textContent = "Running benchmark…";
-    try {
-      const data = await api("explorations/multiplication-benchmarks");
-      const rows = data.rows.map(row => [row.m + " bits", row.shift_xor_us.toFixed(2) + " µs",
-        row.long_division_us.toFixed(2) + " µs", row.agree ? "Match" : "Mismatch"]);
-      $("benchmark-results").replaceChildren(
-        table("Median time per multiplication", ["Field degree", "Shift and XOR", "Carry-free + long division", "Results"], rows),
-        element("p", data.trials + " trials per method per field. Operand seed " + data.seed + "."),
-      );
-    } catch (error) {
-      $("benchmark-results").replaceChildren();
-      reportError(error.message, "Benchmark error");
-    } finally {
-      benchmark.disabled = false;
-    }
-  });
-
-  return {
-    /**
-     * Serialize current `#compare` inputs for a shareable URL.
-     * @returns {{m: string, a: string, b: string}} Hex-compressed comparison parameters.
-     */
-    getShareState() {
-      return {
-        m: String($("compare-degree").value || "8"),
-        a: $("compare-a").value.trim().toUpperCase(),
-        b: $("compare-b").value.trim().toUpperCase(),
-      };
-    },
-    /**
-     * Restore a shared `#compare` URL (`?m=...&a=...&b=...#compare`) and run the comparison.
-     * @param {URLSearchParams} params - Parsed URL query parameters.
-     * @returns {boolean} True when comparison parameters were restored.
-     */
-    restoreShareState(params) {
-      const m = params.get("m");
-      const a = params.get("a");
-      const b = params.get("b");
-      if (!m || !a || !b) return false;
-      const picker = $("compare-degree");
-      if (!Array.from(picker.options).some(opt => opt.value === String(m))) return false;
-      runWithOperands({ m: Number(m), a, b });
-      return true;
-    },
-  };
-}
-
-/**
- * Initialize view navigation and all exploration & application labs (`#modulus`, `#applications`, `#compare`).
+ * Initialize view navigation and the exploration & application labs (`#modulus`, `#applications`).
  *
  * @param {(path: string, data?: object) => Promise<any>} api - Shared JSON API helper.
- * @param {{closeTour: () => void, currentField: () => object | undefined, currentOperands: () => {m: number, a: string, b: string}, onLessonRoute?: (slug?: string) => void, onViewChange?: (viewName: string) => void, onError?: (msg: string, title?: string) => void}} hooks - Calculator, lesson, view-change & error alert hooks.
- * @returns {{loadFields: (fields: Array<{m: number}>) => void, getShareState: (view: string) => {params: Record<string, string>, label: string} | null, restoreFromURL: (view: string, params: URLSearchParams) => boolean}} Exploration controllers and share-link helpers.
+ * @param {{closeTour: () => void, currentField: () => object | undefined, onLessonRoute?: (slug?: string) => void, onViewChange?: (viewName: string) => void, onError?: (msg: string, title?: string) => void}} hooks - Calculator, lesson, view-change & error alert hooks.
+ * @returns {{getShareState: (view: string) => {params: Record<string, string>, label: string} | null, restoreFromURL: (view: string, params: URLSearchParams) => boolean}} Exploration controllers and share-link helpers.
  */
-export function setupExplorations(api, { closeTour, currentField, currentOperands, onLessonRoute, onViewChange, onError }) {
+export function setupExplorations(api, { closeTour, currentField, onLessonRoute, onViewChange, onError }) {
   const reportError = onError || ((msg, title) => showErrorPopup({ title, message: msg }));
   const apps = setupApplications(api, reportError);
   const modulusCtrl = setupModulus(api, currentField, reportError);
-  const compareCtrl = setupComparison(api, currentOperands, reportError);
   setupNavigation(closeTour, onLessonRoute, apps.onActivate, onViewChange);
 
   return {
-    loadFields(fields) {
-      const picker = $("compare-degree");
-      picker.replaceChildren(...fields.map(field => {
-        const option = element("option", field.m + " bits");
-        option.value = field.m;
-        return option;
-      }));
-      picker.value = "8";
-    },
     getShareState(view) {
       if (view === "modulus") return { params: modulusCtrl.getShareState(), label: "Modulus explorer" };
       if (view === "applications") return apps.getShareState();
-      if (view === "compare") return { params: compareCtrl.getShareState(), label: "Compare multiplication" };
       return null;
     },
     restoreFromURL(view, params) {
       if (view === "modulus") return modulusCtrl.restoreShareState(params);
       if (view === "applications") return apps.restoreShareState(params);
-      if (view === "compare") return compareCtrl.restoreShareState(params);
       return false;
     },
   };

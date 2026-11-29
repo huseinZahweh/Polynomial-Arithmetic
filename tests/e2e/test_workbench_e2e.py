@@ -139,7 +139,6 @@ def test_browser_workflow(live_url: str) -> None:
             "#result",
             "#trace-panel",
             "#trace-body",
-            "#presets",
             "#share",
         ):
             page.locator("#tour-next").click()
@@ -153,7 +152,7 @@ def test_browser_workflow(live_url: str) -> None:
 
 
 def test_explorations_and_applications_in_browser(live_url: str) -> None:
-    """Verify Modulus explorer polish, Applications tab (XTS-AES GF(2^128) & Binary ECC B-163), and Compare multiplication."""
+    """Verify Modulus explorer polish, and the Applications tab (XTS-AES GF(2^128) & Binary ECC B-163)."""
     playwright = pytest.importorskip("playwright.sync_api")
     with playwright.sync_playwright() as runner:
         browser = runner.chromium.launch()
@@ -167,11 +166,12 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         check(page.locator("#poly-a")).to_have_value("")
         check(page.locator("#result")).to_be_hidden()
 
-        # Verify top navigation has exactly 7 tabs (including Visual lab and Field Quest, no standalone AES S-box tab).
+        # Verify top navigation has exactly 6 tabs (including Visual lab and Field Quest; no AES S-box or Compare tab).
         nav_links = page.locator(".lab-nav a")
-        check(nav_links).to_have_count(7)
+        check(nav_links).to_have_count(6)
         check(page.locator(".lab-nav")).to_contain_text("Visual lab")
         check(page.locator(".lab-nav")).to_contain_text("Field Quest")
+        check(page.locator(".lab-nav")).not_to_contain_text("Compare multiplication")
         check(page.locator(".lab-nav")).not_to_contain_text("AES S-box")
         check(page.locator(".lab-nav")).to_contain_text("Applications")
 
@@ -320,32 +320,9 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         page.locator("#aes-random").click()
         check(page.locator("#aes-result")).to_be_visible()
 
-        # 3. Compare multiplication & benchmark (starts empty, has Random operands + Compare methods).
-        page.get_by_role("link", name="Compare multiplication").click()
-        check(page.locator("#compare-a")).to_have_value("")
-        check(page.locator("#compare-b")).to_have_value("")
-        check(page.locator("#compare-results")).to_be_hidden()
-        page.locator("#compare-random").click()
-        check(page.locator("#compare-results")).to_be_visible()
-        page.locator("#compare-degree").select_option("8")
-        page.locator("#compare-a").fill("57")
-        page.locator("#compare-b").fill("83")
-        page.get_by_role("button", name="Compare methods").click()
-        check(page.locator("#compare-status")).to_have_text("Both methods agree · GF(28)")
-        check(page.locator("#compare-status sup")).to_have_text("8")
-        check(page.locator("#shift-method-result")).to_have_text("C1 (hex)")
-        check(page.locator("#compare-division-body")).to_contain_text("Leading-term cancellations")
-        page.get_by_role("button", name="Run benchmark").click()
-        benchmark = page.get_by_role("region", name="Median time per multiplication")
-        check(benchmark.get_by_role("row", name="163 bits", exact=False)).to_contain_text("Match")
-        check(benchmark.get_by_role("row", name="571 bits", exact=False)).to_contain_text("Match")
-
+        # 3. The exploration views fit a phone without horizontal scrolling.
         page.set_viewport_size({"width": 390, "height": 840})
-        page.locator("#compare-degree").select_option("571")
-        page.locator("#compare-a").fill("4" + "0" * 141 + "1")
-        page.locator("#compare-b").fill("1")
-        page.get_by_role("button", name="Compare methods").click()
-        check(page.locator("#compare-status")).to_have_text("Both methods agree · GF(2571)")
+        page.get_by_role("link", name="Modulus explorer", exact=True).click()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         page.get_by_role("link", name="Applications", exact=True).click()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
@@ -361,22 +338,15 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
     [
         ("modulus", "#modulus-form", "#modulus-example", "#modulus-result", (".witness", "#modulus-result details")),
         ("applications", "#applications-subtabs", "#xts-random", "#xts-results", ()),
-        (
-            "compare",
-            "#compare-form",
-            "#compare-random",
-            "#compare-results",
-            ("#compare-shift-body", "#compare-division-body", "#compare-benchmark"),
-        ),
     ],
 )
 def test_experiment_tour_tracks_the_active_view_and_result(
     live_url: str, view: str, first_target: str, trigger_btn: str, result_sel: str, remaining: tuple[str, ...]
 ) -> None:
-    """Verify Tutorial tour spotlight tracks controls and live results across Modulus, Applications, and Compare."""
+    """Verify Tutorial tour spotlight tracks controls and live results across Modulus and Applications."""
     playwright = pytest.importorskip("playwright.sync_api")
     check = playwright.expect
-    viewport = {"width": 390, "height": 840} if view == "compare" else {"width": 1280, "height": 900}
+    viewport = {"width": 1280, "height": 900}
     with playwright.sync_playwright() as runner:
         browser = runner.chromium.launch()
         page = browser.new_page(viewport=viewport)
@@ -415,8 +385,8 @@ def test_experiment_tour_tracks_the_active_view_and_result(
         browser.close()
 
 
-def test_calculator_tour_guides_full_result_popups_and_comparison(live_url: str) -> None:
-    """Verify updated Calculator tour guides untruncated results, Full-Value/Breakdown popups, and comparison."""
+def test_calculator_tour_guides_full_result_popups_and_share(live_url: str) -> None:
+    """Verify updated Calculator tour guides untruncated results, Full-Value/Breakdown popups, and share links."""
     playwright = pytest.importorskip("playwright.sync_api")
     check = playwright.expect
     with playwright.sync_playwright() as runner:
@@ -443,11 +413,9 @@ def test_calculator_tour_guides_full_result_popups_and_comparison(live_url: str)
         check(description).to_contain_text("Full Value Inspector")
 
         next_step.click()
-        shortcut = page.locator("#compare-product.tour-highlight")
-        check(shortcut).to_be_visible()
-        shortcut.click()
-        check(page.locator("#page-tour")).to_be_hidden()
-        check(page.locator("#compare-status")).to_have_text("Both methods agree · GF(2163)")
+        check(page.locator("#share.tour-highlight")).to_be_visible()
+        check(description).to_contain_text("Share link")
+        check(next_step).to_have_text("Done")
         browser.close()
 
 
@@ -560,40 +528,6 @@ def test_mobile_trace_step_view_and_modulo_reduction(live_url: str) -> None:
         check(card).to_contain_text("1B")
         check(card.locator(".diff-banner")).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-        browser.close()
-
-
-def test_compare_multiplication_methods_transfers_the_exact_calculation(live_url: str) -> None:
-    """Verify the renamed Compare multiplication methods button + helper note transfer exact operands to #compare."""
-    playwright = pytest.importorskip("playwright.sync_api")
-    check = playwright.expect
-    with playwright.sync_playwright() as runner:
-        browser = runner.chromium.launch()
-        page = browser.new_page()
-        page.goto(live_url)
-        page.locator("#field").select_option("3")
-        page.get_by_role("button", name="Binary", exact=True).click()
-        page.locator("#poly-a").fill("10110")
-        page.locator("#poly-b").fill("1011")
-        page.locator("#calculate").click()
-        shortcut = page.get_by_role("button", name="Compare multiplication methods", exact=True)
-        check(shortcut).to_be_visible(timeout=2500)
-        check(page.locator("#compare-product-hint")).to_be_visible()
-        shortcut.click()
-        check(page.locator("#compare-degree")).to_have_value("3")
-        check(page.locator("#compare-a")).to_have_value("16")
-        check(page.locator("#compare-b")).to_have_value("B")
-        check(page.locator("#compare-status")).to_have_text("Both methods agree · GF(23)")
-        check(page.locator("#shift-method-result")).to_have_text("6 (hex)")
-
-        page.get_by_role("link", name="Calculator", exact=True).click()
-        check(page.locator("#poly-a")).to_have_value("10110")
-        page.locator('label:has(input[value="add"])').click()
-        check(page.locator('input[value="add"]')).to_be_checked()
-        page.locator("#calculate").click()
-        check(page.locator("#result-value")).to_be_visible()
-        check(shortcut).to_be_hidden()
-        check(page.locator("#compare-product-hint")).to_be_hidden()
         browser.close()
 
 
@@ -995,23 +929,6 @@ def test_wave5_deboxed_ui_gentler_speeds_and_global_share_link(live_url: str) ->
         tab_ghash.set_viewport_size({"width": 390, "height": 840})
         assert tab_ghash.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         tab_ghash.close()
-
-        # Compare multiplication share link -> restores degree + operands.
-        page.get_by_role("link", name="Compare multiplication", exact=True).click()
-        check(share_btn).to_be_visible()
-        page.locator("#compare-degree").select_option("4")
-        page.locator("#compare-a").fill("E")
-        page.locator("#compare-b").fill("D")
-        page.locator("#compare-form button[type=submit]").click()
-        check(page.locator("#shift-method-result")).to_have_text("9 (hex)")
-        share_btn.click()
-        cmp_url = page.evaluate("navigator.clipboard.readText()")
-        assert "m=4&a=E&b=D#compare" in cmp_url
-        tab_cmp = context.new_page()
-        tab_cmp.goto(cmp_url)
-        check(tab_cmp.locator("#compare-degree")).to_have_value("4")
-        check(tab_cmp.locator("#shift-method-result")).to_have_text("9 (hex)")
-        tab_cmp.close()
 
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         page.set_viewport_size({"width": 390, "height": 840})

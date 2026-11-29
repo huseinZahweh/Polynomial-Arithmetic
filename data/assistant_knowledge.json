@@ -283,7 +283,7 @@
         "dense",
         "test values"
       ],
-      "answer": "Press **Random operands** on the Calculator to fill A and B with random elements of the current field. The menu next to it sets the density: **Sparse** (few 1-bits) or **Dense** (about half the bits set). The Modulus explorer, Compare and Applications pages each have their own Random button.",
+      "answer": "Press **Random operands** on the Calculator to fill A and B with random elements of the current field. The menu next to it sets the density: **Sparse** (few 1-bits) or **Dense** (about half the bits set). The Modulus explorer, Applications pages and the Visual lab each have their own Random button.",
       "actions": [
         {
           "type": "navigate",
@@ -778,36 +778,6 @@
       ]
     },
     {
-      "id": "view-compare",
-      "category": "navigation",
-      "title": "Compare multiplication",
-      "keywords": [
-        "compare",
-        "comparison",
-        "benchmark",
-        "performance",
-        "speed",
-        "two methods",
-        "long division",
-        "carry-free",
-        "carryless",
-        "faster"
-      ],
-      "answer": "**Compare multiplication** runs two methods on the same operands:\n- **Shift and XOR**: reduce after every shift, so values never exceed m bits.\n- **Carry-free product and long division**: multiply fully (up to 2m−1 bits), then divide by m(x).\n\nBoth give the same answer. **Run benchmark** times them at 163 and 571 bits. After multiplying on the Calculator, **Compare multiplication methods** sends your operands here.",
-      "actions": [
-        {
-          "type": "navigate",
-          "label": "Open Compare",
-          "view": "compare",
-          "focus": "compare-a"
-        }
-      ],
-      "followups": [
-        "How does Shift-and-XOR work?",
-        "Why reduce during multiplication?"
-      ]
-    },
-    {
       "id": "assistant-capabilities",
       "category": "howto",
       "title": "What the Lab Guide can do",
@@ -1081,14 +1051,24 @@
         "interleaved",
         "why not at the end",
         "hardware",
-        "efficient multiplication"
+        "efficient multiplication",
+        "compare multiplication",
+        "compare the two multiplication methods",
+        "two multiplication methods",
+        "multiplication methods",
+        "long division method",
+        "carry-free product"
       ],
-      "answer": "Reducing after each shift keeps every intermediate value **below m bits**. It needs no long division at the end and maps directly to hardware, which is just a shift register and XOR gates. The alternative builds a product of up to 2m − 1 bits and then divides it by m(x). The **Compare multiplication** page shows that both give identical results and times them at 163 and 571 bits.",
+      "answer": "Reducing after each shift keeps every intermediate value **below m bits**. It needs no long division at the end and maps directly to hardware, which is just a shift register and XOR gates. The alternative builds a product of up to 2m − 1 bits and then divides it by m(x). Both approaches give identical results; the lab uses reduce-as-you-go, and its steps show every reduction.",
       "actions": [
         {
-          "type": "navigate",
-          "label": "Open Compare multiplication",
-          "view": "compare"
+          "type": "calculate",
+          "label": "See it: {57} × {83} step by step",
+          "m": 8,
+          "operation": "multiply",
+          "a": "57",
+          "b": "83",
+          "base": "hex"
         }
       ],
       "followups": [
@@ -1313,9 +1293,9 @@
       "actions": [
         {
           "type": "navigate",
-          "label": "Run the benchmark",
-          "view": "compare",
-          "focus": "run-benchmark"
+          "label": "Open the Calculator",
+          "view": "calculator",
+          "focus": "field"
         }
       ],
       "followups": [
@@ -1373,7 +1353,7 @@
         "whole platform",
         "capabilities"
       ],
-      "answer": "The **Finite Field Lab** is a learning platform for polynomial arithmetic in **GF(2^m)**, the math behind AES and elliptic-curve cryptography. It has seven sections:\n1. **Calculator**: add, subtract, reduce, multiply, invert and divide in 13 fields (GF(2^2) up to GF(2^571)), with every step shown in the textbook tables.\n2. **Lessons**: a 7-lesson guide with worked examples and quizzes.\n3. **Visual lab**: animations, live bit tiles and a 3D ring for small fields.\n4. **Field Quest**: a game. Crack Bit Vault puzzles and race the Lightning Round quiz.\n5. **Modulus explorer**: tests whether a polynomial is irreducible.\n6. **Applications**: XTS-AES, binary ECC, GCM/GHASH and the AES S-box.\n7. **Compare multiplication**: two algorithms side by side, with a benchmark.\n\nIt also checks inputs as you type, accepts operands of any size, verifies its own answers, and lets you export or share any calculation. You can ask me about any of these.",
+      "answer": "The **Finite Field Lab** is a learning platform for polynomial arithmetic in **GF(2^m)**, the math behind AES and elliptic-curve cryptography. It has six sections:\n1. **Calculator**: add, subtract, reduce, multiply, invert and divide in 13 fields (GF(2^2) up to GF(2^571)), with every step shown in the textbook tables.\n2. **Lessons**: a 7-lesson guide with worked examples and quizzes.\n3. **Visual lab**: animations, live bit tiles and a 3D ring for small fields.\n4. **Field Quest**: a game. Crack Bit Vault puzzles and race the Lightning Round quiz.\n5. **Modulus explorer**: tests whether a polynomial is irreducible.\n6. **Applications**: XTS-AES, binary ECC, GCM/GHASH and the AES S-box.\n\nIt also checks inputs as you type, accepts operands of any size, verifies its own answers, and lets you export or share any calculation. You can ask me about any of these.",
       "actions": [
         {
           "type": "navigate",
@@ -1805,8 +1785,9 @@
       "actions": [
         {
           "type": "navigate",
-          "label": "Open Compare multiplication",
-          "view": "compare"
+          "label": "Lesson 5 · Multiplication",
+          "view": "lessons",
+          "lesson": "multiplication"
         }
       ],
       "followups": [

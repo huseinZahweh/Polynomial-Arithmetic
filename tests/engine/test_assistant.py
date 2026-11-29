@@ -108,7 +108,7 @@ def test_explain_without_a_result_asks_for_one():
     assert "Run a calculation first" in reply["reply"]
 
 
-@pytest.mark.parametrize("view,topic", [("modulus", "view-modulus"), ("compare", "view-compare"), ("lessons", "view-lessons")])
+@pytest.mark.parametrize("view,topic", [("modulus", "view-modulus"), ("game", "view-game"), ("lessons", "view-lessons")])
 def test_what_can_i_do_here_answers_for_the_current_page(view, topic):
     assert assistant.respond("what can I do here?", {"view": view})["topic"] == topic
 
