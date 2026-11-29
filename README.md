@@ -61,11 +61,15 @@ AI answers are used only when the offline knowledge base is not confident. They 
 Click **Tutorial tour** on any view for a context-aware spotlight walkthrough of that tab's controls and results. From the Calculator tour, **Field concepts** opens the 4-slide guided introduction to $GF(2^m)$ arithmetic.
 
 * **Lab Guide chatbot (every page, bottom-right "Ask the guide"):** A chat assistant for platform navigation and concept explanations.
-  * **Understands paraphrases:** it ranks 44 curated knowledge-base entries (`data/assistant_knowledge.json`) with a synonym-aware TF-IDF scorer, so *"where can I test if a polynomial is irreducible?"* or *"why is addition XOR?"* reach the right answer.
+  * **Understands paraphrases:** it ranks 74 curated knowledge-base entries (`data/assistant_knowledge.json`) with a synonym-aware TF-IDF scorer, so *"where can I test if a polynomial is irreducible?"*, *"why is addition XOR?"*, broad questions like *"give me what this platform offers"* or *"who made this project?"*, and even typos (*"irreducable polynomal"*) reach the right answer. When it isn't sure, it shows the closest topic or a map of the lab, never a dead end.
   * **Computes exactly** with the real engine: *"57 × 83 in GF(2^8)"*, *"inverse of 95"*, *"C1 / 83"*, *"is x^8 + 1 irreducible?"*, *"S-box of 53"*.
   * **Knows where you are:** it explains *"my result"* from the current Calculator state and adapts its suggested questions to the page.
   * **Takes you there:** every answer has buttons that open the right view, Applications tab or lesson and highlight the control, fill and run a form, or load a calculation into the Calculator.
   * The conversation persists across pages. Enter sends, Esc closes, and on phones it opens as a bottom sheet. Optional AI mode handles open-ended questions (see above).
+* **Field Quest (`#game`), a learning game:**
+  * **Bit Vault**: 12 puzzle levels. Turn the current value into the vault code using real field moves (⊕ key, × x, × constant, x^-1, the AES affine step). Every move prints its math, including the overflow reduction by m(x). Levels run from XOR in GF(2^4) to xtime, MixColumns and the S-box in GF(2^8).
+  * **Stars and hints**: par is the true minimum number of moves, found by breadth-first search. Earn 3 stars by matching it. **Hint** shows the best next move, levels unlock in order, and progress is saved in the browser. Keys 1-4 play moves, U undoes, H gives a hint.
+  * **Lightning Round**: a 60-second quiz on XOR, × x with overflow, notation, degree, inverses, irreducibility and AES xtime, with streak multipliers, a practice mode, a saved best score, and a review of every mistake with its explanation.
 * **Operands of any size with live validation:** The operand boxes are auto-growing text areas that accept up to **4,194,304 bits** (8 million characters).
   * Paste grouped or multi-line hex/binary: spaces and line breaks are ignored. Enter calculates, and Shift+Enter adds a line.
   * Each box validates **as you type** and says exactly what is wrong and where (*"G" at position 3 isn't a hex digit*). When the text clearly belongs to another notation, it offers a one-click **Switch to Polynomial/Hex**. Valid input shows its size, degree and character count.
@@ -92,7 +96,8 @@ Click **Tutorial tour** on any view for a context-aware spotlight walkthrough of
 5. Upload [data/demo-operands.json](./data/demo-operands.json) in $GF(2^8)$: Pairs 1 & 2 give `C1` and `15` (Multiply), Pair 3 gives `57` (Divide), and Pair 4 gives `8A` (Inverse).
 6. Type `5G` into Operand A: the box turns red with *"G" at position 2 isn't a hex digit*. Type `x^7 + x + 1` in Hex mode and click **Switch to Polynomial**.
 7. Paste a very long hex value (thousands of digits) and calculate. The result arrives immediately, and the steps show an *Initial reduction* summary.
-8. Open **Ask the guide** and try *"where is the AES S-box?"* (click **Open the AES S-box**), then *"57 × 83 in GF(2^8)"* (click **See Tables 1 & 2 in the Calculator**), then *"explain my result"*.
+8. Open **Field Quest**, solve *First key* and *Overflow!*, then play a Lightning Round.
+9. Open **Ask the guide** and try *"give me what this platform offers"*, then *"where is the AES S-box?"* (click **Open the AES S-box**), then *"57 × 83 in GF(2^8)"* (click **See Tables 1 & 2 in the Calculator**), then *"explain my result"*.
 
 ---
 
@@ -121,7 +126,7 @@ $$
 | **[Milestone 2](./docs/milestones/MILESTONE2_EXPLAINED.md)** | **Hassan Tarhini** | Shift-and-XOR Multiplication Engine with Tables 1 & 2 Traces (`multiply.py`), Core 6-Endpoint FastAPI Controller, Pydantic v2 Schemas, Service Dispatch & CORS (`backend/api/`) |
 | **[Milestone 3](./docs/milestones/MILESTONE3_EXPLAINED.md)** | **Husein Zahweh** | Carry-Free Multiply & Long Division (`poly_ops.py`), Table 4.7 Extended Euclid Inverse (`extended_euclid.py`), Two-Stage Division (`division.py`), Live Self-Verifiers (`verification.py`), Structured Exceptions (`exceptions.py`), Multi-Field Benchmarks (`benchmarks/benchmark_gf2m.py`) |
 | **[Milestones 4 & 5](./docs/milestones/MILESTONE4_5_EXPLAINED.md)** | **Ali Zahreddine** | Educational Web Workbench (`frontend/`), 4 Custom Trace Visualizers, Bit-Builder, Algebraic Parser (`ALGEBRAIC_TO_INT`), Guided Spotlight Tours, 3 Bonus Teaching Explorations (`explorations.py`, `exploration_routes.py`), Unified Integration & Playwright E2E Suite |
-| **Final iteration** | **Hassan Tarhini** | **Lab Guide** chatbot (`backend/engine/assistant.py`, `assistant_ai.py`, `backend/api/assistant_routes.py`, `frontend/assistant.js`, `data/assistant_knowledge.json`), **any-size operands** with linear-time block reduction and condensed traces (`additive.block_reduce`, `polyrepr` limits and positional errors), live input validation and auto-growing operand boxes (`lab.js`, `notation.js`), UI polish (`refinements.css`: mobile navigation and Applications tabs, anchor-scroll fix), and the matching engine, API and Playwright tests |
+| **Final iteration** | **Hassan Tarhini** | **Lab Guide** chatbot (`backend/engine/assistant.py`, `assistant_ai.py`, `backend/api/assistant_routes.py`, `frontend/assistant.js`, `data/assistant_knowledge.json`), **any-size operands** with linear-time block reduction and condensed traces (`additive.block_reduce`, `polyrepr` limits and positional errors), live input validation and auto-growing operand boxes (`lab.js`, `notation.js`), UI polish (`refinements.css`: mobile navigation and Applications tabs, anchor-scroll fix), the **Field Quest** game (`frontend/game.js`, `game.css`), and the matching engine, API and Playwright tests |
 | **[Milestone 6](./docs/milestones/MILESTONE6_EXPLAINED.md)** | **Husein Zahweh** | Comprehensive UX Simplification & Interactive Breakdown Popups (`Step view` default with built-in Previous → Current across all 13 fields, inline 4-step paginated `All steps grid`, `Classic table` color legend, playback locking outside `Step view`, step-specific EEA `Q / T₁ / T₂ / T₃` & Shift-and-XOR `<< 1 / ⊕ m(x)` derivation popups, Full-Value Inspector popup, top-center error alerts, auto-uppercase Hex & Unicode superscript Polynomial inputs), Self-Contained `Lessons` Study Guide with $\mathbb{Z}_2$ Truth Tables (`lesson-data.js`, `lessons.js`), **Applications** Tab (XTS-AES $GF(2^{128})$ & Binary ECC NIST B-163), Upload Modal, Toasts & Extended E2E Tests |
 
 ---
@@ -183,12 +188,14 @@ Polynomial-Arithmetic/
 │   ├── explorations.js
 │   ├── tour.js
 │   ├── assistant.js                  # Lab Guide chat panel, Markdown renderer & action runner
+│   ├── game.js                       # Field Quest: Bit Vault puzzles (BFS par, hints) & Lightning Round quiz
+│   ├── game.css                      # Field Quest styles
 │   ├── assistant.css                 # Lab Guide styles (launcher, panel, bottom sheet on phones)
 │   └── refinements.css               # Any-size operand boxes, validation feedback, mobile fixes
 ├── data/                             # Canonical static JSON classroom data
 │   ├── tutorial_slides.json
 │   ├── demo-operands.json
-│   └── assistant_knowledge.json      # 44 curated Lab Guide entries (navigation, how-to, concepts)
+│   └── assistant_knowledge.json      # 74 curated Lab Guide entries (navigation, how-to, concepts)
 ├── benchmarks/
 │   ├── __init__.py
 │   └── benchmark_gf2m.py             # Multi-field EEA & division benchmark CLI

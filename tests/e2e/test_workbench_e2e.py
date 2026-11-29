@@ -167,10 +167,11 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         check(page.locator("#poly-a")).to_have_value("")
         check(page.locator("#result")).to_be_hidden()
 
-        # Verify top navigation has exactly 6 tabs (including Visual lab, no standalone AES S-box tab).
+        # Verify top navigation has exactly 7 tabs (including Visual lab and Field Quest, no standalone AES S-box tab).
         nav_links = page.locator(".lab-nav a")
-        check(nav_links).to_have_count(6)
+        check(nav_links).to_have_count(7)
         check(page.locator(".lab-nav")).to_contain_text("Visual lab")
+        check(page.locator(".lab-nav")).to_contain_text("Field Quest")
         check(page.locator(".lab-nav")).not_to_contain_text("AES S-box")
         check(page.locator(".lab-nav")).to_contain_text("Applications")
 

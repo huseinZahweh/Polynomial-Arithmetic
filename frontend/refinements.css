@@ -143,6 +143,40 @@
   overflow-wrap: anywhere;
 }
 
+/* ---------- Math text inside badges ----------
+   These elements mix text with <sup>/<sub>. As flex or grid containers, every text run and
+   exponent became a separate item with gaps between them ("A(x) ⁻¹"); render them as text. */
+#verification,
+#ecc-curve-badge,
+#ghash-modulus-badge,
+#xts-modulus-badge {
+  display: block;
+  line-height: 1.5;
+}
+
+#modulus-lock-badge {
+  display: inline-block;
+}
+
+#verification[hidden],
+#ecc-curve-badge[hidden],
+#ghash-modulus-badge[hidden],
+#xts-modulus-badge[hidden],
+#modulus-lock-badge[hidden] {
+  display: none;
+}
+
+#verification:not(.failed)::before {
+  content: "✓ ";
+}
+
+.lesson-symbol-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
 /* ---------- Small screens ---------- */
 @media (max-width: 760px) {
   /* One swipeable row of sections instead of three wrapped rows. */

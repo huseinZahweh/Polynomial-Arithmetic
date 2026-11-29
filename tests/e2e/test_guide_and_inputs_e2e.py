@@ -124,7 +124,8 @@ def test_mobile_tabs_do_not_overlap_and_guide_is_a_sheet(live_url):
                 assert overlap_x <= 1 or overlap_y <= 1, "application tabs must not overlap"
         nav_height = phone.locator(".lab-nav").bounding_box()["height"]
         assert nav_height < 70, "section navigation is a single swipeable row"
-        phone.locator("#guide-launcher").click()
+        expect(phone.locator("#guide-launcher")).to_be_hidden()  # no floating button over page controls
+        phone.locator("#guide-header-open").click()
         phone.wait_for_timeout(400)  # let the open animation (scale 0.98 -> 1) finish
         panel = phone.locator("#guide-panel").bounding_box()
         page_width = phone.evaluate("document.documentElement.clientWidth")

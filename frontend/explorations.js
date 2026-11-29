@@ -555,7 +555,8 @@ function setupApplications(api, reportError) {
     const addOnCurve = Boolean(data.addition?.result?.on_curve);
     const ecdh = data.ecdh;
 
-    setMathText($("ecc-curve-badge"), curve.name + " · GF(2^" + mDeg + ")");
+    // Curve names already carry their field ("NIST B-163 · GF(2^163)"); only add it when missing.
+    setMathText($("ecc-curve-badge"), /GF\(/.test(curve.name) ? curve.name : curve.name + " · GF(2^" + mDeg + ")");
     status(
       "ecc-status",
       curve.name + " (" + curve.standard + ") · G, 2G, 3G, and ECDH shared secret K all verified on curve y^2 + xy = x^3 + ax^2 + b",

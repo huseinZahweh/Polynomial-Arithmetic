@@ -1046,7 +1046,6 @@
         "how multiply",
         "table 1",
         "table 2",
-        "xtime",
         "partial product"
       ],
       "answer": "Multiplication uses a·b = XOR of a·x^i for every bit i of b that is 1:\n1. Start with t = a and result = 0.\n2. For each bit of b, from bit 0 upward: if the bit is 1, **XOR t into the result**.\n3. **Shift t left** by one (that is, multiply by x). If bit m becomes 1, **XOR with m(x)** to bring it back into the field.\n\n**Table 1** lists the powers a·x^i mod m(x), and **Table 2** the running XOR. Example: {57} × {83} = 57 ⊕ AE ⊕ 38 = **C1**. The cost is O(m^2) bit operations.",
@@ -1241,7 +1240,6 @@
         "mixcolumns",
         "subbytes",
         "addroundkey",
-        "xtime",
         "rijndael",
         "byte"
       ],
@@ -1280,8 +1278,9 @@
         "log",
         "antilog",
         "cyclic",
-        "ring",
-        "order"
+        "order",
+        "powers ring",
+        "3d ring"
       ],
       "answer": "The nonzero elements of GF(2^m) form a **cyclic group** of size 2^m − 1. A *generator* g has powers g^0, g^1, …, g^(2^m − 2) that run through every nonzero element. Writing elements as powers of g turns multiplication into **adding exponents**, since g^i · g^j = g^((i+j) mod (2^m − 1)). The Visual lab's 3D ring shows this: multiplying is walking around the ring.",
       "actions": [
@@ -1341,6 +1340,907 @@
       "actions": [],
       "followups": [
         "What does the verified badge mean?"
+      ]
+    },
+    {
+      "id": "overview-platform",
+      "category": "navigation",
+      "title": "What this platform offers",
+      "keywords": [
+        "platform",
+        "offer",
+        "offers",
+        "features",
+        "feature",
+        "overview",
+        "what is this",
+        "what does this do",
+        "what can i do",
+        "give us",
+        "provide",
+        "provides",
+        "sections",
+        "tabs",
+        "pages",
+        "menu",
+        "everything",
+        "website",
+        "site",
+        "app",
+        "tools",
+        "summary",
+        "about this",
+        "whole platform",
+        "capabilities"
+      ],
+      "answer": "The **Finite Field Lab** is a learning platform for polynomial arithmetic in **GF(2^m)**, the math behind AES and elliptic-curve cryptography. It has seven sections:\n1. **Calculator**: add, subtract, reduce, multiply, invert and divide in 13 fields (GF(2^2) up to GF(2^571)), with every step shown in the textbook tables.\n2. **Lessons**: a 7-lesson guide with worked examples and quizzes.\n3. **Visual lab**: animations, live bit tiles and a 3D ring for small fields.\n4. **Field Quest**: a game. Crack Bit Vault puzzles and race the Lightning Round quiz.\n5. **Modulus explorer**: tests whether a polynomial is irreducible.\n6. **Applications**: XTS-AES, binary ECC, GCM/GHASH and the AES S-box.\n7. **Compare multiplication**: two algorithms side by side, with a benchmark.\n\nIt also checks inputs as you type, accepts operands of any size, verifies its own answers, and lets you export or share any calculation. You can ask me about any of these.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Start with the Visual lab",
+          "view": "visual"
+        },
+        {
+          "type": "navigate",
+          "label": "Play Field Quest",
+          "view": "game"
+        },
+        {
+          "type": "navigate",
+          "label": "Open the Calculator",
+          "view": "calculator",
+          "focus": "poly-a"
+        }
+      ],
+      "followups": [
+        "Where should I start?",
+        "What is GF(2^m)?",
+        "What is Field Quest?",
+        "Who made this project?"
+      ]
+    },
+    {
+      "id": "getting-started",
+      "category": "howto",
+      "title": "Where should I start?",
+      "keywords": [
+        "start",
+        "begin",
+        "beginner",
+        "new",
+        "first time",
+        "where should i start",
+        "how to use",
+        "how do i use",
+        "getting started",
+        "learning path",
+        "guide me",
+        "step by step",
+        "dont understand",
+        "confused",
+        "easy"
+      ],
+      "answer": "A good path through the lab, about 20 minutes in total:\n1. **Visual lab → Start here**: five short screens on bits, XOR and multiplication (3 minutes).\n2. **Lessons**: start with Lesson 1 (Foundations) and Lesson 2 (Addition).\n3. **Calculator**: click the *Chapter 4* textbook example ({57} × {83}) and read the steps.\n4. **Field Quest**: play the first Bit Vault levels to practise XOR and multiply-by-x.\n5. Come back to me with any question, like \"why is addition XOR?\"",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Visual lab · Start here",
+          "view": "visual"
+        },
+        {
+          "type": "navigate",
+          "label": "Lesson 1 · Foundations",
+          "view": "lessons",
+          "lesson": "foundations"
+        },
+        {
+          "type": "navigate",
+          "label": "Play Field Quest",
+          "view": "game"
+        }
+      ],
+      "followups": [
+        "What is GF(2^m)?",
+        "What does this platform offer?",
+        "What is Field Quest?"
+      ]
+    },
+    {
+      "id": "about-project",
+      "category": "concept",
+      "title": "About the project (EECE 455)",
+      "keywords": [
+        "project",
+        "assignment",
+        "course",
+        "eece",
+        "455",
+        "requirements",
+        "requirement",
+        "purpose",
+        "goal",
+        "why was this made",
+        "project 3",
+        "university",
+        "grade",
+        "homework",
+        "aim",
+        "objective"
+      ],
+      "answer": "This is **Project 3, Polynomial Arithmetic**, for **EECE 455, Cryptography and Network Security**. The assignment asked for:\n- arithmetic in **GF(2^m) with m = 163**: modulo reduction, inverse, addition, subtraction, multiplication and division\n- a **modular** design that extends easily to m = 233, 239, 283, 409 and 571\n- input and output in **binary or hexadecimal**\n\nThe lab does all of this, and a new field takes one line in `fields.py`. It goes further with step-by-step textbook traces, small fields for practice, self-verification, lessons, a game, cryptographic applications and this guide.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the Calculator",
+          "view": "calculator",
+          "focus": "field"
+        }
+      ],
+      "followups": [
+        "Who made this project?",
+        "How is the platform built?",
+        "Why these field sizes?"
+      ]
+    },
+    {
+      "id": "about-team",
+      "category": "concept",
+      "title": "Who made this project?",
+      "keywords": [
+        "who made",
+        "who built",
+        "team",
+        "authors",
+        "author",
+        "created",
+        "developers",
+        "made by",
+        "students",
+        "members",
+        "contributors",
+        "milestone",
+        "milestones",
+        "credits"
+      ],
+      "answer": "The project was built by an EECE 455 team in milestones:\n- **Hussein Abbas** (M1): the field registry, notation converters, add/subtract/reduce, random operands, file upload and export.\n- **Hassan Tarhini** (M2): Shift-and-XOR multiplication and the FastAPI backend. In the final iteration he also added this Lab Guide, any-size inputs, the Field Quest game and the UI polish.\n- **Husein Zahweh** (M3, M6): long division, Extended Euclid inverse, division, verification, benchmarks, the Lessons page and Applications.\n- **Ali Zahreddine** (M4-M5): the web workbench, trace visualizers, tours, explorations and the browser tests.",
+      "actions": [],
+      "followups": [
+        "How is the platform built?",
+        "About the project (EECE 455)"
+      ]
+    },
+    {
+      "id": "tech-stack",
+      "category": "concept",
+      "title": "How is the platform built?",
+      "keywords": [
+        "built",
+        "build",
+        "technology",
+        "technologies",
+        "tech",
+        "stack",
+        "framework",
+        "fastapi",
+        "python",
+        "javascript",
+        "backend",
+        "frontend",
+        "server",
+        "api",
+        "code",
+        "architecture",
+        "how does it work",
+        "implemented",
+        "implementation",
+        "programming",
+        "language",
+        "render",
+        "deployed",
+        "hosting",
+        "tests",
+        "testing",
+        "deploy",
+        "deployment",
+        "hosted",
+        "site deployed",
+        "test suite",
+        "what tests"
+      ],
+      "answer": "The platform has three layers:\n- **Math engine** (`backend/engine/`): pure Python. Each polynomial is one integer (bit i = coefficient of x^i), so 571-bit numbers are just big integers.\n- **Web API** (`backend/api/`): **FastAPI** with Pydantic validation. 15 endpoints, e.g. `POST /api/calculate`. Interactive docs at `/docs`.\n- **Website** (`frontend/`): plain HTML, CSS and JavaScript modules with no build step. `BigInt` handles huge values in the browser.\n\nIt's deployed on **Render**, and about 600 automated tests (pytest + Playwright browser tests) and a 10,000-case audit check it.",
+      "actions": [],
+      "followups": [
+        "What happens when I click Calculate?",
+        "Who made this project?"
+      ]
+    },
+    {
+      "id": "how-calculate-works",
+      "category": "concept",
+      "title": "What happens when I click Calculate?",
+      "keywords": [
+        "what happens",
+        "when i click",
+        "click calculate",
+        "request",
+        "behind the scenes",
+        "process",
+        "flow",
+        "pipeline"
+      ],
+      "answer": "1. The page checks your operands and sends them to `POST /api/calculate` as JSON (field m, operation, A, B, notation).\n2. The server parses the text into integers, reduces any operand of degree m or more modulo m(x), and runs the right algorithm (XOR, Shift-and-XOR, Extended Euclid or two-stage division).\n3. For Inverse and Divide it verifies the answer by multiplying back.\n4. It returns the result in hex, binary and polynomial form, every step, the timing, and a share token.\n5. The page draws the Result card and the step tables.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Try it in the Calculator",
+          "view": "calculator",
+          "focus": "poly-a"
+        }
+      ],
+      "followups": [
+        "How is the platform built?",
+        "What do the calculation steps show?"
+      ]
+    },
+    {
+      "id": "view-game",
+      "category": "navigation",
+      "title": "What is Field Quest?",
+      "keywords": [
+        "game",
+        "games",
+        "play",
+        "field quest",
+        "quest",
+        "fun",
+        "challenge",
+        "puzzle",
+        "level",
+        "levels",
+        "stars",
+        "score",
+        "practice",
+        "gamified",
+        "compete"
+      ],
+      "answer": "**Field Quest** is the lab's learning game, with two modes:\n- **Bit Vault**: a puzzle. Turn the current value into the vault code using field moves (⊕ key, × x, × k, x^-1). Every move explains the math, including what happens when a shift overflows and m(x) is XORed in. 12 levels go from GF(2^4) up to the AES field. Earn 3 stars by matching the minimum number of moves.\n- **Lightning Round**: a 60-second quiz on XOR, multiply-by-x, notation, inverses and irreducibility, with streak bonuses and a review of your mistakes at the end.\n\nYour stars and best score are saved in the browser.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Play Field Quest",
+          "view": "game"
+        }
+      ],
+      "followups": [
+        "How do I play Bit Vault?",
+        "How does Lightning Round work?",
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "game-vault",
+      "category": "howto",
+      "title": "How do I play Bit Vault?",
+      "keywords": [
+        "bit vault",
+        "vault",
+        "how to play",
+        "moves",
+        "par",
+        "three stars",
+        "unlock",
+        "level",
+        "hint",
+        "solve"
+      ],
+      "answer": "Each Bit Vault level shows your **current value** and the **vault code** as bit tiles.\n- Click a move card to change the current value: **⊕ key** (XOR), **× x** (shift; when the top bit overflows, XOR m(x)), **× k** (multiply by a constant), or **x^-1** (field inverse).\n- When the current value equals the code, the vault opens.\n- **Par** is the fewest possible moves. Match it for 3 stars, stay within par + 2 for 2 stars, and finish within the move limit for 1 star.\n- **Undo** steps back, **Hint** suggests the next best move, and the log explains every step.\n\nKeyboard: keys **1-4** play the move cards and **U** undoes.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Bit Vault",
+          "view": "game"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?",
+        "How does Lightning Round work?"
+      ]
+    },
+    {
+      "id": "game-sprint",
+      "category": "howto",
+      "title": "How does Lightning Round work?",
+      "keywords": [
+        "lightning round",
+        "lightning",
+        "quiz",
+        "timer",
+        "60 seconds",
+        "streak",
+        "high score",
+        "best score",
+        "questions"
+      ],
+      "answer": "**Lightning Round** gives you 60 seconds of multiple-choice questions in GF(2^4) and GF(2^8): XOR sums, multiply-by-x with overflow, hex ↔ binary ↔ polynomial, degrees, inverses, and irreducibility.\n- A correct answer scores 10 points, multiplied by your streak (up to ×4).\n- A wrong answer shows the right one with a one-line explanation.\n- At the end you see your accuracy, best streak and a **review of every mistake**. Your best score is saved.\n\nKeys **1-4** pick answers. **Practice mode** removes the timer.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Play Lightning Round",
+          "view": "game"
+        }
+      ],
+      "followups": [
+        "How do I play Bit Vault?",
+        "Why is addition the same as subtraction?"
+      ]
+    },
+    {
+      "id": "concept-gf2",
+      "category": "concept",
+      "title": "What is GF(2)?",
+      "keywords": [
+        "gf2",
+        "gf(2)",
+        "binary field",
+        "z2",
+        "z_2",
+        "field of two elements",
+        "mod 2",
+        "modulo 2",
+        "coefficients"
+      ],
+      "answer": "**GF(2)** is the smallest field: just {0, 1}, with addition = XOR (1 + 1 = 0) and multiplication = AND. Every coefficient of a polynomial in GF(2^m) lives in GF(2), which is why bit strings describe the polynomials and why there are never carries.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Lesson 1.2 · Arithmetic modulo 2",
+          "view": "lessons",
+          "lesson": "foundations"
+        }
+      ],
+      "followups": [
+        "What is GF(2^m)?",
+        "Why is addition the same as subtraction?"
+      ]
+    },
+    {
+      "id": "concept-characteristic",
+      "category": "concept",
+      "title": "Characteristic 2",
+      "keywords": [
+        "characteristic",
+        "characteristic 2",
+        "char 2",
+        "self inverse",
+        "a + a = 0",
+        "additive inverse"
+      ],
+      "answer": "A field has **characteristic 2** when 1 + 1 = 0. In GF(2^m) this means every element is its own additive inverse (A + A = 0), so **−A = A** and subtraction is the same as addition (XOR). It's also why squaring is linear there: (A + B)^2 = A^2 + B^2.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Lesson 3 · Subtraction",
+          "view": "lessons",
+          "lesson": "subtraction"
+        }
+      ],
+      "followups": [
+        "Why is addition the same as subtraction?"
+      ]
+    },
+    {
+      "id": "concept-element-count",
+      "category": "concept",
+      "title": "How many elements does GF(2^m) have?",
+      "keywords": [
+        "how many elements",
+        "number of elements",
+        "size of field",
+        "elements",
+        "count",
+        "how big",
+        "order of field",
+        "2^m elements"
+      ],
+      "answer": "GF(2^m) has exactly **2^m elements**, one for each m-bit string:\n- GF(2^4): 16\n- GF(2^8): 256 (one byte each, as in AES)\n- GF(2^163): about 1.2 × 10^49\n- GF(2^571): about 7.7 × 10^171\n\nThe 2^m − 1 nonzero elements form a cyclic group under multiplication.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "See the Powers of g ring",
+          "view": "visual"
+        }
+      ],
+      "followups": [
+        "What is a generator g?",
+        "What is GF(2^m)?"
+      ]
+    },
+    {
+      "id": "concept-why-polynomials",
+      "category": "concept",
+      "title": "Why use polynomials instead of numbers?",
+      "keywords": [
+        "why polynomials",
+        "why polynomial",
+        "why not numbers",
+        "why x",
+        "what is x",
+        "variable x",
+        "polynomial basis",
+        "basis",
+        "what is a polynomial",
+        "polynomial meaning",
+        "define polynomial"
+      ],
+      "answer": "Integers mod 2^m don't form a field because 2^m isn't prime. Instead, an m-bit string is read as a polynomial over GF(2) (the **polynomial basis**), and arithmetic is done **modulo an irreducible polynomial**, which plays the role of a prime. The x is just a placeholder whose powers mark the bit positions. Nobody ever substitutes a number for it.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Lesson 1 · Foundations",
+          "view": "lessons",
+          "lesson": "foundations"
+        }
+      ],
+      "followups": [
+        "Why does cryptography need finite fields?",
+        "What is an irreducible polynomial?"
+      ]
+    },
+    {
+      "id": "concept-carryless",
+      "category": "concept",
+      "title": "Carry-less vs. normal multiplication",
+      "keywords": [
+        "carry-less",
+        "carryless",
+        "carry free",
+        "carry-free",
+        "no carry",
+        "normal multiplication",
+        "integer multiplication",
+        "difference",
+        "clmul"
+      ],
+      "answer": "Normal multiplication adds shifted partial products **with carries**. Carry-less (GF(2)) multiplication **XORs** them instead, so no carry ever moves between columns. Example: 3 × 3 = 9 for integers, but (x + 1)(x + 1) = x^2 + 1 = 5 in GF(2), because the two middle x terms cancel. Modern CPUs even have a carry-less multiply instruction (PCLMULQDQ) for AES-GCM.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Compare multiplication",
+          "view": "compare"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?",
+        "Why reduce during multiplication?"
+      ]
+    },
+    {
+      "id": "concept-primitive",
+      "category": "concept",
+      "title": "Irreducible vs. primitive polynomials",
+      "keywords": [
+        "primitive",
+        "primitive polynomial",
+        "irreducible vs primitive",
+        "difference primitive",
+        "generator polynomial"
+      ],
+      "answer": "Every **primitive** polynomial is irreducible, but not the other way round. Irreducible means it has no factors, so it builds a field. Primitive also means x itself generates every nonzero element (its powers cycle through all 2^m − 1 of them). For example, x^4 + x + 1 is primitive, so the Visual lab's ring and the Bit Vault game can walk every element by multiplying by x. AES's 11B is irreducible but not primitive (x has order 51), so AES uses g = x + 1 = {03} as the generator.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Test a polynomial",
+          "view": "modulus",
+          "focus": "custom-modulus"
+        }
+      ],
+      "followups": [
+        "What is an irreducible polynomial?",
+        "What is a generator g?"
+      ]
+    },
+    {
+      "id": "concept-field-vs-ring",
+      "category": "concept",
+      "title": "Field vs. ring",
+      "keywords": [
+        "ring",
+        "field vs ring",
+        "what is a field",
+        "group",
+        "algebra",
+        "abstract algebra",
+        "axioms",
+        "what is a ring",
+        "ring theory"
+      ],
+      "answer": "A **ring** lets you add, subtract and multiply. A **field** also lets you divide by every nonzero element. Polynomials modulo a **reducible** m(x) only form a ring, because some nonzero elements multiply to 0 and have no inverse. With an **irreducible** m(x) you get a field, GF(2^m). That's why the lab only uses irreducible moduli.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Lesson 1.3 · Why irreducible matters",
+          "view": "lessons",
+          "lesson": "foundations"
+        }
+      ],
+      "followups": [
+        "What is an irreducible polynomial?"
+      ]
+    },
+    {
+      "id": "concept-hex-binary",
+      "category": "concept",
+      "title": "Converting hex ↔ binary ↔ polynomial",
+      "keywords": [
+        "convert",
+        "conversion",
+        "hex to binary",
+        "binary to hex",
+        "hexadecimal to binary",
+        "to polynomial",
+        "nibble",
+        "translate"
+      ],
+      "answer": "Each hex digit is exactly 4 bits (a nibble): 5 = 0101 and 7 = 0111, so 57 = 0101 0111. Read the bits from the right, starting at x^0: 01010111 = x^6 + x^4 + x^2 + x + 1. The Calculator converts automatically: switch between **Hex / Binary / Polynomial** and the other two notations are always previewed under each operand.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Try it in the Calculator",
+          "view": "calculator",
+          "focus": "poly-a"
+        }
+      ],
+      "followups": [
+        "How are polynomials stored as bits?",
+        "How do I enter a polynomial?"
+      ]
+    },
+    {
+      "id": "concept-metrics",
+      "category": "concept",
+      "title": "Result metrics (ms, bits, Hamming weight)",
+      "keywords": [
+        "metrics",
+        "ms",
+        "milliseconds",
+        "time",
+        "bits",
+        "hamming weight",
+        "result card",
+        "numbers under result",
+        "badges"
+      ],
+      "answer": "Under each result, three small metrics appear:\n- **ms**: how long the server took to compute (excluding the network).\n- **bits**: the result's bit length (its degree + 1).\n- **Hamming weight**: how many 1-bits (nonzero terms) it has.\n\nFor Inverse and Divide, a **Mathematically verified** badge confirms the answer by multiplying back.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Go to the Result card",
+          "view": "calculator",
+          "focus": "result"
+        }
+      ],
+      "followups": [
+        "What does the verified badge mean?",
+        "How fast is it?"
+      ]
+    },
+    {
+      "id": "concept-trace-colors",
+      "category": "howto",
+      "title": "What the colors in the steps mean",
+      "keywords": [
+        "colors",
+        "colour",
+        "color",
+        "legend",
+        "highlight",
+        "blue",
+        "green",
+        "orange",
+        "carried",
+        "updated",
+        "cancelled",
+        "unchanged",
+        "diff"
+      ],
+      "answer": "In **Step view** each value is colored by what happened since the previous step:\n- **Carried / Shifted** (blue): moved over from the previous step, e.g. after a left shift.\n- **New / Updated** (green): just computed, like the new running XOR.\n- **Reduced / Cancelled** (orange): the leading term removed by XORing m(x).\n- **Unchanged** (grey): same as before.\n\n**First changed bit** jumps straight to the first bit that changed.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Go to the steps panel",
+          "view": "calculator",
+          "focus": "trace-panel"
+        }
+      ],
+      "followups": [
+        "What do the calculation steps show?",
+        "What are Table 1 and Table 2?"
+      ]
+    },
+    {
+      "id": "howto-keyboard",
+      "category": "howto",
+      "title": "Keyboard shortcuts",
+      "keywords": [
+        "keyboard",
+        "shortcut",
+        "shortcuts",
+        "keys",
+        "enter key",
+        "escape",
+        "esc",
+        "hotkey",
+        "accessibility"
+      ],
+      "answer": "Keyboard shortcuts:\n- **Enter** in an operand box: calculate. **Shift+Enter**: new line.\n- **Esc**: close the guide, popups and dialogs.\n- **Tab**: move through every control. Focus is always visible.\n- **Field Quest**: keys **1-4** play moves or pick answers, **U** undoes, **H** gives a hint.\n- In this chat, **Enter** sends and **Shift+Enter** adds a line.",
+      "actions": [],
+      "followups": [
+        "How do I enter a polynomial?"
+      ]
+    },
+    {
+      "id": "howto-mobile",
+      "category": "howto",
+      "title": "Using the lab on a phone",
+      "keywords": [
+        "phone",
+        "mobile",
+        "tablet",
+        "small screen",
+        "touch",
+        "responsive",
+        "swipe"
+      ],
+      "answer": "On a phone, the section bar is one row you can swipe sideways, the Applications tabs become a 2 × 2 grid, wide tables scroll inside their cards, and this guide opens as a bottom sheet that steps aside when you tap one of its buttons.",
+      "actions": [],
+      "followups": [
+        "What does this platform offer?"
+      ]
+    },
+    {
+      "id": "howto-inspector",
+      "category": "howto",
+      "title": "Seeing a long value in full",
+      "keywords": [
+        "full value",
+        "truncated",
+        "ellipsis",
+        "long value",
+        "inspector",
+        "expand",
+        "see all digits",
+        "copy full"
+      ],
+      "answer": "Long values are shortened with **…** to keep the layout tidy. Click any shortened value (it shows an ⤢ expand icon) to open the **Full-Value Inspector**. It shows the complete hex, binary and polynomial forms, each with a **Copy** button. In the steps panel, **Full m-bit** shows every bit inline.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Go to the steps panel",
+          "view": "calculator",
+          "focus": "trace-panel"
+        }
+      ],
+      "followups": [
+        "How long can an input be?"
+      ]
+    },
+    {
+      "id": "lesson-foundations",
+      "category": "navigation",
+      "title": "Foundations lesson",
+      "keywords": [
+        "foundations lesson",
+        "lesson 1",
+        "first lesson",
+        "basics lesson",
+        "intro lesson"
+      ],
+      "answer": "Lesson 1, **Foundations: Bits, Polynomials & Finite Fields**, has four sections: bits ↔ polynomials ↔ hex, arithmetic modulo 2, why m(x) must be irreducible, and real-world uses (GF(2^128) disk encryption and GF(2^163)-GF(2^571) elliptic curves). It includes an 8-bit sandbox where you can toggle coefficients.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Lesson 1",
+          "view": "lessons",
+          "lesson": "foundations"
+        }
+      ],
+      "followups": [
+        "What is GF(2^m)?",
+        "Open the addition lesson"
+      ]
+    },
+    {
+      "id": "lesson-addition",
+      "category": "navigation",
+      "title": "Addition lesson",
+      "keywords": [
+        "addition lesson",
+        "lesson 2",
+        "learn addition",
+        "xor lesson"
+      ],
+      "answer": "Lesson 2, **Addition (+) in GF(2^m)**, covers the modulo-2 truth table, a column-by-column worked example ({57} + {83} = {D4}), and a 4-bit XOR practice check.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Lesson 2",
+          "view": "lessons",
+          "lesson": "addition"
+        }
+      ],
+      "followups": [
+        "Why is addition xor?"
+      ]
+    },
+    {
+      "id": "lesson-subtraction",
+      "category": "navigation",
+      "title": "Subtraction lesson",
+      "keywords": [
+        "subtraction lesson",
+        "lesson 3",
+        "learn subtraction",
+        "additive inverse lesson"
+      ],
+      "answer": "Lesson 3, **Subtraction (−) & Additive Inverses**, shows why −1 ≡ +1 (mod 2), so every element is its own additive inverse and subtraction is the same XOR as addition. It works through {57} − {83} = {D4}.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Lesson 3",
+          "view": "lessons",
+          "lesson": "subtraction"
+        }
+      ],
+      "followups": [
+        "Characteristic 2"
+      ]
+    },
+    {
+      "id": "lesson-division",
+      "category": "navigation",
+      "title": "Division lesson",
+      "keywords": [
+        "division lesson",
+        "lesson 7",
+        "last lesson",
+        "learn division",
+        "synthesis lesson"
+      ],
+      "answer": "Lesson 7, **Field Division (÷) & Cryptographic Synthesis**, combines the inverse and multiplication into A / B = A · B^-1 and connects every operation to AES, XTS-AES and ECC.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Lesson 7",
+          "view": "lessons",
+          "lesson": "division"
+        }
+      ],
+      "followups": [
+        "How is division done?"
+      ]
+    },
+    {
+      "id": "visual-start-here",
+      "category": "navigation",
+      "title": "Visual lab · Start here",
+      "keywords": [
+        "start here",
+        "intro screens",
+        "five screens",
+        "primer",
+        "three minutes",
+        "beginner intro"
+      ],
+      "answer": "**Start here** (top of the Visual lab) is five short screens with one thing to try on each: bits as coefficients, adding = XOR, multiplying by x, wrapping around with m(x), and the powers of g. It takes about three minutes and is the gentlest way in.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Start here",
+          "view": "visual",
+          "focus": "vl-path"
+        }
+      ],
+      "followups": [
+        "What is a generator g?",
+        "Where should I start?"
+      ]
+    },
+    {
+      "id": "concept-ecc-math",
+      "category": "concept",
+      "title": "How elliptic-curve point addition uses GF(2^m)",
+      "keywords": [
+        "point addition",
+        "point doubling",
+        "slope",
+        "lambda",
+        "ecc formulas",
+        "elliptic curve math",
+        "ecdh math",
+        "scalar multiplication"
+      ],
+      "answer": "On a binary curve y^2 + xy = x^3 + ax^2 + b, adding P + Q uses the slope s = (y_P + y_Q) / (x_P + x_Q). That one **division** is an Extended Euclid inverse plus a multiply. Then x_R = s^2 + s + x_P + x_Q + a and y_R = s(x_P + x_R) + x_R + y_P. Every step is a field operation from this lab, so ECC is built directly on GF(2^m). The Binary ECC tab tags each step (÷ EEA, × Shift-and-XOR, ⊕ XOR).",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Binary ECC",
+          "view": "applications",
+          "app": "ecc"
+        }
+      ],
+      "followups": [
+        "How does the inverse work?",
+        "Why these field sizes?"
+      ]
+    },
+    {
+      "id": "concept-sbox-math",
+      "category": "concept",
+      "title": "How the AES S-box is computed",
+      "keywords": [
+        "sbox math",
+        "s-box formula",
+        "affine transformation",
+        "0x63",
+        "63",
+        "rotation",
+        "rotl",
+        "why 63"
+      ],
+      "answer": "S(b) = affine(b^-1). First take the inverse in GF(2^8) modulo 11B (00 stays 00). Then XOR that byte with its rotations left by 1, 2, 3 and 4 bits, and with the constant **63**. The inverse makes the S-box highly non-linear; the affine step removes fixed points and simple algebraic structure. Example: 53 → inverse CA → **ED**.",
+      "actions": [
+        {
+          "type": "fill",
+          "label": "Trace byte 53",
+          "view": "applications",
+          "app": "aes",
+          "fields": {
+            "aes-byte": "53",
+            "aes-base": "hex"
+          },
+          "submit": "aes-form"
+        }
+      ],
+      "followups": [
+        "Where does AES use GF(2^8)?"
+      ]
+    },
+    {
+      "id": "concept-multiply-by-x",
+      "category": "concept",
+      "title": "Multiplying by x (xtime)",
+      "keywords": [
+        "multiply by x",
+        "times x",
+        "xtime",
+        "shift left",
+        "left shift",
+        "overflow",
+        "top bit",
+        "msb",
+        "02",
+        "what is xtime"
+      ],
+      "answer": "Multiplying by x shifts every bit left by one. If the top bit (x^(m-1)) was 1, the result has an x^m term, so XOR m(x) to bring it back:\n- In GF(2^4) with m(x) = 10011: 1000 · x = 10000 → ⊕ 10011 = **0011**.\n- In AES: {87} · {02} = 1 0000 1110 → ⊕ 1 0001 1011 = **{15}**.\n\nShift-and-XOR multiplication is just this step repeated, and Bit Vault's **× x** move is exactly this.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Run {02} × {87}",
+          "m": 8,
+          "operation": "multiply",
+          "a": "02",
+          "b": "87",
+          "base": "hex"
+        },
+        {
+          "type": "navigate",
+          "label": "Practise in Bit Vault",
+          "view": "game"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?",
+        "What is Field Quest?"
       ]
     }
   ]

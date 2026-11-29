@@ -21,6 +21,7 @@ entries and the user's current page.
 """
 from __future__ import annotations
 
+import difflib
 import json
 import math
 import re
@@ -40,7 +41,7 @@ from .polyrepr import ALGEBRAIC_TO_INT, INT_TO_ALGEBRAIC
 
 KNOWLEDGE_PATH = Path(__file__).resolve().parents[2] / "data" / "assistant_knowledge.json"
 
-VIEWS = ("calculator", "lessons", "visual", "modulus", "applications", "compare")
+VIEWS = ("calculator", "lessons", "visual", "game", "modulus", "applications", "compare")
 
 # Minimum retrieval score for a confident knowledge-base answer.
 CONFIDENT_SCORE = 3.2
@@ -101,7 +102,11 @@ def _stem(word: str) -> str:
 
 def tokenize(text: str) -> list[str]:
     """Lowercase, split, stem, map synonyms, and drop stop words."""
-    words = re.findall(r"[a-z0-9][a-z0-9\-\^\(\)\.]*", text.lower())
+    lowered = text.lower()
+    # Field names are one concept: "GF(2)" is the binary field, "GF(2^8)" / "GF(2^m)" a field GF(2^m).
+    lowered = re.sub(r"gf\s*\(\s*2\s*\)", " gf2 ", lowered)
+    lowered = re.sub(r"gf\s*\(\s*2\s*(?:\^|\*\*)?\s*[a-z0-9]+\s*\)", " gf ", lowered)
+    words = re.findall(r"[a-z0-9][a-z0-9\-\^\(\)\.]*", lowered)
     tokens: list[str] = []
     for raw in words:
         word = raw.strip("().-")
@@ -132,6 +137,7 @@ class KnowledgeBase:
 
     entries: tuple[_Entry, ...]
     idf: dict[str, float]
+    vocabulary: tuple[str, ...] = ()
 
     def by_id(self, entry_id: str) -> Optional[dict[str, Any]]:
         for entry in self.entries:
@@ -161,13 +167,26 @@ def load_knowledge(path: str = str(KNOWLEDGE_PATH)) -> KnowledgeBase:
         for token in entry.keyword_tokens | entry.title_tokens | entry.body_tokens:
             frequency[token] = frequency.get(token, 0) + 1
     idf = {token: math.log(1 + doc_count / count) for token, count in frequency.items()}
-    return KnowledgeBase(tuple(entries), idf)
+    # Words a typo can be corrected to: every indexed token plus every synonym surface form.
+    vocabulary = tuple(sorted(w for w in set(idf) | set(_SYNONYMS) if len(w) >= 4 and w.isalpha()))
+    return KnowledgeBase(tuple(entries), idf, vocabulary)
+
+
+def _correct(token: str, kb: KnowledgeBase) -> str:
+    """Map a misspelled word to the closest known word ("irreducable" -> "irreducible")."""
+    if token in kb.idf or len(token) < 5 or not token.isalpha():
+        return token
+    match = difflib.get_close_matches(token, kb.vocabulary, n=1, cutoff=0.82)
+    if not match:
+        return token
+    word = _SYNONYMS.get(match[0], match[0])
+    return word if word in kb.idf else _SYNONYMS.get(_stem(word), _stem(word))
 
 
 def rank(message: str, view: Optional[str] = None, kb: Optional[KnowledgeBase] = None) -> list[tuple[float, dict[str, Any]]]:
     """Score every entry against ``message``; returns ``(score, entry)`` best first."""
     kb = kb or load_knowledge()
-    tokens = tokenize(message)
+    tokens = [_correct(token, kb) for token in tokenize(message)]
     phrase_text = " " + _normalize_phrase(message) + " "
     wants_nav = bool(_NAV_CUES.search(message.lower()))
     wants_concept = bool(_CONCEPT_CUES.search(message.lower()))
@@ -473,12 +492,14 @@ def _sbox(byte: int) -> dict[str, Any]:
 _VIEW_ENTRY = {
     "calculator": "view-calculator", "lessons": "view-lessons", "visual": "view-visual",
     "modulus": "view-modulus", "applications": "view-applications", "compare": "view-compare",
+    "game": "view-game",
 }
 
 SUGGESTIONS = {
     "calculator": ["How do I enter a polynomial?", "Show me 57 × 83 in GF(2^8)", "What do the calculation steps show?", "How long can an input be?"],
     "lessons": ["What is GF(2^m)?", "Why is addition XOR?", "Open the Euclid lesson", "How does Shift-and-XOR work?"],
     "visual": ["What is a generator g?", "How does Shift-and-XOR work?", "What is GF(2^m)?"],
+    "game": ["How do I play Bit Vault?", "How does Lightning Round work?", "What is multiplying by x?", "Why is addition XOR?"],
     "modulus": ["What is an irreducible polynomial?", "Is x^8 + 1 irreducible?", "Why these field sizes?"],
     "applications": ["Where does AES use GF(2^8)?", "S-box of 53", "What is XTS-AES?", "How is ECC related?"],
     "compare": ["Why reduce during multiplication?", "How does Shift-and-XOR work?", "How fast is it?"],
@@ -487,6 +508,7 @@ SUGGESTIONS = {
 _GREETING = re.compile(r"^\s*(hi|hello|hey|salam|marhaba|good (morning|afternoon|evening)|yo)\b[!. ]*$", re.I)
 _THANKS = re.compile(r"^\s*(thanks|thank you|thx|merci|great|awesome|perfect|cool|ok(ay)?)\b[!. ]*$", re.I)
 _HERE = re.compile(r"(what can i do here|what is this (page|tab|view)|where am i|this page|help me here|explain this page)", re.I)
+_WHAT_IS_THIS = re.compile(r"^\s*(what('?s| is) this|what is that)\s*(site|website|platform|app|lab|project|thing)?\s*\??\s*$", re.I)
 _EXPLAIN_RESULT = re.compile(r"(explain|understand|what does|walk me through|read).{0,30}\b(my |this |the |last )?(result|answer|calculation|steps|trace|output)\b", re.I)
 
 
@@ -538,16 +560,32 @@ def explain_last_result(last: dict[str, Any]) -> dict[str, Any]:
                   followups=followups, topic=entry_for)
 
 
+_SECTION_BUTTONS = [
+    {"type": "navigate", "label": "Calculator", "view": "calculator", "focus": "poly-a"},
+    {"type": "navigate", "label": "Lessons", "view": "lessons"},
+    {"type": "navigate", "label": "Field Quest game", "view": "game"},
+]
+
+
 def _fallback(message: str, ranked: list[tuple[float, dict[str, Any]]], view: Optional[str]) -> dict[str, Any]:
+    """Never a dead end: offer the closest topics, or a map of the lab when nothing is close."""
     close = [entry for score, entry in ranked[:3] if score > 0.8]
-    if close:
-        text = "I'm not completely sure what you mean. Did you mean one of these?"
-        return _reply(text, source="fallback",
-                      followups=[entry["title"] for entry in close],
-                      actions=[action for entry in close[:1] for action in entry.get("actions", [])[:1]])
-    text = ("I couldn't match that to a page or a concept yet. Try asking about a **page** (\"where is the S-box?\"), "
-            "a **concept** (\"what is an irreducible polynomial?\"), or a **calculation** (\"57 × 83 in GF(2^8)\").")
-    return _reply(text, source="fallback", followups=SUGGESTIONS.get(view or "calculator", [])[:3])
+    if close and ranked[0][0] >= 2.6:
+        best = close[0]
+        text = (f"I'm not completely sure what you mean. The closest topic I know is **{best['title']}**:\n\n"
+                f"{best['answer']}")
+        others = [entry["title"] for entry in close[1:]]
+        return _reply(text, source="fallback", topic=best["id"],
+                      actions=list(best.get("actions", []))[:2],
+                      followups=others + ["What does this platform offer?"])
+    text = ("I'm the guide for this Finite Field Lab, so I can't help with that one. Here's what I can do:\n"
+            "- **Explain anything in the lab**: \"what does this platform offer?\", \"why is addition XOR?\"\n"
+            "- **Take you to a page**: \"where is the AES S-box?\"\n"
+            "- **Calculate**: \"57 × 83 in GF(2^8)\", \"inverse of 95\", \"is x^8 + 1 irreducible?\"")
+    nearby = [entry["title"] for entry in close]
+    return _reply(text, source="fallback", actions=_SECTION_BUTTONS,
+                  followups=(nearby or ["What does this platform offer?", "Where should I start?"])
+                  + SUGGESTIONS.get(view or "calculator", [])[:2])
 
 
 def respond(message: str, context: Optional[dict[str, Any]] = None) -> dict[str, Any]:
@@ -580,6 +618,11 @@ def respond(message: str, context: Optional[dict[str, Any]] = None) -> dict[str,
     calculation = answer_calculation(text, context)
     if calculation is not None:
         return {**calculation, "confidence": 1.0}
+
+    if _WHAT_IS_THIS.match(text):
+        entry = kb.by_id("overview-platform")
+        if entry:
+            return {**_from_entry(entry), "confidence": 1.0}
 
     if _HERE.search(text) and view:
         entry = kb.by_id(_VIEW_ENTRY[view])

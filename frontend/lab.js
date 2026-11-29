@@ -42,6 +42,7 @@ import { setupPageTour } from "./tour.js";
 import { setupExplorations } from "./explorations.js";
 import { setupLessons } from "./lessons.js";
 import { setupVisualLab } from "./visual.js";
+import { setupGame } from "./game.js";
 
 /** @param {string} id @returns {HTMLElement} */
 const $ = id => document.getElementById(id);
@@ -944,6 +945,7 @@ $("pairs").addEventListener("change", () => {
 
 const lessonsController = setupLessons();
 const visualLabController = setupVisualLab();
+const gameController = setupGame();
 const explorationsController = setupExplorations(api, {
   closeTour: setupPageTour(),
   currentField: () => fields.get(activeDegree()),
@@ -960,7 +962,10 @@ const explorationsController = setupExplorations(api, {
     return { m: activeDegree(), a: a.toString(16), b: b.toString(16) };
   },
   onLessonRoute: slug => lessonsController.selectLessonById(slug),
-  onViewChange: viewName => visualLabController.onViewChange(viewName),
+  onViewChange: viewName => {
+    visualLabController.onViewChange(viewName);
+    gameController.onViewChange(viewName);
+  },
   onError: (msg, title = "Exploration error") => showError(msg, { title }),
 });
 

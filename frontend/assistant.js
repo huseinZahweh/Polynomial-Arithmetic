@@ -155,6 +155,18 @@ export function setupAssistant({ api, getContext, runCalculation }) {
     </form>`;
   document.body.append(launcher, panel);
 
+  // Phones: a header button replaces the floating launcher, which would cover page controls.
+  const headerButton = document.createElement("button");
+  headerButton.type = "button";
+  headerButton.id = "guide-header-open";
+  headerButton.className = "quiet guide-header-btn";
+  headerButton.setAttribute("aria-expanded", "false");
+  headerButton.setAttribute("aria-controls", "guide-panel");
+  headerButton.innerHTML = ICON_CHAT + "<span>Guide</span>";
+  const toolsNav = document.querySelector('.masthead nav[aria-label="Lab tools"]');
+  toolsNav?.insertBefore(headerButton, document.getElementById("tutorial-open"));
+  let opener = launcher;
+
   const log = panel.querySelector("#guide-log");
   logElement = log;
   const chips = panel.querySelector("#guide-chips");
@@ -257,9 +269,14 @@ export function setupAssistant({ api, getContext, runCalculation }) {
   }
 
   function addMessage(message, { persist = true } = {}) {
-    log.append(messageNode(message));
+    const node = messageNode(message);
+    log.append(node);
     if (persist) { history.push(message); save(); }
-    scrollToEnd();
+    // A reply taller than the panel opens at its first line, not at its end.
+    requestAnimationFrame(() => {
+      const tall = message.role === "assistant" && node.offsetHeight > log.clientHeight - 24;
+      log.scrollTop = tall ? node.offsetTop - 12 : log.scrollHeight;
+    });
   }
 
   function showTyping() {
@@ -321,6 +338,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
   function open() {
     panel.hidden = false;
     launcher.setAttribute("aria-expanded", "true");
+    headerButton.setAttribute("aria-expanded", "true");
     document.body.classList.add("guide-open");
     welcome();
     scrollToEnd();
@@ -331,11 +349,18 @@ export function setupAssistant({ api, getContext, runCalculation }) {
     if (panel.hidden) return;
     panel.hidden = true;
     launcher.setAttribute("aria-expanded", "false");
+    headerButton.setAttribute("aria-expanded", "false");
     document.body.classList.remove("guide-open");
-    if (returnFocus) launcher.focus({ preventScroll: true });
+    if (returnFocus) opener.focus({ preventScroll: true });
   }
 
-  launcher.addEventListener("click", () => (panel.hidden ? open() : close()));
+  for (const button of [launcher, headerButton]) {
+    button.addEventListener("click", () => {
+      opener = button;
+      if (panel.hidden) open();
+      else close();
+    });
+  }
   panel.querySelector("#guide-close").addEventListener("click", () => close());
   panel.querySelector("#guide-clear").addEventListener("click", () => {
     history = [];
