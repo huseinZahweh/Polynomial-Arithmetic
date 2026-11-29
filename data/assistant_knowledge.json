@@ -812,13 +812,19 @@
         "field",
         "what is a field",
         "binary field",
-        "gf2m"
+        "gf2m",
+        "definition of galois field",
+        "define galois field",
+        "galois field definition",
+        "finite field definition",
+        "define finite field",
+        "what is a galois field"
       ],
-      "answer": "**GF(2^m)** is a *finite field* with exactly 2^m elements. Each element is a polynomial of degree below m whose coefficients are 0 or 1, so it is simply an **m-bit string**. For example, 57 = 01010111 = x^6 + x^4 + x^2 + x + 1.\n\nYou can add, subtract, multiply and divide (except by 0) and always stay inside the set. This works because results are reduced modulo a fixed **irreducible** polynomial m(x) of degree m.",
+      "answer": "**GF(2^m)** is a *finite field* with exactly 2^m elements. Each element is a polynomial of degree below m whose coefficients are 0 or 1, so it is simply an **m-bit string**. For example, 57 = 01010111 = x^6 + x^4 + x^2 + x + 1.\n\nYou can add, subtract, multiply and divide (except by 0) and always stay inside the set. This works because results are reduced modulo a fixed **irreducible** polynomial m(x) of degree m. Lesson 1.1 gives the full definition, with the field rules, the smallest example GF(2^2), and a number system that is *not* a field.",
       "actions": [
         {
           "type": "navigate",
-          "label": "Lesson 1 · Foundations",
+          "label": "Lesson 1.1 · What is a Galois field?",
           "view": "lessons",
           "lesson": "foundations"
         }
@@ -884,7 +890,7 @@
       "actions": [
         {
           "type": "navigate",
-          "label": "Lesson 1.1 · Bits ↔ Polynomials ↔ Hex",
+          "label": "Lesson 1.2 · Bits ↔ Polynomials ↔ Hex",
           "view": "lessons",
           "lesson": "foundations"
         }
@@ -957,7 +963,7 @@
         },
         {
           "type": "navigate",
-          "label": "Lesson 1.3 · Why irreducible matters",
+          "label": "Lesson 1.4 · Why irreducible matters",
           "view": "lessons",
           "lesson": "foundations"
         }
@@ -1673,7 +1679,7 @@
       "actions": [
         {
           "type": "navigate",
-          "label": "Lesson 1.2 · Arithmetic modulo 2",
+          "label": "Lesson 1.3 · Arithmetic modulo 2",
           "view": "lessons",
           "lesson": "foundations"
         }
@@ -1839,7 +1845,7 @@
       "actions": [
         {
           "type": "navigate",
-          "label": "Lesson 1.3 · Why irreducible matters",
+          "label": "Lesson 1.4 · Why irreducible matters",
           "view": "lessons",
           "lesson": "foundations"
         }
@@ -2016,7 +2022,7 @@
         "basics lesson",
         "intro lesson"
       ],
-      "answer": "Lesson 1, **Foundations: Bits, Polynomials & Finite Fields**, has four sections: bits ↔ polynomials ↔ hex, arithmetic modulo 2, why m(x) must be irreducible, and real-world uses (GF(2^128) disk encryption and GF(2^163)-GF(2^571) elliptic curves). It includes an 8-bit sandbox where you can toggle coefficients.",
+      "answer": "Lesson 1, **Foundations: Bits, Polynomials & Finite Fields**, has five sections. It starts with **1.1 · What Is a Galois Field?** (the definition and field rules, GF(2^2), and why the integers mod 4 aren't a field), then covers bits ↔ polynomials ↔ hex, arithmetic modulo 2, why m(x) must be irreducible, and real-world uses. Section 1.2 includes an 8-bit sandbox where you can toggle coefficients.",
       "actions": [
         {
           "type": "navigate",

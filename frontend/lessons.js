@@ -72,7 +72,8 @@ function renderVisual(visual) {
 
   if (visual.type === "worked-table") {
     const wrap = element("div", undefined, "lesson-table-wrap");
-    const tbl = element("table", undefined, "truth-table worked-example-table");
+    // Tables of sentences (visual.prose) use the reading font; value tables keep monospace.
+    const tbl = element("table", undefined, "truth-table worked-example-table" + (visual.prose ? " is-prose" : ""));
     if (visual.caption) {
       tbl.append(mathElement("caption", visual.caption, "truth-table-caption"));
     }
@@ -358,6 +359,57 @@ function buildBitSandbox() {
 }
 
 /**
+ * Reading aid at the top of each section: position inside the lesson, an estimated reading
+ * time (about 200 words per minute), and a slim progress bar.
+ *
+ * @param {object} lesson - Active lesson.
+ * @param {object} sub - Active section.
+ * @returns {HTMLElement} Progress row.
+ */
+function readingProgress(lesson, sub) {
+  const position = lesson.sublessons.indexOf(sub) + 1;
+  const total = lesson.sublessons.length;
+  const words = JSON.stringify(sub).replace(/"[a-z]+":/g, " ").split(/\s+/).length;
+  const minutes = Math.max(1, Math.round(words / 200));
+  const row = element("div", undefined, "lesson-progress");
+  row.append(element("span", "Section " + position + " of " + total + " in this lesson · about " + minutes + " min read"));
+  const bar = element("span", undefined, "lesson-progress-bar");
+  bar.setAttribute("role", "progressbar");
+  bar.setAttribute("aria-label", "Progress through this lesson");
+  bar.setAttribute("aria-valuemin", "0");
+  bar.setAttribute("aria-valuemax", String(total));
+  bar.setAttribute("aria-valuenow", String(position));
+  const fill = element("span", undefined, "lesson-progress-fill");
+  fill.style.width = (position / total) * 100 + "%";
+  bar.append(fill);
+  row.append(bar);
+  return row;
+}
+
+/**
+ * Highlighted definition box: the term, a plain-language definition, the formal rules,
+ * and the usual notation.
+ *
+ * @param {{term: string, text: string, formal?: string[], notation?: string}} definition
+ * @returns {HTMLElement} Definition card.
+ */
+function buildDefinition(definition) {
+  const box = element("section", undefined, "lesson-definition");
+  box.setAttribute("aria-label", "Definition: " + definition.term);
+  box.append(element("span", "Definition", "lesson-definition-label"));
+  box.append(mathElement("h3", definition.term, "lesson-definition-term"));
+  box.append(mathElement("p", definition.text, "lesson-definition-text"));
+  if (definition.formal?.length) {
+    box.append(element("p", "Formally, a set F with operations + and × is a field when:", "lesson-definition-formal-intro"));
+    const list = element("ol", undefined, "lesson-definition-rules");
+    for (const rule of definition.formal) list.append(mathElement("li", rule));
+    box.append(list);
+  }
+  if (definition.notation) box.append(mathElement("p", definition.notation, "lesson-definition-notation"));
+  return box;
+}
+
+/**
  * Build the interactive 4-bit XOR challenge widget for Lesson 2.3.
  *
  * @returns {HTMLElement} Interactive XOR check widget.
@@ -540,36 +592,53 @@ export function setupLessons() {
     const sub = currentSub();
     visitedSections.add(sub.id);
 
+    // The lesson header describes the whole lesson; the section's own summary leads the card,
+    // so the same sentence is never shown twice.
     setMathText(titleEl, "Lesson " + lesson.number + " · " + lesson.title);
-    setMathText(subtitleEl, sub.summary);
+    setMathText(subtitleEl, lesson.subtitle || sub.summary);
     if (counterEl) {
       counterEl.textContent = "Section " + (flatIndex + 1) + " of " + flatSections.length + " (" + sub.id + ")";
     }
 
     const card = element("article", undefined, "lesson-step-frame lesson-section-card");
+    card.append(readingProgress(lesson, sub));
     const sectionHeader = element("header", undefined, "lesson-step-header");
     sectionHeader.append(
-      mathElement("span", sub.title, "lesson-badge"),
-      mathElement("p", sub.summary, "lesson-step-explanation"),
+      mathElement("h2", sub.title, "lesson-section-title"),
+      mathElement("p", sub.summary, "lesson-lead"),
     );
     card.append(sectionHeader);
 
-    for (const block of sub.blocks || []) {
+    if (sub.definition) card.append(buildDefinition(sub.definition));
+
+    (sub.blocks || []).forEach((block, index) => {
       const sectionBlock = element("section", undefined, "lesson-content-block");
-      sectionBlock.append(
-        mathElement("h3", block.title, "step-knowledge-title"),
-        mathElement("code", block.formula, "lesson-formula-banner"),
-        mathElement("p", block.explanation, "lesson-step-explanation"),
-      );
+      const heading = element("h3", undefined, "step-knowledge-title");
+      heading.append(element("span", String(index + 1), "lesson-block-num"), mathElement("span", block.title));
+      sectionBlock.append(heading);
+      // Read the idea in words first, then see it in symbols.
+      for (const paragraph of String(block.explanation || "").split(/\n{2,}/)) {
+        if (paragraph.trim()) sectionBlock.append(mathElement("p", paragraph, "lesson-step-explanation"));
+      }
+      if (block.formula) {
+        const formula = element("div", undefined, "lesson-formula");
+        formula.append(element("span", "In symbols", "lesson-formula-label"), mathElement("code", block.formula, "lesson-formula-banner"));
+        sectionBlock.append(formula);
+      }
       if (block.visual) {
         sectionBlock.append(renderVisual(block.visual));
       }
       card.append(sectionBlock);
-    }
+    });
 
     if (sub.activity === "bit-sandbox") card.append(buildBitSandbox());
     if (sub.activity === "xor-check") card.append(buildXorActivity());
     if (sub.quiz) card.append(buildQuiz(sub.quiz));
+    if (sub.takeaway) {
+      const takeaway = element("aside", undefined, "lesson-takeaway");
+      takeaway.append(element("strong", "Key takeaway"), mathElement("p", sub.takeaway));
+      card.append(takeaway);
+    }
 
     stageEl.replaceChildren(card);
 

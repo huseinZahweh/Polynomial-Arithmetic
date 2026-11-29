@@ -751,18 +751,18 @@ def test_milestone6_simplified_self_contained_lessons(live_url: str) -> None:
         check(page.locator("#lesson-handoff-bar")).to_have_count(0)
         check(page.locator(".lesson-try-calculator")).to_have_count(0)
 
-        # 2. All 7 lessons present; 1.1 fixes b_1x -> b<sub>1</sub>x (no <sub>1x</sub>) and keeps 8-bit sandbox.
+        # 2. All 7 lessons present; Lesson 1 opens on the Galois field definition (1.1), whose
+        #    formula renders b_1x as b<sub>1</sub>x (no <sub>1x</sub>).
         cards = page.locator("#lesson-catalog .lesson-hub-card")
         check(cards).to_have_count(7)
         check(page.locator("#lesson-active-title")).to_contain_text("Lesson 1")
+        definition = page.locator("#lesson-stage .lesson-definition")
+        check(definition).to_contain_text("Galois field (finite field)")
+        check(definition).to_contain_text("multiplicative inverse")
+        check(page.locator("#lesson-stage .lesson-takeaway")).to_contain_text("Key takeaway")
         sub_texts = page.locator("#lesson-stage .lesson-formula-banner sub").all_inner_texts()
         assert "1" in sub_texts
         assert "1x" not in sub_texts
-
-        sandbox = page.locator(".lesson-activity").first
-        check(sandbox).to_contain_text("Hex: {57}")
-        sandbox.get_by_label("Sandbox bit x^7").check()
-        check(sandbox).to_contain_text("Hex: {D7}")
 
         # 3. Footer buttons are Previous section / Next section; disabled on very first section.
         prev_sec = page.locator("#lesson-prev-topic")
@@ -772,26 +772,34 @@ def test_milestone6_simplified_self_contained_lessons(live_url: str) -> None:
         check(prev_sec).to_be_disabled()
         check(next_sec).to_be_enabled()
 
-        # Advance to Section 1.2 -> clean 4-row Z_2 truth table!
+        # Section 1.2 keeps the 8-bit sandbox.
         next_sec.click()
         check(page.locator("#lesson-stage")).to_contain_text("1.2")
+        sandbox = page.locator(".lesson-activity").first
+        check(sandbox).to_contain_text("Hex: {57}")
+        sandbox.get_by_label("Sandbox bit x^7").check()
+        check(sandbox).to_contain_text("Hex: {D7}")
+
+        # Advance to Section 1.3 -> clean 4-row Z_2 truth table!
+        next_sec.click()
+        check(page.locator("#lesson-stage")).to_contain_text("1.3")
         check(page.locator("#lesson-stage table.truth-table tbody tr")).to_have_count(4)
         check(page.locator("#lesson-stage table.truth-table")).to_contain_text("Carry = 0")
 
-        # Step linearly across 1.3 -> 1.4 -> 2.1 (Lesson 2, Section 2.1 truth table!).
-        next_sec.click()
-        check(page.locator("#lesson-stage")).to_contain_text("1.3")
+        # Step linearly across 1.4 -> 1.5 -> 2.1 (Lesson 2, Section 2.1 truth table!).
         next_sec.click()
         check(page.locator("#lesson-stage")).to_contain_text("1.4")
+        next_sec.click()
+        check(page.locator("#lesson-stage")).to_contain_text("1.5")
         next_sec.click()
         check(page.locator("#lesson-active-title")).to_contain_text("Lesson 2")
         check(page.locator("#lesson-stage")).to_contain_text("2.1")
         check(page.locator("#lesson-stage table.truth-table tbody tr")).to_have_count(4)
 
-        # Previous section steps back cleanly from 2.1 -> 1.4!
+        # Previous section steps back cleanly from 2.1 -> 1.5!
         prev_sec.click()
         check(page.locator("#lesson-active-title")).to_contain_text("Lesson 1")
-        check(page.locator("#lesson-stage")).to_contain_text("1.4")
+        check(page.locator("#lesson-stage")).to_contain_text("1.5")
 
         # Simplified 4-step Lessons Tutorial tour works cleanly.
         page.locator("#tutorial-open").click()

@@ -26,11 +26,96 @@ export const LESSONS = [
     number: 1,
     symbol: "GF",
     title: "Foundations: Bits, Polynomials & Finite Fields",
-    subtitle: "Encode bit strings as polynomials over Z_2 and see why irreducible moduli build GF(2^m).",
+    subtitle: "Start with what a Galois field is, then encode bit strings as polynomials over Z_2 and see why irreducible moduli build GF(2^m).",
     sublessons: [
       {
         id: "1.1",
-        title: "1.1 · Bits ↔ Polynomials ↔ Hex",
+        title: "1.1 · What Is a Galois Field?",
+        summary: "A Galois field (finite field) is a finite set where you can add, subtract, multiply and divide, and every answer stays inside the set.",
+        definition: {
+          term: "Galois field (finite field)",
+          text: "A field with a finite number of elements. You can add, subtract, multiply and divide any two of its elements (except dividing by 0), and the result is always another element of the same field. Finite fields are named after the French mathematician Évariste Galois (1811-1832).",
+          formal: [
+            "Addition: (F, +) is a commutative group. Addition is associative and commutative, 0 is the identity (a + 0 = a), and every a has an additive inverse −a with a + (−a) = 0.",
+            "Multiplication: the nonzero elements form a commutative group. Multiplication is associative and commutative, 1 is the identity (a × 1 = a), and every a ≠ 0 has a multiplicative inverse a^-1 with a × a^-1 = 1.",
+            "Distributive law: a × (b + c) = a × b + a × c.",
+          ],
+          notation: "Written GF(q) or F_q, where q is the number of elements. In this course q = 2^m.",
+        },
+        blocks: [
+          {
+            title: "Which sizes are possible?",
+            explanation: "A finite field with q elements exists exactly when q is a prime power: q = p^n with p prime and n ≥ 1. For each such q there is essentially only one field, because any two fields of the same size have the same structure (they are isomorphic). So GF(2), GF(4), GF(5), GF(8) and GF(256) exist, but there is no field with 6 or 10 elements.",
+            formula: "GF(q) exists  ⇔  q = p^n   (p prime, n ≥ 1)",
+            visual: {
+              type: "cards",
+              items: [
+                { badge: "Prime fields · GF(p)", title: "Integers mod a prime p", detail: "GF(5) = {0, 1, 2, 3, 4} with arithmetic mod 5. For example, 3 × 2 = 6 ≡ 1, so 3^-1 = 2." },
+                { badge: "Binary fields · GF(2^m)", title: "Polynomials mod an irreducible m(x)", detail: "The fields of this course: GF(2^8) for AES and GF(2^163) to GF(2^571) for elliptic-curve cryptography." },
+                { badge: "Impossible", title: "No field with 6 elements", detail: "6 = 2 × 3 is not a power of a single prime, so no arithmetic on 6 symbols satisfies every field rule." },
+              ],
+            },
+          },
+          {
+            title: "How GF(2^m) is built",
+            explanation: "For p = 2, the elements are the polynomials of degree less than m whose coefficients are 0 or 1, which is the same thing as m-bit strings. Addition adds matching coefficients mod 2, which is bitwise XOR. Multiplication multiplies the polynomials and keeps the remainder after dividing by a fixed irreducible polynomial m(x) of degree m. That gives exactly 2^m elements, and every field rule holds.",
+            formula: "GF(2^m) = GF(2)[x] / ⟨m(x)⟩ = { b_{m-1}x^{m-1} + … + b_1x + b_0  :  every b_i ∈ {0, 1} }",
+            visual: {
+              type: "worked-table",
+              caption: "Each field rule, and how GF(2^m) satisfies it",
+              prose: true,
+              headers: ["Field rule", "In plain words", "How GF(2^m) satisfies it"],
+              rows: [
+                ["Closure", "Results stay inside the field", "XOR keeps m bits; reducing mod m(x) keeps every product below degree m"],
+                ["Identities", "0 and 1 change nothing", "a ⊕ 0 = a and a × 1 = a"],
+                ["Additive inverse", "Every a has a −a", "a ⊕ a = 0, so −a = a (subtraction is XOR too)"],
+                ["Multiplicative inverse", "Every a ≠ 0 has an a^-1", "It exists because m(x) is irreducible; Extended Euclid finds it"],
+                ["Distributive law", "× spreads over +", "a(b ⊕ c) = ab ⊕ ac, which Shift-and-XOR multiplication relies on"],
+              ],
+            },
+          },
+          {
+            title: "The smallest example: GF(2^2)",
+            explanation: "Take m(x) = x^2 + x + 1. The four elements are 0, 1, x and x + 1, or 00, 01, 10 and 11 in binary. Adding is XOR. Multiplying uses the rule x^2 = x + 1, which comes from m(x) = 0. The table below lists every product of nonzero elements. Each row contains 1 exactly once, so every nonzero element has an inverse.",
+            formula: "x · x = x^2 ≡ x + 1     x · (x + 1) = x^2 + x ≡ 1     (mod x^2 + x + 1)",
+            visual: {
+              type: "worked-table",
+              caption: "Multiplication table of GF(2^2), m(x) = x^2 + x + 1",
+              headers: ["×", "1", "x", "x + 1"],
+              rows: [
+                ["1", "1", "x", "x + 1"],
+                ["x", "x", "x + 1", "1"],
+                ["x + 1", "x + 1", "1", "x"],
+              ],
+              note: "Inverses: 1^-1 = 1, x^-1 = x + 1, and (x + 1)^-1 = x.",
+            },
+          },
+          {
+            title: "A number system that is not a field",
+            explanation: "The integers mod 4 also have four elements, but they do not form a field: 2 × 2 = 4 ≡ 0, so 2 has no multiplicative inverse. That is why GF(4) is built from polynomials and not from integers mod 4, and why AES computes in GF(2^8) rather than with integers mod 256.",
+            formula: "Integers mod 4:  2 × 2 ≡ 0  ⇒  2 has no inverse     GF(2^2):  every nonzero element has an inverse",
+            visual: {
+              type: "cards",
+              items: [
+                { badge: "Not a field · Z_4", title: "{0, 1, 2, 3} mod 4", detail: "2 × 2 = 0 even though 2 ≠ 0, so division by 2 is impossible." },
+                { badge: "A field · GF(2^2)", title: "{0, 1, x, x + 1}", detail: "Every nonzero element has an inverse, as the multiplication table above shows." },
+                { badge: "Why AES cares · GF(2^8)", title: "Bytes as field elements", detail: "Integers mod 256 fail the same way (2 × 128 ≡ 0). GF(2^8) makes every nonzero byte invertible, which decryption needs." },
+              ],
+            },
+          },
+        ],
+        quiz: {
+          question: "Which of these number systems is a field?",
+          options: [
+            { text: "The integers mod 4: {0, 1, 2, 3}", correct: false },
+            { text: "GF(2^2) = {0, 1, x, x + 1} with arithmetic mod x^2 + x + 1", correct: true },
+          ],
+        },
+        takeaway: "GF(2^m) is a finite field of 2^m elements: m-bit values with XOR as addition and multiplication modulo an irreducible m(x). Every nonzero element can be divided by, which is what cryptography needs.",
+      },
+      {
+        id: "1.2",
+        title: "1.2 · Bits ↔ Polynomials ↔ Hex",
         summary: "Every m-bit word encodes a polynomial of degree at most m − 1 with binary coefficients in {0, 1}.",
         activity: "bit-sandbox",
         blocks: [
@@ -50,8 +135,8 @@ export const LESSONS = [
         ],
       },
       {
-        id: "1.2",
-        title: "1.2 · Arithmetic Modulo 2",
+        id: "1.3",
+        title: "1.3 · Arithmetic Modulo 2",
         summary: "Coefficient arithmetic runs in Z_2 = {0, 1}, where 1 + 1 = 0 and carries never propagate across bit positions.",
         blocks: [
           {
@@ -85,8 +170,8 @@ export const LESSONS = [
         ],
       },
       {
-        id: "1.3",
-        title: "1.3 · Why Irreducible m(x) Matters",
+        id: "1.4",
+        title: "1.4 · Why Irreducible m(x) Matters",
         summary: "Just as Z_p requires a prime integer p to be a field, GF(2^m) requires an irreducible degree-m polynomial m(x).",
         blocks: [
           {
@@ -105,8 +190,8 @@ export const LESSONS = [
         ],
       },
       {
-        id: "1.4",
-        title: "1.4 · Real-World Cryptography (Ch. 6 & Ch. 10)",
+        id: "1.5",
+        title: "1.5 · Real-World Cryptography (Ch. 6 & Ch. 10)",
         summary: "How GF(2^128) and GF(2^163) to GF(2^571) power disk encryption and constrained binary elliptic curves.",
         quiz: {
           question: "Why do hardware designers choose binary fields GF(2^m) for RFID tags, IoT nodes, smart cards, and FPGAs?",

@@ -177,7 +177,248 @@
   gap: 0;
 }
 
+/* ---------- Lessons: comfortable reading ----------
+   Clear hierarchy (section title, lead, numbered blocks), ~70-character lines with generous
+   line height, words before symbols, and distinct Definition / Key takeaway boxes. */
+.lesson-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .85rem;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 560;
+}
+
+.lesson-progress-bar {
+  flex: 1 1 8rem;
+  max-width: 14rem;
+  height: .35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-tinted);
+}
+
+.lesson-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+  transition: width 300ms ease;
+}
+
+.lesson-section-card .lesson-step-header {
+  gap: .55rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.lesson-section-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.35rem, 1.1rem + .9vw, 1.75rem);
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+
+.lesson-lead {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--ink-secondary);
+  font-size: 1.1rem;
+  line-height: 1.65;
+}
+
+.lesson-section-card .lesson-content-block {
+  gap: .9rem;
+  padding-top: 1.75rem;
+}
+
+.lesson-section-card .lesson-content-block .step-knowledge-title {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.lesson-block-num {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--amber);
+  font: 700 .8rem/1 var(--mono);
+}
+
+.lesson-section-card .lesson-step-explanation {
+  max-width: 70ch;
+  color: #2a3150;
+  font-size: 1.02rem;
+  line-height: 1.78;
+}
+
+.lesson-formula {
+  display: grid;
+  gap: .3rem;
+  padding: .75rem 1rem;
+  border-left: 3px solid var(--blue);
+  border-radius: 0 .55rem .55rem 0;
+  background: var(--surface-subtle);
+}
+
+.lesson-formula-label {
+  color: var(--blue);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.lesson-formula .lesson-formula-banner {
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 .95rem/1.65 var(--mono);
+}
+
+.lesson-section-card .lesson-concept-card p {
+  line-height: 1.6;
+}
+
+.worked-example-table.is-prose th,
+.worked-example-table.is-prose td {
+  font-family: var(--sans);
+  line-height: 1.55;
+}
+
+.worked-example-table.is-prose td:first-child {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.lesson-definition {
+  display: grid;
+  gap: .65rem;
+  padding: 1.15rem 1.3rem;
+  border: 1px solid rgba(245, 179, 0, .45);
+  border-left: 4px solid var(--amber);
+  border-radius: .75rem;
+  background: #fffbeb;
+}
+
+.lesson-definition-label {
+  color: #8a5a00;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.lesson-definition-term {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
+
+.lesson-definition-text {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--ink);
+  font-size: 1.06rem;
+  line-height: 1.72;
+}
+
+.lesson-definition-formal-intro {
+  margin: .25rem 0 0;
+  color: var(--ink-secondary);
+  font-weight: 650;
+}
+
+.lesson-definition-rules {
+  display: grid;
+  gap: .45rem;
+  max-width: 72ch;
+  margin: 0;
+  padding-left: 1.3rem;
+  color: #2a3150;
+  line-height: 1.68;
+}
+
+.lesson-definition-notation {
+  margin: 0;
+  padding-top: .6rem;
+  border-top: 1px dashed rgba(245, 179, 0, .55);
+  color: var(--ink-secondary);
+  font-size: .95rem;
+}
+
+.lesson-takeaway {
+  display: grid;
+  gap: .35rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--accent-border);
+  border-radius: .75rem;
+  background: var(--accent-soft);
+}
+
+.lesson-takeaway strong {
+  color: var(--blue-deep);
+  font-size: .74rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.lesson-takeaway p {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--ink);
+  font-size: 1.04rem;
+  line-height: 1.68;
+}
+
 /* ---------- Small screens ---------- */
+@media (max-width: 640px) {
+  /* Sentence tables become stacked rows: rule name in bold, then its explanations. */
+  .worked-example-table.is-prose,
+  .worked-example-table.is-prose tbody,
+  .worked-example-table.is-prose tr,
+  .worked-example-table.is-prose td {
+    display: block;
+    width: 100%;
+  }
+
+  .worked-example-table.is-prose thead {
+    display: none;
+  }
+
+  .worked-example-table.is-prose caption {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+
+  .worked-example-table.is-prose tr {
+    padding: .7rem .85rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .worked-example-table.is-prose td {
+    padding: .1rem 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .worked-example-table.is-prose td:nth-child(2) {
+    color: var(--muted);
+  }
+}
+
 @media (max-width: 760px) {
   /* One swipeable row of sections instead of three wrapped rows. */
   .lab-nav {
