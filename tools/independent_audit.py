@@ -13,6 +13,7 @@ from backend.api.services import calculate, CalculationError
 from backend.api.schemas import CalculateRequest
 from backend.api.main import app
 from backend.engine import fields
+from backend.engine.polyrepr import MAX_INPUT_BITS
 from fastapi.testclient import TestClient
 
 TAPS = {163:(7,6,3,0),233:(74,0),239:(158,0),283:(12,7,5,0),409:(87,0),571:(10,5,2,0)}
@@ -141,11 +142,11 @@ with TestClient(app) as client:
         expected_status=400; expected_result=None
         if mode==0: payload['a']='-1'
         elif mode==1: payload.update(input_base='bin',a='102')
-        elif mode==2: payload.update(input_base='algebraic',a='x^4096')
+        elif mode==2: payload.update(input_base='algebraic',a=f'x^{MAX_INPUT_BITS}')  # one past the operand cap
         elif mode==3: payload.update(operation='inverse',a='0')
         elif mode==4: payload['b']=''
         elif mode==5: payload['m']=164
-        elif mode==6: payload['a']=hex(1<<4096)
+        elif mode==6: payload['a']=hex(1<<MAX_INPUT_BITS)  # MAX_INPUT_BITS + 1 bits
         elif mode==7: payload['operation']='unknown'; expected_status=422
         elif mode==8:
             payload.update(input_base='algebraic',a='x + x + 1',b='1'); expected_status=200; expected_result=0

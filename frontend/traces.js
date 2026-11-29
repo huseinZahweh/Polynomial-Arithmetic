@@ -822,6 +822,37 @@ function reductionStepCard(trace, idx, heading, isCurrentRegion, stagePrefix = "
 }
 
 /**
+ * Summarize the reduction of an input too long for a row-by-row table (more than
+ * `trace.step_limit_bits` bits). The server reduced it with linear-time block folding, which
+ * gives exactly the same remainder as the textbook loop.
+ *
+ * @param {object} trace - Condensed `mod_reduce` trace (`condensed: true`).
+ * @param {string} heading - Section heading text.
+ * @returns {HTMLElement} Summary section.
+ */
+function condensedReduction(trace, heading) {
+  const bits = Number(trace.initial_bit_length) || 0;
+  const limit = Number(trace.step_limit_bits) || 4096;
+  const section = element("section", undefined, "reduction-summary");
+  section.append(element("h3", heading));
+  section.append(mathElement("p",
+    "This input has " + bits.toLocaleString() + " bits (degree " + (bits - 1).toLocaleString() + "). Showing every " +
+    "cancellation step would take about " + Math.max(0, bits - trace.m_degree).toLocaleString() + " rows, so the lab used " +
+    "block reduction: since x^m ≡ m(x) − x^m, every bit at x^m or above is folded back into the low m bits, a block at a time. " +
+    "The remainder is exactly the same as the textbook loop's."));
+  const facts = element("dl", undefined, "reduction-summary-facts");
+  facts.append(
+    element("dt", "Input size"), element("dd", bits.toLocaleString() + " bits"),
+    element("dt", "Reduced to"), element("dd", "fewer than " + trace.m_degree + " bits"),
+  );
+  if (trace.reduced_hex) facts.append(element("dt", "Result (hex)"), element("dd", String(trace.reduced_hex).toUpperCase()));
+  section.append(facts);
+  section.append(element("p",
+    "Tip: inputs up to " + limit.toLocaleString() + " bits show every step in the table.", "meta"));
+  return section;
+}
+
+/**
  * Render modulo reduction steps (`MOD_REDUCE`) in `step`, `grid`, or `table` layout mode,
  * always showing full untruncated hex values cleanly wrapped.
  *
@@ -834,6 +865,7 @@ function reductionStepCard(trace, idx, heading, isCurrentRegion, stagePrefix = "
  * @returns {HTMLElement} Rendered modulo reduction section.
  */
 function reduction(trace, limit, heading = "Modulo reduction", layoutMode = "step", currentStep = 0, isCurrentRegion = true) {
+  if (trace.condensed) return condensedReduction(trace, heading);
   const labels = ["Highest degree", "Before (hex)", "Shifted modulus · m(x) << k (hex)", "After XOR (hex)"];
   const cells = row => [
     "x^" + row.target_degree,

@@ -27,10 +27,10 @@ Canonical $O(1)$ lookup table for all 13 supported binary finite fields ($2 \le 
 
 ### `backend/engine/polyrepr.py` — Hussein Abbas (M1), Hassan Tarhini (M2), Husein Zahweh (M3), Ali Zahreddine (M4)
 Single unified representation, validation, and base-conversion module:
-* **`validate_non_negative_poly(value, name)` / `validate_input_width(value)` / `validate_modulus(m_poly_int, m_degree)`:** Enforces strict non-boolean integer bitmasks, shared `MAX_INPUT_BITS = 4096` cap across calculator & upload parsers, and checks $\deg(m(x)) = m$.
+* **`validate_non_negative_poly(value, name)` / `validate_input_width(value)` / `validate_modulus(m_poly_int, m_degree)`:** Enforces strict non-boolean integer bitmasks, the shared `MAX_INPUT_BITS = 4,194,304` limit (and `MAX_INPUT_CHARS = 8,388,608` per operand string) across calculator & upload parsers, and checks $\deg(m(x)) = m$. Error messages name the offending character and its position and elide the middle of long inputs (`_echo`).
 * **`DEG(poly_int)` / `HAMMING_WEIGHT(poly_int)`:** $O(1)$ degree via `bit_length() - 1` (`-1` for `0`) and term count via `bit_count()`.
 * **`BIN_TO_INT(text)` / `HEX_TO_INT(text)`:** Parses grouped binary/hex strings (allowing whitespace grouping, Stallings Ch. 5 `{...}` braces, and `0b`/`0x` prefixes; strictly rejecting `+`, `-`, and `_`).
-* **`ALGEBRAIC_TO_INT(text)`:** Parses monomial sums like `x^7 + x + 1`, cancelling duplicate terms modulo 2 via XOR and capping exponents below $4096$.
+* **`ALGEBRAIC_TO_INT(text)`:** Parses monomial sums like `x^7 + x + 1`, cancelling duplicate terms modulo 2 (a toggled set of exponents, built into one integer in linear time) and capping exponents below `MAX_INPUT_BITS`.
 * **`parse_value(text, base)`:** Strict REST API parser for `"hex"`, `"bin"`/`"binary"`, and `"algebraic"` (rejecting embedded spaces in hex/binary).
 * **`INT_TO_BIN(poly_int, m)` / `INT_TO_HEX(poly_int, m)` / `to_hex(value, m)` / `INT_TO_ALGEBRAIC(poly_int)`:** Lossless formatters zero-padded to field width without truncating overflow bits.
 * **`format_poly_representations(value_int, m_degree, uppercase_hex=True)`:** Builds `{int, hex, bin, algebraic, degree}` dicts used in Table 4.7 cells and proof objects.
@@ -43,6 +43,8 @@ Characteristic-2 addition, subtraction, and polynomial modulo reduction (Stallin
 * **`xor_trace(a, b, m)`:** Builds MSB-to-LSB aligned bit columns and formatted hex/bin/poly rows (`algorithm="bitwise-xor"`).
 * **`GF2M_ADD_SUB(f_int, g_int, m_poly_int, m_degree)`:** Reduces both operands, computes $a_{\text{red}} \oplus b_{\text{red}}$, and merges pre-reduction traces with `xor_trace`.
 * **`modulo`, `add`, `subtract`:** Fast untraced scalar functions (`subtract = add` in characteristic 2).
+* **`block_reduce(value_int, m_poly_int, m_degree)`:** Linear-time reduction for inputs of any length (used automatically by untraced reduction when the input exceeds $m$ by more than 256 bits). It streams the input from the top and keeps a remainder below $m$ bits. Sparse moduli (NIST trinomials/pentanomials) fold blocks of $w = m - \deg(L)$ bits through $x^m \equiv L(x)$, using one shift per term of $L$. Small or dense moduli (AES `0x11B`) absorb a byte at a time through a cached 256-entry table (`_byte_fold_table`). It gives exactly the schoolbook remainder for every modulus, and 4,194,304-bit inputs take under 0.1 s.
+* **Condensed traces:** `MOD_REDUCE` keeps the full step table up to `TRACE_STEP_LIMIT_BITS = 4096` input bits. Beyond that it returns `condensed: true` with `initial_bit_length` and `reduced_hex` instead of thousands of megabit-wide rows.
 
 ### `backend/engine/multiply.py` — Hassan Tarhini (Milestone 2)
 Iterative Shift-and-XOR modular multiplication (Stallings Ch. 4, 5, 6, & 10):
@@ -92,6 +94,15 @@ Live algebraic proof builders:
 ### `backend/engine/tutorial.py` — Hussein Abbas (Milestone 1)
 * **`load_tutorial()`:** Reads `data/tutorial_slides.json` relative to the package root regardless of working directory.
 
+### `backend/engine/assistant.py` — Hassan Tarhini (Final iteration)
+Offline Lab Guide engine:
+* **`load_knowledge()` / `tokenize()` / `rank(message, view)`:** Indexes `data/assistant_knowledge.json` (keywords, title, answer). Tokens are lowercased, lightly stemmed, mapped through a synonym table (`mod` becomes `reduce`, `s-box` becomes `sbox`, `elliptic` becomes `ecc`, ...) and filtered for stop words. Scores are IDF-weighted, with keyword > title > body, plus phrase bonuses and navigation/concept cue boosts, then scaled by how much of the question the entry covers.
+* **`answer_calculation(message, context)`:** Recognizes add/subtract/multiply/divide/inverse/reduce, irreducibility checks and S-box requests. Operands may be written `{57}`, `0x57`, `57`, `0b...` or `(x^7 + x + 1)`; the field comes from `GF(2^8)`, `m=8` or the calculator. It runs the real engine, so results are always exact, and returns a `calculate`/`fill` action.
+* **`respond(message, context)` / `explain_last_result(last)` / `welcome(view)`:** The answer pipeline (greeting, explain my result, calculation, *what can I do here*, retrieval, fallback) and page-specific `SUGGESTIONS`.
+
+### `backend/engine/assistant_ai.py` — Hassan Tarhini (Final iteration)
+Optional Claude answers for low-confidence questions. `ai_available()` requires `ANTHROPIC_API_KEY` (or `ANTHROPIC_AUTH_TOKEN`) and `LAB_GUIDE_AI != off`. `ask()` sends a stable, prompt-cached system prompt (rules plus the whole knowledge base as a *platform map*), the page context and alternating history to `claude-opus-5-5` at low effort with server-side refusal fallbacks, a 30 s timeout and sliding-window rate limits. Any error, refusal or limit returns `None`, so the offline reply stands.
+
 ### `backend/engine/explorations.py` — Ali Zahreddine (Milestone 4 & Integration) & Husein Zahweh (Milestone 6 Applications)
 Pure-Python exploration and cryptographic application engines:
 * **`_poly_gcd(a, b)` & `_split_square_free(polynomial)`:** Euclidean GCD over $GF(2)[x]$ plus Berlekamp $Q - I$ column elimination (**bonus mathematical extension beyond Stallings Ch. 4**) to split equal-degree square-free products.
@@ -118,8 +129,11 @@ Defines Pydantic v2 enums (`Operation` with aliases `sub`/`mod`/`mul`/`inv`/`div
 ### `backend/api/exploration_routes.py` — Ali Zahreddine (Milestone 4 & Integration) & Husein Zahweh (Milestone 6 Applications)
 Defines Pydantic request models (`ModulusRequest`, `SBoxRequest`, `XTSTweakRequest`, `BinaryECCRequest`, `GCMGHashRequest`, `MultiplicationRequest`), strict input validation helper `_parse_input` (HTTP 400 on error), and the seven `/api/explorations/*` FastAPI endpoints delegating to `backend.engine.explorations`.
 
+### `backend/api/assistant_routes.py` — Hassan Tarhini (Final iteration)
+`GET /api/assistant` (welcome + suggestions + `ai_available`) and `POST /api/assistant` (validated `message`, `context` with an optional `last` result summary, and up to 20 `history` items). Offline answers come first, and AI is consulted only for `fallback` replies.
+
 ### `backend/api/main.py` — Hassan Tarhini (M2) & Ali Zahreddine (Integration)
-Creates the single FastAPI `app`, configures CORS, exposes meta routes (`GET /`, `GET /api/health`) and all 6 core endpoints, includes `explorations_router`, and mounts `frontend/` at `/workbench/`.
+Creates the single FastAPI `app`, configures CORS, exposes meta routes (`GET /`, `GET /api/health`) and all 6 core endpoints, includes `explorations_router` and `assistant_router`, and mounts `frontend/` at `/workbench/`.
 
 ---
 
@@ -138,7 +152,8 @@ Authored by **Ali Zahreddine (Milestones 4 & 5)** with **Milestone 6** refinemen
 ### `frontend/notation.js`
 * **`bases`:** Notation configuration table (`hex`, `binary`, `algebraic`) with non-numeric prompt metadata.
 * **`toSuperscriptDigits` / `formatPolyWithSuperscripts` / `normalizeAlgebraicInput` / `applyInputFormatting` / `attachPolyInputOverlay`:** Live input formatting auto-uppercasing Hex letters (`a-f` → `A-F`) and rendering crisp, non-wavy HTML `<sup>` powers over unfocused Polynomial `<input>` boxes (`#poly-a`, `#poly-b`, `#custom-modulus`, `#compare-a`, `#compare-b`) while keeping `<input>.value` as plain ASCII `x^k` for exact cursor editing, API requests, exports, and share links.
-* **`parseOperand(text, base)` / `formatOperand(value, base, m)` / `polynomial(value)` / `degreeOf(value)`:** Exact client-side `BigInt` parsing and formatting matching backend validation up to $4096$ bits (omitting leading hex zeros).
+* **`parseOperand(text, base)` / `formatOperand(value, base, m)` / `polynomial(value)` / `degreeOf(value)`:** Exact client-side `BigInt` parsing and formatting matching backend validation up to `MAX_INPUT_BITS` (omitting leading hex zeros). Whitespace between hex/binary digits is ignored. Errors name the character and its 1-based position and carry a `suggest`ed notation (`guessNotation`).
+* **`cleanDigits` / `operandForApi` / `bitLength` / `polynomialPreview`:** Request-ready digit strings (no braces, prefixes or spacing), fast bit length from the hex form, and capped previews for multi-megabit operands.
 * **`mathFragment(text)` / `appendMathText(node, text)` / `setMathText(node, text)` / `mathElement(tag, text, className)`:** XSS-safe DOM builders (never `innerHTML`) converting exponents (`GF(2^163)`, `x^4`, `x^-1`, `x^(2^i)`, `α^j`, Unicode superscripts) and subscripts (`b_1x` → `b<sub>1</sub>x`, `A1`-`A3`, `B1`-`B3`, `T1`-`T3`, `b_127`, `P_A`) into true `<sup>`/`<sub>` elements.
 * **`attachSlidingIndicator(container, activeSelector)`:** Attaches a smooth slow-gliding `.sliding-pill` highlight across floating navigation strips, segmented bars, operation grids, and sub-tabs.
 * **`showErrorPopup({ title, message, onViewTrace })` / `closeErrorPopup()`:** Controls the sleek top-center floating error alert card (`#error-popup`) with left red accent strip, `×` close button, `Esc` dismissal, and optional trace jump without obscuring operand inputs.
@@ -174,7 +189,15 @@ Authored by **Ali Zahreddine (Milestones 4 & 5)** with **Milestone 6** refinemen
 * **`api(path, data, download)`:** Shared `fetch()` client preserving HTTP 400 `.payload` (`gcd` + `trace`).
 * **`renderBits` / `renderOperands` / `changeNotation`:** Live `applyInputFormatting` (auto-uppercase Hex, Unicode superscript Polynomial), non-numeric placeholders (`Enter A(x)`, `Enter B(x)`), interactive $m \le 8$ checkboxes, read-only **Modulus $m(x)$** card on `modulo`/`inverse`, and lossless base conversion.
 * **`renderResult` / `calculate`:** Displays full untruncated Hex, Binary, and Polynomial results (wrapped/scrollable for large fields), `Compare multiplication methods` + helper note, untouched timing/bit/Hamming metric badges, and Unicode-normalized API payloads.
-* **`makeShareURL` / `readShareURL` / `handleUploadFile` / `init`:** Hex-compressed share links, drag-and-drop upload modal (`#upload-modal`), textbook presets, and parallel startup initialization.
+* **`operandStatus` / `switchNotationButton` / `autosize` / `NOTATION_HINTS`:** Live validation line (size, degree, reduction note, character count, or the positional error with a one-click notation switch), format hints for empty/invalid boxes, and auto-growing operand `<textarea>`s (Enter calculates, Shift+Enter adds a line; long pastes re-render after a 180 ms pause).
+* **`runCalculationFromGuide` / `setupAssistant({...})`:** Lets Lab Guide actions fill and run the Calculator, and gives the guide the page context (view, field, notation, latest result summary).
+* **`makeShareURL` / `readShareURL` / `handleUploadFile` / `init`:** Hex-compressed share links (operands over 4,096 bits are shared in reduced form), drag-and-drop upload modal (`#upload-modal`), textbook presets, and parallel startup initialization.
+
+### `frontend/assistant.js` & `frontend/assistant.css` — Hassan Tarhini (Final iteration)
+The Lab Guide panel: launcher button, accessible dialog (`role=log` conversation, Esc to close, focus return), suggestion chips, typing indicator, and sessionStorage persistence. `renderMarkdown` escapes everything first and then renders paragraphs, lists, `code`, **bold** and exponents. `runAction` performs `navigate` (hash route, Applications tab or lesson, then `highlight` pulses the target control), `calculate`, `fill` (set fields, `requestSubmit`) and `open` (upload dialog, page tour). On phones the panel is a bottom sheet that steps aside after an action.
+
+### `frontend/refinements.css` — Hassan Tarhini (Final iteration)
+Styles for the any-size operand textareas, validation status and hints, and the condensed reduction summary. It also holds the small-screen fixes: a single swipeable section rail (the active tab is scrolled into view by `explorations.js`) and a 2 × 2 Applications tab grid with wrapping labels.
 
 ---
 

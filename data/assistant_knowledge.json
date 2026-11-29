@@ -1,0 +1,1347 @@
+{
+  "version": 1,
+  "title": "Finite Field Lab Guide knowledge base",
+  "entries": [
+    {
+      "id": "view-calculator",
+      "category": "navigation",
+      "title": "The Calculator",
+      "keywords": [
+        "calculator",
+        "calculate",
+        "compute",
+        "main page",
+        "home",
+        "workbench",
+        "start",
+        "arithmetic"
+      ],
+      "answer": "The **Calculator** is the main page. You use it like this:\n1. Pick a **Field degree** (default 163 bits, which gives GF(2^163)).\n2. Choose a **Notation**: Hex, Binary or Polynomial.\n3. Type **Operand A(x)** and **Operand B(x)**.\n4. Pick an operation (Add, Subtract, Reduce, Multiply, Inverse or Divide) and press **Calculate**.\n\nThe result appears in all three notations. Underneath, **Calculation steps** show the textbook tables step by step.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the Calculator",
+          "view": "calculator",
+          "focus": "poly-a"
+        }
+      ],
+      "followups": [
+        "How do I enter a polynomial?",
+        "What do the calculation steps show?",
+        "Show me 57 × 83 in GF(2^8)"
+      ]
+    },
+    {
+      "id": "howto-enter-operands",
+      "category": "howto",
+      "title": "Entering operands (Hex, Binary, Polynomial)",
+      "keywords": [
+        "enter",
+        "input",
+        "type",
+        "operand",
+        "notation",
+        "format",
+        "hex",
+        "binary",
+        "polynomial",
+        "write",
+        "syntax",
+        "0x",
+        "braces"
+      ],
+      "answer": "Choose the notation with the **Hex / Binary / Polynomial** buttons, then type the value. These formats are accepted:\n- **Hex**: `57`, `0x57` or `{57}` (digits 0-9 and A-F)\n- **Binary**: `01010111` or `0b01010111` (digits 0 and 1)\n- **Polynomial**: `x^6 + x^4 + x^2 + x + 1` (pasted superscripts like x⁶ also work)\n\nIn Hex and Binary, spaces and line breaks are ignored, so you can paste grouped digits such as `3F0E BA16 2865`. Switching notation converts what you typed without losing anything, and the other two notations are previewed under each box.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Go to the operand boxes",
+          "view": "calculator",
+          "focus": "poly-a"
+        }
+      ],
+      "followups": [
+        "How long can an input be?",
+        "Why is my input marked invalid?",
+        "What is the bit builder?"
+      ]
+    },
+    {
+      "id": "howto-large-input",
+      "category": "howto",
+      "title": "Inputs of any size",
+      "keywords": [
+        "large",
+        "long",
+        "big",
+        "size",
+        "length",
+        "limit",
+        "maximum",
+        "huge",
+        "paste",
+        "any size",
+        "4096",
+        "megabit",
+        "how long",
+        "characters"
+      ],
+      "answer": "Operands can be **any practical size**: up to **4,194,304 bits** (about 1 MB of hex) and 8 million characters per box. The input box grows as you type, and a counter shows the size.\n\nAn input whose degree is m or more is first **reduced modulo m(x)**, and that reduction is shown in the steps. For inputs up to 4,096 bits you get every textbook cancellation step. Longer inputs use a fast block reduction that takes linear time, and you see a summary instead of thousands of rows. The result is exact either way.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Try a long input",
+          "view": "calculator",
+          "focus": "poly-a"
+        }
+      ],
+      "followups": [
+        "What does Reduce do?",
+        "Why is my input marked invalid?"
+      ]
+    },
+    {
+      "id": "howto-validation",
+      "category": "howto",
+      "title": "Input validation and error messages",
+      "keywords": [
+        "invalid",
+        "error",
+        "wrong",
+        "red",
+        "not allowed",
+        "validation",
+        "mistake",
+        "fix",
+        "problem",
+        "rejected",
+        "doesnt work",
+        "fails"
+      ],
+      "answer": "Each operand box checks your input **as you type**. If something is wrong, the box turns red and the message under it says exactly what and where, for example *\"G\" at position 3 isn't a hex digit: use 0-9 and A-F*.\n\nCommon fixes:\n- A hex value in **Binary** mode: switch the notation (the message offers a one-click switch).\n- A polynomial typed in Hex mode: switch to **Polynomial**.\n- `x^3 + + 1`: remove the empty term between the two `+` signs.\n- Inverse of 0 (or of m(x) itself): it has no inverse, so the lab shows where the Extended Euclid table stops.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Back to the Calculator",
+          "view": "calculator",
+          "focus": "poly-a"
+        }
+      ],
+      "followups": [
+        "Why does 0 have no inverse?",
+        "How do I enter a polynomial?"
+      ]
+    },
+    {
+      "id": "howto-choose-field",
+      "category": "howto",
+      "title": "Choosing the field GF(2^m)",
+      "keywords": [
+        "field",
+        "degree",
+        "choose field",
+        "change field",
+        "m",
+        "163",
+        "233",
+        "239",
+        "283",
+        "409",
+        "571",
+        "gf(2^8)",
+        "select field",
+        "bits dropdown"
+      ],
+      "answer": "Use the **Field degree** menu at the top of the Calculator. It offers 13 fields:\n- **Textbook fields**, m = 2 to 8 (m = 8 is the AES field with m(x) = x^8 + x^4 + x^3 + x + 1, hex 11B)\n- **Standard crypto fields**, m = 163, 233, 239, 283, 409 and 571 (the NIST/SEC binary-curve fields). 163 is the project's primary field.\n\nThe active modulus m(x) is shown beside the menu, and you can expand it to see it in binary and hex.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Show the Field menu",
+          "view": "calculator",
+          "focus": "field"
+        }
+      ],
+      "followups": [
+        "Why these field sizes?",
+        "What is an irreducible polynomial?"
+      ]
+    },
+    {
+      "id": "howto-operations",
+      "category": "howto",
+      "title": "The six operations",
+      "keywords": [
+        "operation",
+        "operations",
+        "buttons",
+        "add",
+        "subtract",
+        "reduce",
+        "multiply",
+        "inverse",
+        "divide",
+        "which operation"
+      ],
+      "answer": "The six operations are:\n- **Add / Subtract**: bitwise XOR. In GF(2^m) they are the same operation.\n- **Reduce**: computes A(x) mod m(x).\n- **Multiply**: Shift-and-XOR, reducing modulo m(x) after every shift.\n- **Inverse**: Extended Euclid (Stallings Table 4.7). It gives A^-1 so that A·A^-1 = 1.\n- **Divide**: computes A · B^-1 in two stages, Euclid and then Shift-and-XOR.\n\n**Reduce** and **Inverse** use only A. The B box then shows the locked modulus m(x).",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Show the operations",
+          "view": "calculator",
+          "focus": "calculate"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?",
+        "How does the inverse work?",
+        "Why is addition the same as subtraction?"
+      ]
+    },
+    {
+      "id": "howto-read-steps",
+      "category": "howto",
+      "title": "Reading the calculation steps",
+      "keywords": [
+        "steps",
+        "trace",
+        "step view",
+        "grid",
+        "classic table",
+        "compare",
+        "playback",
+        "play",
+        "animation",
+        "explain steps",
+        "table 1",
+        "table 2",
+        "full m-bit",
+        "compact"
+      ],
+      "answer": "After **Calculate**, the **Calculation steps** panel shows how the result was produced:\n- **Step view**: one step at a time, with the previous step beside it and the changed bits highlighted. Use the play controls or the scrubber to move.\n- **All steps grid**: every step as a card.\n- **Classic table**: the textbook layout (Tables 1 and 2 for multiplication, Table 4.7 for Euclid).\n- **Compact values / Full m-bit**: shortens long values or shows every bit.\n\nClick any shortened value to see it in full.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Go to the steps panel",
+          "view": "calculator",
+          "focus": "trace-panel"
+        }
+      ],
+      "followups": [
+        "What are Table 1 and Table 2?",
+        "What is Table 4.7?"
+      ]
+    },
+    {
+      "id": "howto-presets",
+      "category": "howto",
+      "title": "Textbook examples (presets)",
+      "keywords": [
+        "example",
+        "examples",
+        "preset",
+        "presets",
+        "textbook",
+        "chapter 4",
+        "chapter 5",
+        "stallings",
+        "demo",
+        "sample"
+      ],
+      "answer": "The **Textbook examples** card on the Calculator loads Stallings' worked examples with one click:\n- **Chapter 4 · GF(2^8)**: {57} × {83} = {C1}\n- **Chapter 5 · AES inverse**: {95}^-1 = {8A}\n\nThey are a good way to check that the steps match the book.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Run {57} × {83}",
+          "m": 8,
+          "operation": "multiply",
+          "a": "57",
+          "b": "83",
+          "base": "hex"
+        },
+        {
+          "type": "calculate",
+          "label": "Run {95}^-1",
+          "m": 8,
+          "operation": "inverse",
+          "a": "95",
+          "base": "hex"
+        }
+      ],
+      "followups": [
+        "What are Table 1 and Table 2?",
+        "How does the inverse work?"
+      ]
+    },
+    {
+      "id": "howto-random",
+      "category": "howto",
+      "title": "Random operands",
+      "keywords": [
+        "random",
+        "randomize",
+        "generate",
+        "sparse",
+        "dense",
+        "test values"
+      ],
+      "answer": "Press **Random operands** on the Calculator to fill A and B with random elements of the current field. The menu next to it sets the density: **Sparse** (few 1-bits) or **Dense** (about half the bits set). The Modulus explorer, Compare and Applications pages each have their own Random button.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Show Random operands",
+          "view": "calculator",
+          "focus": "random"
+        }
+      ],
+      "followups": [
+        "How do I upload a file of operands?"
+      ]
+    },
+    {
+      "id": "howto-upload",
+      "category": "howto",
+      "title": "Uploading a file of operand pairs",
+      "keywords": [
+        "upload",
+        "file",
+        "batch",
+        "txt",
+        "json",
+        "import",
+        "load file",
+        "drag",
+        "drop",
+        "pairs"
+      ],
+      "answer": "Press **Upload** on the Calculator and drop a `.txt` or `.json` file. You can download a sample file from the same dialog.\n- **.txt**: lines like `A: 57` and `B: 83`, with `---` between pairs and `#` for comments\n- **.json**: `{\"pairs\": [{\"a\": \"57\", \"b\": \"83\", \"base\": \"hex\"}]}`\n\nThe base can be hex, binary or algebraic. After uploading, choose a pair from the **Operand pair from upload** menu.",
+      "actions": [
+        {
+          "type": "open",
+          "label": "Open the upload dialog",
+          "view": "calculator",
+          "target": "upload"
+        }
+      ],
+      "followups": [
+        "How do I export a result?"
+      ]
+    },
+    {
+      "id": "howto-share",
+      "category": "howto",
+      "title": "Share links",
+      "keywords": [
+        "share",
+        "link",
+        "url",
+        "send",
+        "copy link",
+        "bookmark"
+      ],
+      "answer": "**Share link** (top right) copies a link that reopens the current page exactly as it is: the field, operation and operands on the Calculator, or the current lesson, explorer or application settings on other pages. Very long operands are shared in reduced form, which gives the same result.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Show Share link",
+          "view": "calculator",
+          "focus": "share"
+        }
+      ],
+      "followups": [
+        "How do I export a result?"
+      ]
+    },
+    {
+      "id": "howto-export",
+      "category": "howto",
+      "title": "Copying and exporting results",
+      "keywords": [
+        "export",
+        "download",
+        "save",
+        "markdown",
+        "json",
+        "report",
+        "copy result",
+        "copy"
+      ],
+      "answer": "On the **Result** card:\n- **Copy result** copies the value in the current notation.\n- **Export** downloads the full calculation (operands, result, steps and verification) as **Markdown** or **JSON**. Choose the format in the menu next to the button.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Go to the Result card",
+          "view": "calculator",
+          "focus": "result"
+        }
+      ],
+      "followups": [
+        "What does the verified badge mean?"
+      ]
+    },
+    {
+      "id": "howto-verification",
+      "category": "concept",
+      "title": "The verified badge (self-checking)",
+      "keywords": [
+        "verified",
+        "verification",
+        "badge",
+        "check",
+        "correct",
+        "proof",
+        "trust",
+        "green"
+      ],
+      "answer": "For **Inverse** and **Divide**, the lab checks its own answer by multiplying back:\n- Inverse: A(x) · A^-1(x) mod m(x) must equal 1.\n- Divide: (A/B) · B mod m(x) must equal A mod m(x).\n\nIf the check holds, the Result card shows **Mathematically verified**. It uses an independent multiplication, so a wrong answer could not pass.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Try: inverse of {95}",
+          "m": 8,
+          "operation": "inverse",
+          "a": "95",
+          "base": "hex"
+        }
+      ],
+      "followups": [
+        "How does the inverse work?",
+        "How is division done?"
+      ]
+    },
+    {
+      "id": "howto-bit-builder",
+      "category": "howto",
+      "title": "The bit builder",
+      "keywords": [
+        "bit builder",
+        "checkbox",
+        "checkboxes",
+        "toggle bits",
+        "coefficients",
+        "click bits"
+      ],
+      "answer": "For small fields (m ≤ 8) a row of checkboxes appears under each operand, one for each coefficient from x^(m-1) down to 1. Ticking a box sets that coefficient to 1, and the operand box updates immediately. It's a quick way to see that a bit string is a polynomial.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Open GF(2^8) with {57} × {83}",
+          "m": 8,
+          "operation": "multiply",
+          "a": "57",
+          "b": "83",
+          "base": "hex"
+        }
+      ],
+      "followups": [
+        "How are polynomials stored as bits?"
+      ]
+    },
+    {
+      "id": "howto-tour",
+      "category": "howto",
+      "title": "Tutorial tour and Field concepts",
+      "keywords": [
+        "tour",
+        "tutorial",
+        "guide me",
+        "walkthrough",
+        "help",
+        "introduction",
+        "intro",
+        "concepts slides",
+        "field concepts",
+        "onboarding",
+        "new"
+      ],
+      "answer": "Press **Tutorial tour** (top right) on any page for a spotlight walkthrough of that page's controls. From the Calculator tour, **Field concepts** opens a 4-slide introduction to GF(2^m). If you're new, the **Visual lab**'s *Start here* path is a gentle 3-minute introduction.",
+      "actions": [
+        {
+          "type": "open",
+          "label": "Start the tutorial tour",
+          "target": "tour"
+        },
+        {
+          "type": "navigate",
+          "label": "Open Visual lab · Start here",
+          "view": "visual"
+        }
+      ],
+      "followups": [
+        "What is GF(2^m)?",
+        "What are the lessons?"
+      ]
+    },
+    {
+      "id": "view-lessons",
+      "category": "navigation",
+      "title": "Lessons",
+      "keywords": [
+        "lessons",
+        "lesson",
+        "learn",
+        "course",
+        "study",
+        "curriculum",
+        "teach me",
+        "tutorial lessons",
+        "quiz"
+      ],
+      "answer": "The **Lessons** page is a 7-lesson visual study guide with worked examples, sandboxes and self-check questions:\n1. Foundations: bits, polynomials and finite fields\n2. Addition (XOR)\n3. Subtraction and additive inverses\n4. Modulo reduction\n5. Multiplication (Shift-and-XOR)\n6. Extended Euclid and the multiplicative inverse\n7. Field division and cryptographic synthesis\n\nUse *Previous section* and *Next section* to move through each lesson.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Lessons",
+          "view": "lessons"
+        }
+      ],
+      "followups": [
+        "Open the multiplication lesson",
+        "Open the Euclid lesson"
+      ]
+    },
+    {
+      "id": "lesson-multiplication",
+      "category": "navigation",
+      "title": "Multiplication lesson",
+      "keywords": [
+        "multiplication lesson",
+        "lesson multiply",
+        "learn multiplication",
+        "lesson 5"
+      ],
+      "answer": "Lesson 5, **Multiplication (×): Shift-and-XOR**, builds a·b from shifted copies of a, reducing modulo m(x) whenever a shift overflows past x^(m-1). It uses the Chapter 4 example {57} × {83} = {C1}.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the multiplication lesson",
+          "view": "lessons",
+          "lesson": "multiplication"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "lesson-inverse",
+      "category": "navigation",
+      "title": "Extended Euclid lesson",
+      "keywords": [
+        "euclid lesson",
+        "inverse lesson",
+        "learn inverse",
+        "lesson 6",
+        "learn euclid"
+      ],
+      "answer": "Lesson 6, **Extended Euclid & Multiplicative Inverse**, walks through Stallings Table 4.7 row by row and shows why the algorithm stops at B3 = 1 (an inverse exists) or B3 = 0 (no inverse).",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the Euclid lesson",
+          "view": "lessons",
+          "lesson": "inverse"
+        }
+      ],
+      "followups": [
+        "How does the inverse work?"
+      ]
+    },
+    {
+      "id": "lesson-modulo",
+      "category": "navigation",
+      "title": "Modulo reduction lesson",
+      "keywords": [
+        "reduction lesson",
+        "modulo lesson",
+        "learn reduction",
+        "lesson 4"
+      ],
+      "answer": "Lesson 4, **Modulo Reduction (mod m(x))**, shows how overflow terms of degree d ≥ m are cancelled by XORing m(x) shifted by d − m, including the worked example {2B79} mod {11B} = {C1}.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the reduction lesson",
+          "view": "lessons",
+          "lesson": "modulo"
+        }
+      ],
+      "followups": [
+        "What does Reduce do?"
+      ]
+    },
+    {
+      "id": "view-visual",
+      "category": "navigation",
+      "title": "Visual lab",
+      "keywords": [
+        "visual lab",
+        "visual",
+        "animation",
+        "animated",
+        "3d",
+        "ring",
+        "powers of g",
+        "start here",
+        "beginner",
+        "classic mode",
+        "tiles",
+        "see the field move"
+      ],
+      "answer": "The **Visual lab** (*See the field move*) is the most visual way in:\n- **Start here**: five short screens for beginners, about three minutes.\n- **Explore your own numbers**: pick a small field (GF(2^2) to GF(2^8)) and two numbers, then watch Add, Multiply, Divide and Inverse as live bit tiles.\n- **Shift-and-XOR** belt and a 3D **Powers of g** ring, where multiplying means walking around the ring.\n\nThe **Visual / Classic** switch in the header swaps the animations for textbook tables.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the Visual lab",
+          "view": "visual"
+        }
+      ],
+      "followups": [
+        "What is a generator g?",
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "view-modulus",
+      "category": "navigation",
+      "title": "Modulus explorer (irreducibility test)",
+      "keywords": [
+        "modulus explorer",
+        "modulus",
+        "irreducibility",
+        "irreducible test",
+        "check irreducible",
+        "factor",
+        "factors",
+        "reducible",
+        "test polynomial"
+      ],
+      "answer": "The **Modulus explorer** tests whether any binary polynomial of degree 2 to 571 is **irreducible**, which is what a field modulus needs. It runs polynomial GCD checks on x^(2^i) − x. If the polynomial is reducible, it shows two nonzero factors whose product leaves remainder 0. Try *Use calculator modulus* or *Try reducible x^8 + 1*.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the Modulus explorer",
+          "view": "modulus",
+          "focus": "custom-modulus"
+        }
+      ],
+      "followups": [
+        "What is an irreducible polynomial?",
+        "Is x^8 + 1 irreducible?"
+      ]
+    },
+    {
+      "id": "view-applications",
+      "category": "navigation",
+      "title": "Cryptographic applications",
+      "keywords": [
+        "applications",
+        "application",
+        "real world",
+        "crypto uses",
+        "where used",
+        "uses",
+        "practical"
+      ],
+      "answer": "The **Applications** page shows GF(2^m) inside real cryptography, in four tabs:\n- **XTS-AES · GF(2^128)**: the disk-encryption tweak multiplier\n- **Binary ECC**: elliptic-curve point operations over a teaching curve and NIST B-163\n- **GCM · GHASH**: the authentication hash in AES-GCM\n- **AES S-Box · GF(2^8)**: SubBytes as an inverse plus an affine map",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Applications",
+          "view": "applications"
+        }
+      ],
+      "followups": [
+        "Where does AES use GF(2^8)?",
+        "Show me the AES S-box",
+        "What is XTS-AES?"
+      ]
+    },
+    {
+      "id": "app-aes",
+      "category": "navigation",
+      "title": "AES S-box walkthrough",
+      "keywords": [
+        "aes",
+        "s-box",
+        "sbox",
+        "subbytes",
+        "byte substitution",
+        "affine",
+        "fips 197"
+      ],
+      "answer": "**AES S-Box · GF(2^8)** (Applications → AES tab) traces one byte through AES SubBytes:\n1. Find its multiplicative **inverse** in GF(2^8) modulo 11B. 00 maps to 00.\n2. Apply the **affine map**: XOR the inverse with its four left rotations and the constant 63.\n\nExample: 53 → inverse CA → output **ED**. 00 → **63**.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the AES S-box",
+          "view": "applications",
+          "app": "aes",
+          "focus": "aes-byte"
+        },
+        {
+          "type": "fill",
+          "label": "Run byte 53",
+          "view": "applications",
+          "app": "aes",
+          "fields": {
+            "aes-byte": "53",
+            "aes-base": "hex"
+          },
+          "submit": "aes-form"
+        }
+      ],
+      "followups": [
+        "Where does AES use GF(2^8)?",
+        "How does the inverse work?"
+      ]
+    },
+    {
+      "id": "app-xts",
+      "category": "navigation",
+      "title": "XTS-AES tweak multiplier",
+      "keywords": [
+        "xts",
+        "xts-aes",
+        "tweak",
+        "disk encryption",
+        "sector",
+        "gf(2^128)",
+        "128"
+      ],
+      "answer": "**XTS-AES** encrypts disk sectors. Each block's tweak is the previous one multiplied by x (alpha) in **GF(2^128)** modulo x^128 + x^7 + x^2 + x + 1: a 1-bit shift, plus an XOR with 87 when the top bit falls off. That is one step of Shift-and-XOR. The XTS tab lets you step block j → j+1 and watch the tweak sequence.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open XTS-AES",
+          "view": "applications",
+          "app": "xts",
+          "focus": "xts-t0"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "app-ecc",
+      "category": "navigation",
+      "title": "Binary elliptic curves (ECC)",
+      "keywords": [
+        "ecc",
+        "elliptic",
+        "curve",
+        "curves",
+        "b-163",
+        "point",
+        "ecdh",
+        "key exchange",
+        "scalar"
+      ],
+      "answer": "Binary elliptic curves y^2 + xy = x^3 + ax^2 + b are defined over GF(2^m). Every point addition needs field **add, multiply and inverse**, which are exactly the operations of this lab. The **Binary ECC** tab works on a small teaching curve over GF(2^4) and on **NIST B-163** over GF(2^163), including point addition, doubling and an ECDH key-exchange demo.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Binary ECC",
+          "view": "applications",
+          "app": "ecc"
+        }
+      ],
+      "followups": [
+        "Why these field sizes?",
+        "How does the inverse work?"
+      ]
+    },
+    {
+      "id": "app-ghash",
+      "category": "navigation",
+      "title": "GCM / GHASH",
+      "keywords": [
+        "gcm",
+        "ghash",
+        "authentication",
+        "tag",
+        "mac",
+        "aes-gcm",
+        "galois"
+      ],
+      "answer": "**GHASH** is the authentication part of AES-GCM. For each 128-bit block, Y = (Y ⊕ block) · H in GF(2^128), using GCM's reflected bit order. The **GCM · GHASH** tab takes a key H and data blocks and shows the running chain and the final tag.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open GCM · GHASH",
+          "view": "applications",
+          "app": "ghash",
+          "focus": "ghash-h"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "view-compare",
+      "category": "navigation",
+      "title": "Compare multiplication",
+      "keywords": [
+        "compare",
+        "comparison",
+        "benchmark",
+        "performance",
+        "speed",
+        "two methods",
+        "long division",
+        "carry-free",
+        "carryless",
+        "faster"
+      ],
+      "answer": "**Compare multiplication** runs two methods on the same operands:\n- **Shift and XOR**: reduce after every shift, so values never exceed m bits.\n- **Carry-free product and long division**: multiply fully (up to 2m−1 bits), then divide by m(x).\n\nBoth give the same answer. **Run benchmark** times them at 163 and 571 bits. After multiplying on the Calculator, **Compare multiplication methods** sends your operands here.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Compare",
+          "view": "compare",
+          "focus": "compare-a"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?",
+        "Why reduce during multiplication?"
+      ]
+    },
+    {
+      "id": "assistant-capabilities",
+      "category": "howto",
+      "title": "What the Lab Guide can do",
+      "keywords": [
+        "what can you do",
+        "help",
+        "assistant",
+        "chatbot",
+        "bot",
+        "guide",
+        "commands",
+        "capabilities",
+        "who are you"
+      ],
+      "answer": "I'm the **Lab Guide**. I can:\n- **Take you anywhere**: \"where is the AES S-box?\", \"open the Euclid lesson\"\n- **Explain concepts**: \"why is addition XOR?\", \"what is an irreducible polynomial?\"\n- **Compute**: \"57 × 83 in GF(2^8)\", \"inverse of 95 in GF(2^8)\", \"C1 / 83 in GF(2^8)\", \"is x^8 + 1 irreducible?\", \"S-box of 53\"\n- **Explain your last result**: \"explain my result\"\n\nAnswers come with buttons that open the right page or run the calculation for you.",
+      "actions": [],
+      "followups": [
+        "What is GF(2^m)?",
+        "Show me 57 × 83 in GF(2^8)",
+        "Where is the AES S-box?"
+      ]
+    },
+    {
+      "id": "concept-gf2m",
+      "category": "concept",
+      "title": "What is GF(2^m)?",
+      "keywords": [
+        "gf(2^m)",
+        "gf",
+        "galois field",
+        "finite field",
+        "field",
+        "what is a field",
+        "binary field",
+        "gf2m"
+      ],
+      "answer": "**GF(2^m)** is a *finite field* with exactly 2^m elements. Each element is a polynomial of degree below m whose coefficients are 0 or 1, so it is simply an **m-bit string**. For example, 57 = 01010111 = x^6 + x^4 + x^2 + x + 1.\n\nYou can add, subtract, multiply and divide (except by 0) and always stay inside the set. This works because results are reduced modulo a fixed **irreducible** polynomial m(x) of degree m.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Lesson 1 · Foundations",
+          "view": "lessons",
+          "lesson": "foundations"
+        }
+      ],
+      "followups": [
+        "Why does cryptography need GF(2^m)?",
+        "What is an irreducible polynomial?",
+        "How are polynomials stored as bits?"
+      ]
+    },
+    {
+      "id": "concept-why-gf",
+      "category": "concept",
+      "title": "Why cryptography needs finite fields",
+      "keywords": [
+        "why",
+        "why gf",
+        "why finite field",
+        "purpose",
+        "motivation",
+        "why not integers",
+        "mod 256",
+        "why needed",
+        "importance",
+        "cryptography",
+        "crypto",
+        "cipher",
+        "encryption needs"
+      ],
+      "answer": "Ciphers need arithmetic where:\n1. **Results keep their size**: a byte times a byte is still a byte.\n2. **Every operation can be undone**, so decryption works. Every nonzero element must have an inverse.\n3. **It's fast in hardware**: addition is XOR, multiplication is shifts and XORs.\n\nIntegers mod 256 fail point 2: 256 is not prime, so 2 has no inverse (2 × 128 ≡ 0). GF(2^8) satisfies all three, which is why AES uses it.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Lesson 1 · Foundations",
+          "view": "lessons",
+          "lesson": "foundations"
+        }
+      ],
+      "followups": [
+        "What is an irreducible polynomial?",
+        "Where does AES use GF(2^8)?"
+      ]
+    },
+    {
+      "id": "concept-representation",
+      "category": "concept",
+      "title": "Polynomials as bits and hex",
+      "keywords": [
+        "representation",
+        "bits",
+        "bit string",
+        "stored",
+        "bitmask",
+        "coefficient",
+        "hex to polynomial",
+        "convert",
+        "polynomial to binary",
+        "degree",
+        "hamming weight",
+        "bit length"
+      ],
+      "answer": "Bit *i* of a number is the coefficient of x^i:\n`57` (hex) = `0101 0111` = x^6 + x^4 + x^2 + x + 1\n\n- The **degree** is the position of the highest 1-bit (6 here).\n- **Bit length** is the degree + 1.\n- The **Hamming weight** is the number of 1-bits (5 here).\n\nThe lab stores every polynomial as one integer, so polynomial arithmetic becomes bit operations (XOR and shifts) and sizes up to millions of bits are easy.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Lesson 1.1 · Bits ↔ Polynomials ↔ Hex",
+          "view": "lessons",
+          "lesson": "foundations"
+        }
+      ],
+      "followups": [
+        "Why is addition the same as subtraction?"
+      ]
+    },
+    {
+      "id": "concept-xor-add",
+      "category": "concept",
+      "title": "Why addition (and subtraction) is XOR",
+      "keywords": [
+        "xor",
+        "addition",
+        "add",
+        "subtraction",
+        "subtract",
+        "same",
+        "why xor",
+        "plus",
+        "minus",
+        "no carry",
+        "1+1=0"
+      ],
+      "answer": "Coefficients live in GF(2) = {0, 1}, where **1 + 1 = 0**. Adding two polynomials adds matching coefficients mod 2, which is bitwise **XOR**, and no carries ever pass between positions. Because −1 = +1 mod 2, **subtraction is the same operation**.\n\nExample: 57 ⊕ 83 = 0101 0111 ⊕ 1000 0011 = 1101 0100 = **D4**, for both 57 + 83 and 57 − 83.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Run 57 + 83 in GF(2^8)",
+          "m": 8,
+          "operation": "add",
+          "a": "57",
+          "b": "83",
+          "base": "hex"
+        },
+        {
+          "type": "navigate",
+          "label": "Lesson 2 · Addition",
+          "view": "lessons",
+          "lesson": "addition"
+        }
+      ],
+      "followups": [
+        "What does Reduce do?",
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "concept-irreducible",
+      "category": "concept",
+      "title": "Irreducible polynomials",
+      "keywords": [
+        "irreducible",
+        "irreducible polynomial",
+        "prime polynomial",
+        "why irreducible",
+        "modulus",
+        "m(x)",
+        "reducible",
+        "factor"
+      ],
+      "answer": "A polynomial is **irreducible** if it can't be written as a product of two smaller-degree polynomials. It plays the role of a prime number. Reducing modulo an irreducible m(x) guarantees that **every nonzero element has an inverse**, so you get a field. With a reducible modulus, some elements multiply to 0 and division breaks.\n\nExample: x^8 + 1 = (x + 1)^8 is reducible. AES's x^8 + x^4 + x^3 + x + 1 is irreducible.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Test one in the Modulus explorer",
+          "view": "modulus",
+          "focus": "custom-modulus"
+        },
+        {
+          "type": "navigate",
+          "label": "Lesson 1.3 · Why irreducible matters",
+          "view": "lessons",
+          "lesson": "foundations"
+        }
+      ],
+      "followups": [
+        "Is x^8 + 1 irreducible?",
+        "Why these field sizes?"
+      ]
+    },
+    {
+      "id": "concept-reduction",
+      "category": "concept",
+      "title": "Modulo reduction",
+      "keywords": [
+        "reduce",
+        "reduction",
+        "modulo",
+        "mod",
+        "mod m(x)",
+        "remainder",
+        "overflow",
+        "wrap",
+        "x^8"
+      ],
+      "answer": "To reduce f(x) modulo m(x): **while the degree d is m or more**, shift m(x) left by d − m so its leading term lines up with x^d, then XOR to cancel that term.\n\nIn AES, x^8 ≡ x^4 + x^3 + x + 1, so `100` (hex) reduces to **1B** in one step: 1 0000 0000 ⊕ 1 0001 1011 = 0001 1011.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Run: reduce 100 in GF(2^8)",
+          "m": 8,
+          "operation": "modulo",
+          "a": "100",
+          "base": "hex"
+        },
+        {
+          "type": "navigate",
+          "label": "Lesson 4 · Reduction",
+          "view": "lessons",
+          "lesson": "modulo"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?",
+        "How long can an input be?"
+      ]
+    },
+    {
+      "id": "concept-shift-xor",
+      "category": "concept",
+      "title": "Shift-and-XOR multiplication",
+      "keywords": [
+        "shift-and-xor",
+        "shift and xor",
+        "multiplication",
+        "multiply",
+        "how multiply",
+        "table 1",
+        "table 2",
+        "xtime",
+        "partial product"
+      ],
+      "answer": "Multiplication uses a·b = XOR of a·x^i for every bit i of b that is 1:\n1. Start with t = a and result = 0.\n2. For each bit of b, from bit 0 upward: if the bit is 1, **XOR t into the result**.\n3. **Shift t left** by one (that is, multiply by x). If bit m becomes 1, **XOR with m(x)** to bring it back into the field.\n\n**Table 1** lists the powers a·x^i mod m(x), and **Table 2** the running XOR. Example: {57} × {83} = 57 ⊕ AE ⊕ 38 = **C1**. The cost is O(m^2) bit operations.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Run {57} × {83} with steps",
+          "m": 8,
+          "operation": "multiply",
+          "a": "57",
+          "b": "83",
+          "base": "hex"
+        },
+        {
+          "type": "navigate",
+          "label": "Lesson 5 · Multiplication",
+          "view": "lessons",
+          "lesson": "multiplication"
+        }
+      ],
+      "followups": [
+        "Why reduce during multiplication?",
+        "What does Reduce do?"
+      ]
+    },
+    {
+      "id": "concept-reduce-during",
+      "category": "concept",
+      "title": "Why reduce during multiplication",
+      "keywords": [
+        "why reduce during",
+        "reduce during",
+        "interleaved",
+        "why not at the end",
+        "hardware",
+        "efficient multiplication"
+      ],
+      "answer": "Reducing after each shift keeps every intermediate value **below m bits**. It needs no long division at the end and maps directly to hardware, which is just a shift register and XOR gates. The alternative builds a product of up to 2m − 1 bits and then divides it by m(x). The **Compare multiplication** page shows that both give identical results and times them at 163 and 571 bits.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open Compare multiplication",
+          "view": "compare"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "concept-euclid",
+      "category": "concept",
+      "title": "Extended Euclid inverse (Table 4.7)",
+      "keywords": [
+        "euclid",
+        "extended euclid",
+        "extended euclidean",
+        "inverse",
+        "multiplicative inverse",
+        "table 4.7",
+        "gcd",
+        "bezout",
+        "how inverse",
+        "a1 a2 a3"
+      ],
+      "answer": "The inverse comes from the Extended Euclidean Algorithm (Stallings **Table 4.7**). It keeps two triples with the invariants\nA1·m + A2·b = A3 and B1·m + B2·b = B3,\nstarting from (1, 0, m(x)) and (0, 1, b). Each row divides Q = A3 / B3 and sets B ← A − Q·B.\n\nIt stops when **B3 = 1**, and then B2·b ≡ 1 mod m(x), so **B2 is the inverse**. Example: {95}^-1 = **{8A}** in 3 steps (Q = 2, 7, 18).",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Run {95}^-1 with Table 4.7",
+          "m": 8,
+          "operation": "inverse",
+          "a": "95",
+          "base": "hex"
+        },
+        {
+          "type": "navigate",
+          "label": "Lesson 6 · Euclid",
+          "view": "lessons",
+          "lesson": "inverse"
+        }
+      ],
+      "followups": [
+        "Why does 0 have no inverse?",
+        "How is division done?"
+      ]
+    },
+    {
+      "id": "concept-inverse-zero",
+      "category": "concept",
+      "title": "Why 0 has no inverse",
+      "keywords": [
+        "zero",
+        "0",
+        "no inverse",
+        "inverse of zero",
+        "not invertible",
+        "division by zero",
+        "b3 = 0",
+        "divide by zero"
+      ],
+      "answer": "No element times 0 can give 1, so **0 has no multiplicative inverse**. Any input that is a multiple of m(x) (for example m(x) itself, 11B in GF(2^8)) also reduces to 0. Extended Euclid detects this at Step 0: B3 = 0 and gcd(m(x), 0) = m(x). The lab shows that row instead of a result. Dividing by such a B fails for the same reason.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "See it: inverse of 11B in GF(2^8)",
+          "m": 8,
+          "operation": "inverse",
+          "a": "11B",
+          "base": "hex"
+        }
+      ],
+      "followups": [
+        "How does the inverse work?"
+      ]
+    },
+    {
+      "id": "concept-division",
+      "category": "concept",
+      "title": "Division in GF(2^m)",
+      "keywords": [
+        "division",
+        "divide",
+        "quotient",
+        "a / b",
+        "how division",
+        "two stage"
+      ],
+      "answer": "Division is multiplication by an inverse: **A / B = A · B^-1**. The lab does it in two stages:\n1. **Stage 1**: Extended Euclid (Table 4.7) finds B^-1.\n2. **Stage 2**: Shift-and-XOR multiplies A · B^-1.\n\nIt then checks (A/B)·B = A. Example: C1 / 83 = **57**, which undoes 57 × 83 = C1.",
+      "actions": [
+        {
+          "type": "calculate",
+          "label": "Run C1 / 83 in GF(2^8)",
+          "m": 8,
+          "operation": "divide",
+          "a": "C1",
+          "b": "83",
+          "base": "hex"
+        },
+        {
+          "type": "navigate",
+          "label": "Lesson 7 · Division",
+          "view": "lessons",
+          "lesson": "division"
+        }
+      ],
+      "followups": [
+        "How does the inverse work?"
+      ]
+    },
+    {
+      "id": "concept-field-sizes",
+      "category": "concept",
+      "title": "Why m = 163, 233, 239, 283, 409, 571",
+      "keywords": [
+        "163",
+        "233",
+        "239",
+        "283",
+        "409",
+        "571",
+        "nist",
+        "sec",
+        "standard",
+        "trinomial",
+        "pentanomial",
+        "why these sizes",
+        "field sizes",
+        "primary field"
+      ],
+      "answer": "These are the standard **binary elliptic-curve fields** (NIST FIPS 186-4 and SECG SEC 2) used for ECC keys and signatures. Their moduli are **trinomials** (3 terms, e.g. x^233 + x^74 + 1) or **pentanomials** (5 terms, e.g. x^163 + x^7 + x^6 + x^3 + 1). Few terms mean each reduction is only a few XORs, which makes them fast. **m = 163** is the project's primary field. Adding another field takes one line in `backend/engine/fields.py`.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "See the Field menu",
+          "view": "calculator",
+          "focus": "field"
+        }
+      ],
+      "followups": [
+        "How is ECC related?",
+        "What is an irreducible polynomial?"
+      ]
+    },
+    {
+      "id": "concept-aes",
+      "category": "concept",
+      "title": "Where AES uses GF(2^8)",
+      "keywords": [
+        "aes",
+        "aes uses",
+        "mixcolumns",
+        "subbytes",
+        "addroundkey",
+        "xtime",
+        "rijndael",
+        "byte"
+      ],
+      "answer": "AES works on bytes as elements of **GF(2^8)** modulo **11B** (x^8 + x^4 + x^3 + x + 1):\n- **SubBytes** (the S-box): multiplicative inverse plus an affine map\n- **MixColumns**: multiplies bytes by {02} and {03}. Multiplying by {02} (*xtime*) is a shift plus a conditional XOR with 1B, so {02}·{87} = {15}.\n- **AddRoundKey**: XOR, which is GF addition",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the AES S-box",
+          "view": "applications",
+          "app": "aes"
+        },
+        {
+          "type": "calculate",
+          "label": "Run {02} × {87}",
+          "m": 8,
+          "operation": "multiply",
+          "a": "02",
+          "b": "87",
+          "base": "hex"
+        }
+      ],
+      "followups": [
+        "Show me the AES S-box",
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "concept-generator",
+      "category": "concept",
+      "title": "Generators and powers of g",
+      "keywords": [
+        "generator",
+        "primitive",
+        "powers of g",
+        "g^k",
+        "log",
+        "antilog",
+        "cyclic",
+        "ring",
+        "order"
+      ],
+      "answer": "The nonzero elements of GF(2^m) form a **cyclic group** of size 2^m − 1. A *generator* g has powers g^0, g^1, …, g^(2^m − 2) that run through every nonzero element. Writing elements as powers of g turns multiplication into **adding exponents**, since g^i · g^j = g^((i+j) mod (2^m − 1)). The Visual lab's 3D ring shows this: multiplying is walking around the ring.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Open the Powers of g ring",
+          "view": "visual"
+        }
+      ],
+      "followups": [
+        "How does Shift-and-XOR work?"
+      ]
+    },
+    {
+      "id": "concept-complexity",
+      "category": "concept",
+      "title": "Speed and complexity",
+      "keywords": [
+        "complexity",
+        "big o",
+        "fast",
+        "slow",
+        "time",
+        "performance",
+        "how fast",
+        "efficient",
+        "milliseconds"
+      ],
+      "answer": "- **Add/Subtract**: O(m), a single XOR.\n- **Multiply** (Shift-and-XOR): O(m^2) bit operations.\n- **Inverse** (Extended Euclid): O(m^2).\n- **Reduce**: linear in the input length, even for multi-megabit inputs (block reduction).\n\nEven at m = 571, operations take milliseconds in pure Python. The **metrics** under each result show the time in ms, the bit length and the Hamming weight.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Run the benchmark",
+          "view": "compare",
+          "focus": "run-benchmark"
+        }
+      ],
+      "followups": [
+        "Why reduce during multiplication?"
+      ]
+    },
+    {
+      "id": "concept-security-note",
+      "category": "concept",
+      "title": "Is this suitable for real encryption?",
+      "keywords": [
+        "secure",
+        "security",
+        "production",
+        "real encryption",
+        "constant time",
+        "side channel",
+        "timing attack",
+        "safe"
+      ],
+      "answer": "This lab is built for **learning**, not for protecting secrets. Its loops depend on the bits of the input (for example, it skips work for 0-bits and stops early), so the timing could leak information to an attacker. Production code is written to be **constant-time**, often using hardware carry-less multiply instructions. The arithmetic itself is exact and checked.",
+      "actions": [],
+      "followups": [
+        "What does the verified badge mean?"
+      ]
+    }
+  ]
+}

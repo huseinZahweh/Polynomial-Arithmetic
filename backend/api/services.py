@@ -161,10 +161,10 @@ def _parse_operand(text: str, base: str, name: str) -> int:
         name: Label (``"A"`` or ``"B"``) used in error messages.
 
     Returns:
-        Non-negative integer bitmask of at most ``4096`` bits.
+        Non-negative integer bitmask of at most ``polyrepr.MAX_INPUT_BITS`` bits.
 
     Raises:
-        CalculationError: On malformed syntax or bit lengths exceeding ``4096``.
+        CalculationError: On malformed syntax or bit lengths exceeding ``MAX_INPUT_BITS``.
     """
     try:
         return polyrepr.validate_input_width(polyrepr.parse_value(text, base))
@@ -287,12 +287,19 @@ def calculate(req: CalculateRequest) -> CalculateResponse:
         if trace and trace["was_reduced"]
     }
 
+    # Operands too long for a step-by-step reduction table are summarized in
+    # `initial_reduction` and enter the algorithms already reduced.
+    oversized = any(
+        value is not None and value.bit_length() > additive.TRACE_STEP_LIMIT_BITS
+        for value in (a, b)
+    )
+
     try:
         if req.operation == Operation.modulo:
             result, trace, verification = a_in, a_reduction, None
         else:
             # Pass original inputs to inverse/divide so Table 4.7 logs initial reduction too.
-            use_original = req.operation in (Operation.inverse, Operation.divide)
+            use_original = req.operation in (Operation.inverse, Operation.divide) and not oversized
             result, trace, verification = _dispatch(
                 req.operation,
                 a if use_original else a_in,
@@ -311,11 +318,14 @@ def calculate(req: CalculateRequest) -> CalculateResponse:
     except ZeroDivisionError as exc:
         raise CalculationError("division by zero polynomial") from exc
 
+    # Share the reduced operands when an input is oversized: the result is identical
+    # and the token stays a few hundred characters instead of megabytes.
+    share_a, share_b = (a_in, b_in) if oversized else (a, b)
     share_token = formatter.make_share_token(
         m=req.m,
         operation=req.operation.value,
-        a_hex=polyrepr.to_hex(a, field.m),
-        b_hex=polyrepr.to_hex(b, field.m) if b is not None else "",
+        a_hex=polyrepr.to_hex(share_a, field.m),
+        b_hex=polyrepr.to_hex(share_b, field.m) if share_b is not None else "",
         out_base=req.output_base.value,
     )
 

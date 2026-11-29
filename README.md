@@ -27,7 +27,7 @@ You can also launch the ASGI server directly with Uvicorn:
 
 On macOS or Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 
-Open [the web workbench](http://127.0.0.1:8000/workbench/) or [the interactive OpenAPI docs](http://127.0.0.1:8000/docs). The browser workbench and all **12 REST API endpoints** (6 core arithmetic/utility routes + 6 exploration/application routes) run from the same FastAPI process. You can also use the hosted deployment at [https://finite-field-lab.onrender.com](https://finite-field-lab.onrender.com).
+Open [the web workbench](http://127.0.0.1:8000/workbench/) or [the interactive OpenAPI docs](http://127.0.0.1:8000/docs). The browser workbench and all **15 REST API endpoints** (6 core arithmetic/utility routes + 7 exploration/application routes + 2 Lab Guide routes) run from the same FastAPI process. You can also use the hosted deployment at [https://finite-field-lab.onrender.com](https://finite-field-lab.onrender.com).
 
 ### Run Automated Tests & Benchmarks
 
@@ -43,11 +43,34 @@ Open [the web workbench](http://127.0.0.1:8000/workbench/) or [the interactive O
 .\.venv\Scripts\python.exe -m benchmarks.benchmark_gf2m --trials 10 --seed 455
 ```
 
+### Optional: AI mode for the Lab Guide
+
+The Lab Guide chatbot works fully offline. To let it also answer open-ended questions with Claude, set an API key before starting the server. On Render, add `ANTHROPIC_API_KEY` in the dashboard (`render.yaml` already declares it):
+
+```powershell
+$env:ANTHROPIC_API_KEY = "<your key>"   # set LAB_GUIDE_AI=off to disable it again
+.\.venv\Scripts\python.exe run.py
+```
+
+AI answers are used only when the offline knowledge base is not confident. They are grounded in that same knowledge base and the current page, and rate-limited per visitor. Any API error, timeout or refusal silently falls back to the offline answer.
+
 ---
 
 ## 2. Using the Workbench & Teaching Explorations
 
 Click **Tutorial tour** on any view for a context-aware spotlight walkthrough of that tab's controls and results. From the Calculator tour, **Field concepts** opens the 4-slide guided introduction to $GF(2^m)$ arithmetic.
+
+* **Lab Guide chatbot (every page, bottom-right "Ask the guide"):** A chat assistant for platform navigation and concept explanations.
+  * **Understands paraphrases:** it ranks 44 curated knowledge-base entries (`data/assistant_knowledge.json`) with a synonym-aware TF-IDF scorer, so *"where can I test if a polynomial is irreducible?"* or *"why is addition XOR?"* reach the right answer.
+  * **Computes exactly** with the real engine: *"57 × 83 in GF(2^8)"*, *"inverse of 95"*, *"C1 / 83"*, *"is x^8 + 1 irreducible?"*, *"S-box of 53"*.
+  * **Knows where you are:** it explains *"my result"* from the current Calculator state and adapts its suggested questions to the page.
+  * **Takes you there:** every answer has buttons that open the right view, Applications tab or lesson and highlight the control, fill and run a form, or load a calculation into the Calculator.
+  * The conversation persists across pages. Enter sends, Esc closes, and on phones it opens as a bottom sheet. Optional AI mode handles open-ended questions (see above).
+* **Operands of any size with live validation:** The operand boxes are auto-growing text areas that accept up to **4,194,304 bits** (8 million characters).
+  * Paste grouped or multi-line hex/binary: spaces and line breaks are ignored. Enter calculates, and Shift+Enter adds a line.
+  * Each box validates **as you type** and says exactly what is wrong and where (*"G" at position 3 isn't a hex digit*). When the text clearly belongs to another notation, it offers a one-click **Switch to Polynomial/Hex**. Valid input shows its size, degree and character count.
+  * The server reduces oversized inputs in **linear time** (`additive.block_reduce`: sparse folding for trinomials/pentanomials, a byte table otherwise). A 4-million-bit input reduces in under 0.1 s.
+  * Inputs up to 4,096 bits keep the full row-by-row reduction table; longer ones get a clear summary.
 
 * **Calculator (`#calculator`):** Supports all 13 binary finite fields (default $GF(2^{163})$) in a Precision Instrument layout with a dark modulus-bit-strip hero, flat borderless polynomial readouts, auto-uppercase Hex inputs, true non-wavy `<sup>` overlays on unfocused Polynomial inputs (editing as plain ASCII `x^k` on focus while accepting pasted Unicode superscripts), dynamic two-non-selected-notation previews, empty initial state on fresh load, non-numeric placeholders, dynamic read-only **Modulus $m(x)$** card on `Reduce` and `Inverse`, true `<sup>`/`<sub>` math typography, top-center floating error alerts, untruncated full-value Results, **Compare multiplication methods** shortcut, $m \le 8$ bit-builder, Chapter 4 & 5 presets, random operands, `.txt`/`.json` batch upload modal ([data/demo-operands.json](./data/demo-operands.json)), live algebraic verification badges, Markdown/JSON export, global `Share link`, and streamlined zero-scroll step visualizers (`Step view` default with Previous → Current, inline 4-step paginated `All steps grid`, `Classic table` color legend, automatic playback locking, EEA/Shift-XOR derivation popups, and Full-Value Inspector popup).
 * **Lessons (`#lessons`):** Clean, self-contained 7-lesson visual study guide teaching $GF(2^m)$ polynomial representation, modulo-2 XOR truth tables (`1.2` and `2.1`), subtraction self-inverses, modular reduction (`{2B79} mod {11B} = {C1}`), Shift-and-XOR multiplication, Extended Euclid (`POLY_DIVMOD` & Stallings Table 4.7), field division, and real-world cryptography (XTS-AES, Binary ECC & GCM/GHASH), navigated via the top section bar and linear `Previous section` / `Next section` footer controls with interactive sandboxes and self-check quizzes.
@@ -67,6 +90,9 @@ Click **Tutorial tour** on any view for a context-aware spotlight walkthrough of
 3. Click **Chapter 5 · AES inverse** (`{95}`) $\rightarrow$ `8A`, Stallings Table 4.7, and a verified badge. Enter `11B` in $GF(2^8)$ to see the zero-inverse alert with $A_3(x) = \gcd(m(x), 0) = m(x)$.
 4. Run **Divide** on `C1 / 83` in $GF(2^8)$ $\rightarrow$ `57` with Stage 1 (Table 4.7) + Stage 2 (Shift-and-XOR). Copy a calculation link in Binary mode, reopen it in a new tab, and export Markdown or JSON.
 5. Upload [data/demo-operands.json](./data/demo-operands.json) in $GF(2^8)$: Pairs 1 & 2 give `C1` and `15` (Multiply), Pair 3 gives `57` (Divide), and Pair 4 gives `8A` (Inverse).
+6. Type `5G` into Operand A: the box turns red with *"G" at position 2 isn't a hex digit*. Type `x^7 + x + 1` in Hex mode and click **Switch to Polynomial**.
+7. Paste a very long hex value (thousands of digits) and calculate. The result arrives immediately, and the steps show an *Initial reduction* summary.
+8. Open **Ask the guide** and try *"where is the AES S-box?"* (click **Open the AES S-box**), then *"57 × 83 in GF(2^8)"* (click **See Tables 1 & 2 in the Calculator**), then *"explain my result"*.
 
 ---
 
@@ -95,13 +121,14 @@ $$
 | **[Milestone 2](./docs/milestones/MILESTONE2_EXPLAINED.md)** | **Hassan Tarhini** | Shift-and-XOR Multiplication Engine with Tables 1 & 2 Traces (`multiply.py`), Core 6-Endpoint FastAPI Controller, Pydantic v2 Schemas, Service Dispatch & CORS (`backend/api/`) |
 | **[Milestone 3](./docs/milestones/MILESTONE3_EXPLAINED.md)** | **Husein Zahweh** | Carry-Free Multiply & Long Division (`poly_ops.py`), Table 4.7 Extended Euclid Inverse (`extended_euclid.py`), Two-Stage Division (`division.py`), Live Self-Verifiers (`verification.py`), Structured Exceptions (`exceptions.py`), Multi-Field Benchmarks (`benchmarks/benchmark_gf2m.py`) |
 | **[Milestones 4 & 5](./docs/milestones/MILESTONE4_5_EXPLAINED.md)** | **Ali Zahreddine** | Educational Web Workbench (`frontend/`), 4 Custom Trace Visualizers, Bit-Builder, Algebraic Parser (`ALGEBRAIC_TO_INT`), Guided Spotlight Tours, 3 Bonus Teaching Explorations (`explorations.py`, `exploration_routes.py`), Unified Integration & Playwright E2E Suite |
+| **Final iteration** | **Hassan Tarhini** | **Lab Guide** chatbot (`backend/engine/assistant.py`, `assistant_ai.py`, `backend/api/assistant_routes.py`, `frontend/assistant.js`, `data/assistant_knowledge.json`), **any-size operands** with linear-time block reduction and condensed traces (`additive.block_reduce`, `polyrepr` limits and positional errors), live input validation and auto-growing operand boxes (`lab.js`, `notation.js`), UI polish (`refinements.css`: mobile navigation and Applications tabs, anchor-scroll fix), and the matching engine, API and Playwright tests |
 | **[Milestone 6](./docs/milestones/MILESTONE6_EXPLAINED.md)** | **Husein Zahweh** | Comprehensive UX Simplification & Interactive Breakdown Popups (`Step view` default with built-in Previous → Current across all 13 fields, inline 4-step paginated `All steps grid`, `Classic table` color legend, playback locking outside `Step view`, step-specific EEA `Q / T₁ / T₂ / T₃` & Shift-and-XOR `<< 1 / ⊕ m(x)` derivation popups, Full-Value Inspector popup, top-center error alerts, auto-uppercase Hex & Unicode superscript Polynomial inputs), Self-Contained `Lessons` Study Guide with $\mathbb{Z}_2$ Truth Tables (`lesson-data.js`, `lessons.js`), **Applications** Tab (XTS-AES $GF(2^{128})$ & Binary ECC NIST B-163), Upload Modal, Toasts & Extended E2E Tests |
 
 ---
 
 ## 5. Documentation Hub
 
-* **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md):** System diagram, layer responsibilities, complete 13-endpoint REST API contract, and run/test instructions.
+* **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md):** System diagram, layer responsibilities, complete 15-endpoint REST API contract, and run/test instructions.
 * **[docs/CODE_EXPLAINED.md](./docs/CODE_EXPLAINED.md):** File-by-file, function-by-function technical guide across `backend/`, `frontend/`, `benchmarks/`, and `run.py`.
 * **Milestone Explanations:** [Milestone 1](./docs/milestones/MILESTONE1_EXPLAINED.md) · [Milestone 2](./docs/milestones/MILESTONE2_EXPLAINED.md) · [Milestone 3](./docs/milestones/MILESTONE3_EXPLAINED.md) · [Milestones 4 & 5](./docs/milestones/MILESTONE4_5_EXPLAINED.md) · [Milestone 6](./docs/milestones/MILESTONE6_EXPLAINED.md).
 * **Planning & Research:** [Project Plan](./Plan/README.md) · [Literature Review & Related Findings](./Related_Findings/related_findings_and_literature_review.md).
@@ -118,8 +145,8 @@ Polynomial-Arithmetic/
 │   ├── engine/                       # Unified GF(2^m) pure-Python math & utilities
 │   │   ├── __init__.py               # Clean public re-exports
 │   │   ├── fields.py                 # 13-field registry (2 <= m <= 8 and m in {163..571})
-│   │   ├── polyrepr.py               # Lossless Binary / Hex / Algebraic converters & shared 4096-bit check
-│   │   ├── additive.py               # Add, subtract, modulo reduction & traces
+│   │   ├── polyrepr.py               # Lossless Binary / Hex / Algebraic converters, shared 4,194,304-bit limit & positional errors
+│   │   ├── additive.py               # Add, subtract, modulo reduction & traces + linear-time block_reduce for huge inputs
 │   │   ├── multiply.py               # Shift-and-XOR multiplication & Tables 1 & 2 traces
 │   │   ├── poly_ops.py               # Carry-free multiply & POLY_DIVMOD long division
 │   │   ├── extended_euclid.py        # Stallings Table 4.7 EEA inverse + gcd/trace errors
@@ -130,13 +157,16 @@ Polynomial-Arithmetic/
 │   │   ├── parser.py                 # Batch .txt/.json operand file parser (hex, bin, algebraic)
 │   │   ├── formatter.py              # .md/.json summary exporter & v1 share-token codec
 │   │   ├── tutorial.py               # Tutorial slide loader (reads data/tutorial_slides.json)
+│   │   ├── assistant.py              # Lab Guide: knowledge-base retrieval, exact calculation intents, context answers
+│   │   ├── assistant_ai.py           # Optional Claude-backed answers (grounded, rate-limited, offline fallback)
 │   │   └── explorations.py           # Irreducibility/Berlekamp, AES S-Box, XTS-AES GF(2^128), Binary ECC (B-163), GCM/GHASH, Mul comparison
 │   └── api/                          # Unified FastAPI server & service layer
 │       ├── __init__.py
-│       ├── main.py                   # FastAPI entrypoint (6 core + 7 exploration/application routes + /workbench/)
+│       ├── main.py                   # FastAPI entrypoint (6 core + 7 exploration/application + 2 Lab Guide routes + /workbench/)
 │       ├── schemas.py                # Pydantic v2 request/response contracts
 │       ├── services.py               # Operation dispatcher, timing, verification, error mapping
-│       └── exploration_routes.py     # /api/explorations/* FastAPI router
+│       ├── exploration_routes.py     # /api/explorations/* FastAPI router
+│       └── assistant_routes.py       # /api/assistant (welcome + chat) router
 ├── frontend/                         # Zero-build ES-module educational web workbench + self-hosted fonts/
 │   ├── fonts/                        # Self-hosted IBM Plex Sans & JetBrains Mono woff2 assets + OFL licenses
 │   ├── index.html
@@ -151,10 +181,14 @@ Polynomial-Arithmetic/
 │   ├── lesson-data.js
 │   ├── lessons.js
 │   ├── explorations.js
-│   └── tour.js
+│   ├── tour.js
+│   ├── assistant.js                  # Lab Guide chat panel, Markdown renderer & action runner
+│   ├── assistant.css                 # Lab Guide styles (launcher, panel, bottom sheet on phones)
+│   └── refinements.css               # Any-size operand boxes, validation feedback, mobile fixes
 ├── data/                             # Canonical static JSON classroom data
 │   ├── tutorial_slides.json
-│   └── demo-operands.json
+│   ├── demo-operands.json
+│   └── assistant_knowledge.json      # 44 curated Lab Guide entries (navigation, how-to, concepts)
 ├── benchmarks/
 │   ├── __init__.py
 │   └── benchmark_gf2m.py             # Multi-field EEA & division benchmark CLI

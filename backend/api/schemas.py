@@ -20,6 +20,8 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import AliasChoices, BaseModel, Field
 
+from backend.engine.polyrepr import MAX_INPUT_CHARS
+
 
 class Operation(str, Enum):
     """Supported ``GF(2^m)`` arithmetic operations (accepts full and short aliases)."""
@@ -130,13 +132,13 @@ class CalculateRequest(BaseModel):
     a: str = Field(
         ...,
         validation_alias=AliasChoices("a", "poly_a"),
-        max_length=65536,
-        description="Operand A in the chosen input base",
+        max_length=MAX_INPUT_CHARS,
+        description="Operand A in the chosen input base (any length up to MAX_INPUT_CHARS)",
     )
     b: Optional[str] = Field(
         None,
         validation_alias=AliasChoices("b", "poly_b"),
-        max_length=65536,
+        max_length=MAX_INPUT_CHARS,
         description="Operand B (unused for modulo/inverse)",
     )
     input_base: Base = Base.hex

@@ -21,7 +21,7 @@ const calculatorSteps = [
   [".setting", "Choose a field",
     "Field degree sets how many bits fit in one element. Watch the banner and the modulus update. Use Hex, Binary, or Polynomial to change notation without changing operand values."],
   [".operands", "Enter the operands",
-    "Type values into A(x) and B(x), or view the locked Modulus m(x) card on Reduce and Inverse. Hex inputs auto-uppercase, Polynomial inputs use clean x^k notation (accepting pasted superscripts like x^6), and the two non-selected notations update live below. In fields up to eight bits, click the checkboxes to toggle individual coefficients."],
+    "Type or paste values of any length into A(x) and B(x) (spaces and line breaks between digits are ignored; Enter calculates). Each box checks your input as you type and says exactly what is wrong and where. On Reduce and Inverse, B shows the locked Modulus m(x) card. Hex inputs auto-uppercase, Polynomial inputs use clean x^k notation (accepting pasted superscripts like x^6), and the two non-selected notations update live below. In fields up to eight bits, click the checkboxes to toggle individual coefficients."],
   [".calculator .section-head", "Generate or upload operands",
     "Choose Sparse or Dense and click Random operands to fill both inputs. Upload accepts .txt or .json files. When a file contains several pairs, choose one from the pair list."],
   [".operations", "Pick an operation",
@@ -40,7 +40,7 @@ const calculatorSteps = [
     "Click Compare multiplication methods to run Shift-and-XOR side-by-side against Carry-Free Multiplication + Euclidean Long Division on the exact same field and operands.",
     ["#presets", "Load the Chapter 4 example to show the comparison shortcut."]],
   ["#share", "Share a link to any page",
-    "Share link encodes your active page and parameters into a compact URL. Open it in another tab to restore the exact calculation, lesson section, modulus check, application demo, or comparison."],
+    "Share link encodes your active page and parameters into a compact URL. Open it in another tab to restore the exact calculation, lesson section, modulus check, application demo, or comparison. Need help later? Close the tour and press Ask the guide (bottom right) to find any page or get a concept explained."],
 ];
 
 /**

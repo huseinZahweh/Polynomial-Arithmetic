@@ -26,6 +26,10 @@ Teaching Explorations & Applications (7 endpoints via :mod:`backend.api.explorat
     POST /api/explorations/compare-multiplication
     GET  /api/explorations/multiplication-benchmarks
 
+Lab Guide chat assistant (via :mod:`backend.api.assistant_routes`):
+    GET  /api/assistant
+    POST /api/assistant
+
 Static & Meta Routes:
     GET  /                         Redirect to the web workbench (/workbench/)
     GET  /api                      Service discovery metadata
@@ -44,6 +48,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from backend.engine import fields, formatter, parser, randomops, tutorial
+from .assistant_routes import router as assistant_router
 from .exploration_routes import router as explorations_router
 from .schemas import (
     CalculateRequest,
@@ -270,5 +275,6 @@ def get_tutorial() -> TutorialResponse:
 
 # Mount the 7 interactive exploration routes and the static web workbench.
 app.include_router(explorations_router)
+app.include_router(assistant_router)
 if FRONTEND_DIR.is_dir():
     app.mount("/workbench", StaticFiles(directory=FRONTEND_DIR, html=True), name="workbench")

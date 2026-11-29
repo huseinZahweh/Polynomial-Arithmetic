@@ -1,0 +1,83 @@
+"""Paraphrased Lab Guide questions and the knowledge-base entry each must reach.
+
+Shared by the engine test suite; phrasing deliberately varies (typos aside) so the
+retrieval scorer is tested on intent rather than on copied keywords.
+"""
+
+ROUTING_CASES = [
+    # Navigation
+    ("where is the AES S-box?", "app-aes"),
+    ("take me to the s-box", "app-aes"),
+    ("how do I get to the calculator", "view-calculator"),
+    ("open lessons", "view-lessons"),
+    ("open the euclid lesson", "lesson-inverse"),
+    ("show me the multiplication lesson", "lesson-multiplication"),
+    ("where can I test if a polynomial is irreducible", "view-modulus"),
+    ("open the modulus explorer", "view-modulus"),
+    ("where are the real world applications", "view-applications"),
+    ("where is XTS-AES", "app-xts"),
+    ("show me elliptic curves", "app-ecc"),
+    ("open GHASH", "app-ghash"),
+    ("where do I compare the two multiplication methods", "view-compare"),
+    ("run the benchmark", "view-compare"),
+    ("open the visual lab", "view-visual"),
+    ("where is the 3d ring", "view-visual"),
+    ("how to use classic mode", "view-visual"),
+    # How-to
+    ("how do I enter a polynomial", "howto-enter-operands"),
+    ("can I type hex with 0x prefix", "howto-enter-operands"),
+    ("how long can an input be", "howto-large-input"),
+    ("is there a size limit on operands", "howto-large-input"),
+    ("why is my input marked invalid", "howto-validation"),
+    ("I get an error when I type", "howto-validation"),
+    ("how do I change the field", "howto-choose-field"),
+    ("which operations are available", "howto-operations"),
+    ("what do the calculation steps show", "howto-read-steps"),
+    ("how do I read the classic table", "howto-read-steps"),
+    ("load the textbook examples", "howto-presets"),
+    ("generate random operands", "howto-random"),
+    ("how do I upload a file of operands", "howto-upload"),
+    ("what format does the json upload use", "howto-upload"),
+    ("how do I share a link", "howto-share"),
+    ("how do I export to markdown", "howto-export"),
+    ("what does the green verified badge mean", "howto-verification"),
+    ("what are the checkboxes under the operand", "howto-bit-builder"),
+    ("start the tutorial tour", "howto-tour"),
+    ("what can you do", "assistant-capabilities"),
+    # Concepts
+    ("what is GF(2^m)", "concept-gf2m"),
+    ("what is a galois field", "concept-gf2m"),
+    ("why does cryptography need finite fields", "concept-why-gf"),
+    ("why not just use integers mod 256", "concept-why-gf"),
+    ("how are polynomials stored as bits", "concept-representation"),
+    ("what does hamming weight mean", "concept-representation"),
+    ("why is addition the same as subtraction", "concept-xor-add"),
+    ("why is addition xor", "concept-xor-add"),
+    ("what is an irreducible polynomial", "concept-irreducible"),
+    ("why must the modulus be irreducible", "concept-irreducible"),
+    ("what does reduce do", "concept-reduction"),
+    ("how does modulo reduction work", "concept-reduction"),
+    ("how does shift-and-xor work", "concept-shift-xor"),
+    ("what are table 1 and table 2", "concept-shift-xor"),
+    ("why reduce during multiplication instead of at the end", "concept-reduce-during"),
+    ("how does the inverse work", "concept-euclid"),
+    ("what is Table 4.7", "concept-euclid"),
+    ("why does 0 have no inverse", "concept-inverse-zero"),
+    ("how is division done", "concept-division"),
+    ("why these field sizes 163 233 571", "concept-field-sizes"),
+    ("what is a pentanomial", "concept-field-sizes"),
+    ("where does AES use GF(2^8)", "concept-aes"),
+    ("what is mixcolumns xtime", "concept-aes"),
+    ("what is a generator g", "concept-generator"),
+    ("how fast is it", "concept-complexity"),
+    ("is this secure for real encryption", "concept-security-note"),
+]
+
+# Off-topic questions must not be answered confidently from the knowledge base.
+OFF_TOPIC = [
+    "dark mode",
+    "what's the capital of france",
+    "pizza recipe",
+    "how do I change the font size",
+    "who won the world cup",
+]

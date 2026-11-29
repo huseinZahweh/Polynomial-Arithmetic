@@ -7,7 +7,7 @@ import pytest
 from backend.engine.explorations import gcm_ghash
 from backend.engine.fields import get_field
 from backend.engine.parser import parse_operand_file, OperandFileError
-from backend.engine.polyrepr import parse_value
+from backend.engine.polyrepr import MAX_INPUT_BITS, parse_value
 from backend.engine.exceptions import NotInvertibleError, ZeroElementHasNoInverseError
 from backend.engine.extended_euclid import EXTENDED_EUCLID_GF2M
 from backend.api.services import calculate
@@ -45,13 +45,25 @@ def test_ghash_random_against_nist_algorithm():
         assert int(result["tag_hex"], 16) == expected
 
 
-@pytest.mark.parametrize("base,text", [("hex", "8" + "0" * 1023), ("bin", "1" + "0" * 4095), ("algebraic", "x^4095")])
+# The shared operand cap is MAX_INPUT_BITS (2^22 bits); test exactly at and just past it.
+_TOP = MAX_INPUT_BITS - 1
+
+
+@pytest.mark.parametrize("base,text", [
+    ("hex", "8" + "0" * (_TOP // 4)),
+    ("bin", "1" + "0" * _TOP),
+    ("algebraic", f"x^{_TOP}"),
+])
 def test_upload_accepts_exact_bit_boundary(base, text):
     pair = parse_operand_file(json.dumps({"a": text, "base": base}), "ok.json")[0]
-    assert parse_value(pair["a"], pair["base"]) == 1 << 4095
+    assert parse_value(pair["a"], pair["base"]) == 1 << _TOP
 
 
-@pytest.mark.parametrize("base,text", [("hex", "1" + "0" * 1024), ("bin", "1" + "0" * 4096), ("algebraic", "x^4096")])
+@pytest.mark.parametrize("base,text", [
+    ("hex", "1" + "0" * (MAX_INPUT_BITS // 4)),
+    ("bin", "1" + "0" * MAX_INPUT_BITS),
+    ("algebraic", f"x^{MAX_INPUT_BITS}"),
+])
 def test_upload_rejects_over_bit_boundary(base, text):
     with pytest.raises(OperandFileError) as error:
         parse_operand_file(json.dumps({"a": text, "base": base}), "bad.json")

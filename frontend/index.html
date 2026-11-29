@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="./lab.css">
   <link rel="stylesheet" href="./theme.css">
   <link rel="stylesheet" href="./visual.css">
+  <link rel="stylesheet" href="./assistant.css">
+  <link rel="stylesheet" href="./refinements.css">
   <script type="module" src="./lab.js"></script>
   <script type="module" src="./theme.js"></script>
 </head>
@@ -99,20 +101,22 @@
           <label for="pairs">Operand pair from upload</label>
           <select id="pairs"></select>
         </div>
-        <form id="calculator" novalidate>
+        <form id="calculator-form" novalidate>
           <div class="operands">
             <div class="operand" id="operand-a">
               <label for="poly-a">Operand <i>A(x)</i></label>
-              <input id="poly-a" type="text" placeholder="Enter A(x)" spellcheck="false" autocomplete="off" maxlength="65536" aria-describedby="a-meta a-preview">
-              <p class="meta" id="a-meta"></p>
+              <textarea id="poly-a" class="operand-input" rows="1" placeholder="Enter A(x)" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="8388608" aria-describedby="a-meta a-hint a-preview"></textarea>
+              <p class="meta operand-status" id="a-meta" aria-live="polite"></p>
+              <p class="input-hint" id="a-hint"></p>
               <dl class="equivalents operand-alternatives" id="a-preview" aria-live="polite"></dl>
               <div class="bit-builder" id="a-bits"></div>
             </div>
             <div class="operand" id="operand-b">
               <div id="operand-b-editable">
                 <label for="poly-b">Operand <i>B(x)</i></label>
-                <input id="poly-b" type="text" placeholder="Enter B(x)" spellcheck="false" autocomplete="off" maxlength="65536" aria-describedby="b-meta b-preview">
-                <p class="meta" id="b-meta"></p>
+                <textarea id="poly-b" class="operand-input" rows="1" placeholder="Enter B(x)" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="8388608" aria-describedby="b-meta b-hint b-preview"></textarea>
+                <p class="meta operand-status" id="b-meta" aria-live="polite"></p>
+                <p class="input-hint" id="b-hint"></p>
                 <dl class="equivalents operand-alternatives" id="b-preview" aria-live="polite"></dl>
                 <div class="bit-builder" id="b-bits"></div>
               </div>
@@ -661,7 +665,7 @@
       </div>
       <p class="upload-dropzone-primary">Drag and drop a <code>.txt</code> or <code>.json</code> file here</p>
       <p class="upload-dropzone-prompt">Click anywhere here to browse files</p>
-      <span class="upload-dropzone-hint">Accepted formats: <code>.txt</code>, <code>.json</code> · hex, binary or algebraic · at most 4096 bits per operand</span>
+      <span class="upload-dropzone-hint">Accepted formats: <code>.txt</code>, <code>.json</code> · hex, binary or algebraic · up to 4,194,304 bits per operand</span>
       <input id="file" type="file" aria-label="Upload operand file" accept=".txt,.json" hidden>
     </div>
     <section class="upload-format-guide" aria-label="Supported file formats">

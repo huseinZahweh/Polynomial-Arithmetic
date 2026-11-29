@@ -242,6 +242,11 @@ function setupNavigation(closeTour, onLessonRoute, onApplicationsRoute, onViewCh
       else tab.removeAttribute("aria-current");
     }
     navIndicator.update();
+    // On narrow screens the section rail scrolls sideways: keep the active tab visible.
+    const activeTab = tabs.find(tab => tab.dataset.labTab === activeViewName);
+    if (activeTab && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollTo({ left: activeTab.offsetLeft - (nav.clientWidth - activeTab.offsetWidth) / 2, behavior: "auto" });
+    }
     if (typeof onViewChange === "function") {
       onViewChange(activeViewName);
     }

@@ -2,13 +2,16 @@
 import json
 import pytest
 
+from backend.engine.polyrepr import MAX_INPUT_BITS
+
 
 def test_upload_and_calculation_share_width_rejection(client):
-    operand = "1" + "0" * 1024
+    operand = "1" + "0" * (MAX_INPUT_BITS // 4)  # MAX_INPUT_BITS + 1 bits
     parsed = client.post("/api/parse-polynomials", json={"filename": "bad.json", "content": json.dumps({"a": operand, "b": "1"})})
     calc = client.post("/api/calculate", json={"m": 163, "operation": "add", "a": operand, "b": "1", "trace": False})
     assert parsed.status_code == calc.status_code == 400
-    assert "4096" in parsed.json()["detail"]
+    assert str(MAX_INPUT_BITS) in parsed.json()["detail"]
+    assert str(MAX_INPUT_BITS) in calc.json()["detail"]
     assert "pair 1" in parsed.json()["detail"]
 
 

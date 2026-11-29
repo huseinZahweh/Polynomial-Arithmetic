@@ -1,0 +1,133 @@
+"""Browser acceptance tests for the Lab Guide, any-size operands, live validation, and mobile polish."""
+import re
+
+import pytest
+
+api = pytest.importorskip("playwright.sync_api")
+expect = api.expect
+
+
+@pytest.fixture
+def page(live_url):
+    with api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        tab = browser.new_page(viewport={"width": 1280, "height": 900})
+        errors = []
+        tab.on("pageerror", lambda error: errors.append(str(error)))
+        tab.goto(live_url + "#calculator")
+        tab.wait_for_selector("#field option", state="attached")
+        yield tab
+        assert not errors, errors
+        browser.close()
+
+
+def test_opening_the_calculator_link_starts_at_the_top(page):
+    assert page.evaluate("scrollY") == 0
+
+
+def test_live_validation_points_at_the_error_and_offers_a_fix(page):
+    page.locator("#poly-a").fill("5G7")
+    expect(page.locator("#a-meta")).to_contain_text('"G" at position 2')
+    expect(page.locator("#poly-a")).to_have_attribute("aria-invalid", "true")
+    expect(page.locator("#a-hint")).to_be_visible()
+    page.locator("#poly-a").fill("x^7 + x + 1")
+    page.locator("#a-meta .notation-fix").click()
+    expect(page.locator('[data-base="algebraic"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#a-meta")).to_contain_text("✓ 8 bits · degree 7")
+    expect(page.locator("#a-hint")).to_be_hidden()
+
+
+def test_grouped_multiline_hex_and_enter_to_calculate(page):
+    page.locator("#field").select_option("8")
+    page.locator("#poly-a").fill("5\n7")
+    page.locator("#poly-b").fill("8 3")
+    page.locator("#poly-b").press("Enter")
+    expect(page.locator("#result-value")).to_have_text("C1")
+    page.locator("#poly-b").press("Shift+Enter")
+    assert "\n" in page.locator("#poly-b").input_value(), "Shift+Enter inserts a line break"
+
+
+def test_huge_operand_validates_calculates_and_summarizes(page):
+    digits = ("F0E1D2C3B4A59687" * 62_500)  # 1,000,000 hex digits = 4,000,000 bits
+    page.locator("#poly-a").fill(digits)
+    expect(page.locator("#a-meta")).to_contain_text("4,000,000 bits", timeout=10_000)
+    expect(page.locator("#a-meta")).to_contain_text("1,000,000 characters")
+    page.locator("#poly-b").fill("3")
+    page.locator("#calculate").click()
+    expect(page.locator("#result")).to_be_visible(timeout=20_000)
+    expect(page.locator(".reduction-summary").first).to_contain_text("4,000,000 bits")
+    height = page.locator("#poly-a").evaluate("el => el.getBoundingClientRect().height")
+    assert height < 250, "the box grows but caps its height and scrolls"
+
+
+def test_guide_answers_navigates_and_runs_calculations(page):
+    page.locator("#guide-launcher").click()
+    expect(page.locator("#guide-panel")).to_be_visible()
+    expect(page.locator("#guide-log")).to_contain_text("Lab Guide")
+    expect(page.locator("#guide-input")).to_be_focused()
+
+    page.locator("#guide-input").fill("where is the AES S-box?")
+    page.locator("#guide-input").press("Enter")
+    reply = page.locator(".guide-msg-assistant").last
+    expect(reply).to_contain_text("SubBytes")
+    reply.get_by_role("button", name="Open the AES S-box").click()
+    expect(page).to_have_url(re.compile(r"#applications$"))
+    expect(page.locator("#app-tab-aes")).to_have_attribute("aria-selected", "true")
+
+    page.locator("#guide-input").fill("57 x 83 in GF(2^8)")
+    page.locator("#guide-input").press("Enter")
+    reply = page.locator(".guide-msg-assistant").last
+    expect(reply).to_contain_text("57 × 83 = C1")
+    expect(reply).to_contain_text("Computed by the lab's engine")
+    reply.locator(".guide-action").first.click()
+    expect(page.locator("#result-value")).to_have_text("C1")
+    expect(page.locator("#field")).to_have_value("8")
+
+    page.locator("#guide-input").fill("explain my result")
+    page.locator("#guide-input").press("Enter")
+    expect(page.locator(".guide-msg-assistant").last).to_contain_text("Table 1")
+
+    page.locator(".guide-chip").first.click()
+    expect(page.locator(".guide-msg-user").last).to_be_visible()
+
+    page.keyboard.press("Escape")
+    expect(page.locator("#guide-panel")).to_be_hidden()
+
+
+def test_guide_fill_action_runs_the_sbox_and_conversation_survives_reload(page):
+    page.locator("#guide-launcher").click()
+    page.locator("#guide-input").fill("S-box of 53")
+    page.locator("#guide-input").press("Enter")
+    reply = page.locator(".guide-msg-assistant").last
+    expect(reply).to_contain_text("S-box(53) = ED")
+    reply.locator(".guide-action").first.click()
+    expect(page.locator("#aes-result")).to_be_visible()
+    expect(page.locator("#aes-byte")).to_have_value("53")
+    page.reload()
+    page.locator("#guide-launcher").click()
+    expect(page.locator("#guide-log")).to_contain_text("S-box(53) = ED")
+    page.locator("#guide-clear").click()
+    expect(page.locator("#guide-log")).not_to_contain_text("S-box(53)")
+
+
+def test_mobile_tabs_do_not_overlap_and_guide_is_a_sheet(live_url):
+    with api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        phone = browser.new_page(viewport={"width": 390, "height": 844})
+        phone.goto(live_url + "#applications")
+        phone.wait_for_selector("#app-tab-aes")
+        boxes = [phone.locator(f"#app-tab-{key}").bounding_box() for key in ("xts", "ecc", "ghash", "aes")]
+        for i, first in enumerate(boxes):
+            for second in boxes[i + 1:]:
+                overlap_x = min(first["x"] + first["width"], second["x"] + second["width"]) - max(first["x"], second["x"])
+                overlap_y = min(first["y"] + first["height"], second["y"] + second["height"]) - max(first["y"], second["y"])
+                assert overlap_x <= 1 or overlap_y <= 1, "application tabs must not overlap"
+        nav_height = phone.locator(".lab-nav").bounding_box()["height"]
+        assert nav_height < 70, "section navigation is a single swipeable row"
+        phone.locator("#guide-launcher").click()
+        phone.wait_for_timeout(400)  # let the open animation (scale 0.98 -> 1) finish
+        panel = phone.locator("#guide-panel").bounding_box()
+        page_width = phone.evaluate("document.documentElement.clientWidth")
+        assert panel["x"] == 0 and abs(panel["width"] - page_width) <= 1, "full-width bottom sheet"
+        assert panel["y"] + panel["height"] >= 843
+        browser.close()

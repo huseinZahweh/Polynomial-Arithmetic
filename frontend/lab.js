@@ -19,20 +19,24 @@ import {
   attachPolyInputOverlay,
   attachSlidingIndicator,
   bases,
+  bitLength,
   closeErrorPopup,
   copyToClipboard,
-  degreeOf,
   element,
   formatOperand,
   mathElement,
-  normalizeAlgebraicInput,
+  notationName,
+  operandForApi,
   parseOperand,
   polynomial,
+  polynomialPreview,
   setMathText,
   showErrorPopup,
   showFeedbackPopup,
   showInspectorPopup,
+  TRACE_STEP_LIMIT_BITS,
 } from "./notation.js";
+import { setupAssistant } from "./assistant.js";
 import { createTraceView } from "./traces.js";
 import { setupPageTour } from "./tour.js";
 import { setupExplorations } from "./explorations.js";
@@ -171,6 +175,61 @@ function readOperand(key) {
   return parseOperand(value, base);
 }
 
+/** One-line format help per notation, shown under an empty or invalid operand box. */
+const NOTATION_HINTS = {
+  hex: "Hex digits 0-9 and A-F, e.g. 57, 0x57 or {57}. Spaces and line breaks are ignored. Press Enter to calculate.",
+  binary: "Binary digits 0 and 1, e.g. 01010111 or 0b01010111. Spaces and line breaks are ignored. Press Enter to calculate.",
+  algebraic: "Terms like x^7 + x + 1 (pasted x⁷ works too). Press Enter to calculate.",
+};
+
+/**
+ * Describe a valid operand: size, degree, and what happens before the calculation.
+ *
+ * @param {bigint} value - Parsed operand.
+ * @param {number} degree - Active field degree `m`.
+ * @param {number} chars - Length of the typed text.
+ * @returns {string} Status line, e.g. "✓ 8 bits · degree 7".
+ */
+function operandStatus(value, degree, chars) {
+  const bits = bitLength(value);
+  const parts = ["✓ " + bits.toLocaleString() + (bits === 1 ? " bit" : " bits"),
+    bits === 0 ? "zero polynomial" : "degree " + (bits - 1).toLocaleString()];
+  if (bits > degree) {
+    parts.push(bits > TRACE_STEP_LIMIT_BITS
+      ? "reduced mod m(x) first (summary shown for inputs over " + TRACE_STEP_LIMIT_BITS.toLocaleString() + " bits)"
+      : "reduced mod m(x) first");
+  }
+  if (chars >= 1000) parts.push(chars.toLocaleString() + " characters");
+  return parts.join(" · ");
+}
+
+/**
+ * Button offered inside an error message when the text clearly belongs to another notation.
+ * @param {"hex" | "binary" | "algebraic"} target - Notation that would accept the text.
+ * @returns {HTMLButtonElement}
+ */
+function switchNotationButton(target) {
+  const button = element("button", "Switch to " + notationName(target), "quiet notation-fix");
+  button.type = "button";
+  button.addEventListener("click", () => {
+    // Re-read the text in the suggested notation without converting it.
+    base = target;
+    renderNotation();
+    renderOperands();
+    if (result) renderResult();
+  });
+  return button;
+}
+
+/** Grow a textarea with its content (CSS caps the height; longer text scrolls inside). */
+function autosize(textarea) {
+  if (!(textarea instanceof HTMLTextAreaElement)) return;
+  // A hidden view measures 0; fall back to the CSS height and re-measure when it is shown.
+  if (!textarea.offsetParent) { textarea.style.height = ""; return; }
+  textarea.style.height = "auto";
+  textarea.style.height = textarea.scrollHeight + 2 + "px";
+}
+
 /**
  * Render the interactive `m <= 8` coefficient bit-builder checkboxes for one operand,
  * using true `<sup>` exponents (`x⁷`, ..., `x¹`, `1`).
@@ -219,6 +278,27 @@ function renderOperandAlternatives(container, value, degree, titleLabel) {
     container.append(element("dt", info.label));
     if (value === null) {
       container.append(element("dd", "-", "is-empty"));
+      continue;
+    }
+    if (bitLength(value) > TRACE_STEP_LIMIT_BITS) {
+      // Huge operand: build a short preview straight from the hex digits instead of
+      // materializing a multi-megabyte binary or polynomial string on every keystroke.
+      const hex = value.toString(16).toUpperCase();
+      const compact = otherKey === "algebraic"
+        ? polynomialPreview(value, 5).text
+        : otherKey === "hex"
+          ? hex.slice(0, 32) + "…" + hex.slice(-16)
+          : BigInt("0x" + hex.slice(0, 8)).toString(2) + "…" + BigInt("0x" + hex.slice(-4)).toString(2).padStart(16, "0");
+      const btn = element("button", compact, "trace-inspectable");
+      btn.type = "button";
+      btn.title = "Click to view full value";
+      btn.setAttribute("aria-label", "View full value of " + titleLabel + " (" + info.label + ")");
+      btn.addEventListener("click", () => showInspectorPopup({
+        title: titleLabel, valueBigInt: value, mDegree: degree, subtitle: "GF(2^" + degree + ") · " + info.label,
+      }));
+      const dd = element("dd");
+      dd.append(btn);
+      container.append(dd);
       continue;
     }
     const rawText = otherKey === "algebraic"
@@ -305,25 +385,35 @@ function renderOperands() {
 
     input.placeholder = key === "a" ? "Enter A(x)" : "Enter B(x)";
     input.removeAttribute("aria-invalid");
-    $(key + "-meta").textContent = "";
+    const meta = $(key + "-meta");
+    meta.replaceChildren();
+    meta.classList.remove("is-valid", "is-invalid");
     let value = 0n;
     let valid = false;
-    if (input.value.trim()) {
+    const hasText = Boolean(input.value.trim());
+    if (hasText) {
       try {
         value = readOperand(key);
         valid = true;
-        const deg = degreeOf(value);
-        $(key + "-meta").textContent = (deg + 1) + " bits · " + (deg < 0 ? "zero polynomial" : "degree " + deg);
+        meta.classList.add("is-valid");
+        meta.textContent = operandStatus(value, degree, input.value.length);
         renderOperandAlternatives($(key + "-preview"), value, degree, "Operand " + key.toUpperCase() + "(x)");
       } catch (error) {
         input.setAttribute("aria-invalid", "true");
-        $(key + "-meta").textContent = error.message;
+        meta.classList.add("is-invalid");
+        meta.append(element("span", error.message));
+        if (error.suggest) meta.append(switchNotationButton(error.suggest));
         renderOperandAlternatives($(key + "-preview"), null, degree, "Operand " + key.toUpperCase() + "(x)");
       }
     } else {
       renderOperandAlternatives($(key + "-preview"), null, degree, "Operand " + key.toUpperCase() + "(x)");
     }
-    renderBits(key, value, valid || !input.value.trim());
+    // Format help is shown while the box is empty or wrong, and hidden once the input is valid.
+    const hint = $(key + "-hint");
+    hint.textContent = valid ? "" : NOTATION_HINTS[base];
+    hint.hidden = valid;
+    autosize(input);
+    renderBits(key, value, valid || !hasText);
     polyOverlays[key]?.sync();
   }
 }
@@ -436,10 +526,9 @@ async function calculate({ reveal = false } = {}) {
     if (!unary()) readOperand("b");
     $("calculate").disabled = true;
     showNotice("Calculating…");
-    const rawA = operandInput("a").value;
-    const rawB = operandInput("b").value;
-    const apiA = base === "algebraic" ? normalizeAlgebraicInput(rawA) : rawA;
-    const apiB = unary() ? null : (base === "algebraic" ? normalizeAlgebraicInput(rawB) : rawB);
+    // Strip digit grouping, braces and prefixes so the server's strict parser gets bare digits.
+    const apiA = operandForApi(operandInput("a").value, base);
+    const apiB = unary() ? null : operandForApi(operandInput("b").value, base);
     const data = await api("calculate", {
       m: activeDegree(), operation: activeOperation(), input_base: base, output_base: base,
       a: apiA, b: apiB,
@@ -465,7 +554,7 @@ async function calculate({ reveal = false } = {}) {
     $("calculate").disabled = false;
     if (revision === request) {
       showNotice();
-      $("calculator").dispatchEvent(new Event("lab:calculation-result", { bubbles: true }));
+      $("calculator-form").dispatchEvent(new Event("lab:calculation-result", { bubbles: true }));
     }
   }
 }
@@ -514,12 +603,24 @@ function makeShareURL() {
   url.hash = view;
 
   if (view === "calculator") {
-    const query = { m: activeDegree(), operation: activeOperation(), base, poly_a: readOperand("a").toString(16) };
-    if (!unary()) {
-      query.poly_b = readOperand("b").toString(16);
+    const a = readOperand("a");
+    const b = unary() ? null : readOperand("b");
+    let aHex = a.toString(16);
+    let bHex = b === null ? null : b.toString(16);
+    let label = "Calculator share link copied";
+    if (bitLength(a) > TRACE_STEP_LIMIT_BITS || (b !== null && bitLength(b) > TRACE_STEP_LIMIT_BITS)) {
+      // A multi-megabit operand would make an unusable URL; its reduced value gives the same result.
+      if (!result) {
+        throw new Error("These operands are very long. Press Calculate first, and the link will use their values reduced mod m(x), which give the same result.");
+      }
+      aHex = result.operands.a.hex;
+      bHex = result.operands.b ? result.operands.b.hex : null;
+      label = "Share link copied (long operands shared in reduced form)";
     }
+    const query = { m: activeDegree(), operation: activeOperation(), base, poly_a: aHex };
+    if (bHex !== null) query.poly_b = bHex;
     url.search = new URLSearchParams(query);
-    return { url: url.href, label: "Calculator share link copied" };
+    return { url: url.href, label };
   }
 
   if (view === "lessons") {
@@ -651,7 +752,7 @@ function loadPair(index) {
 }
 
 // --- Event wiring ------------------------------------------------------------
-$("calculator").addEventListener("submit", event => { event.preventDefault(); calculate({ reveal: true }); });
+$("calculator-form").addEventListener("submit", event => { event.preventDefault(); calculate({ reveal: true }); });
 $("field").addEventListener("change", () => { clearCalculation(); renderField(); renderOperands(); });
 for (const input of document.querySelectorAll("input[name=operation]")) {
   input.addEventListener("input", () => {
@@ -660,13 +761,28 @@ for (const input of document.querySelectorAll("input[name=operation]")) {
     operationsIndicator.update();
   });
 }
+let renderTimer = 0;
 for (const input of [$("poly-a"), $("poly-b")]) {
   input.addEventListener("input", () => {
     applyInputFormatting(input, base);
     clearCalculation();
-    renderOperands();
+    autosize(input);
+    // Long pastes re-parse after a short pause instead of on every keystroke.
+    clearTimeout(renderTimer);
+    if (input.value.length > 20000) renderTimer = setTimeout(renderOperands, 180);
+    else renderOperands();
+  });
+  // Enter calculates (like a normal form field); Shift+Enter inserts a line break.
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      $("calculator-form").requestSubmit();
+    }
   });
 }
+const resizeOperandBoxes = () => operands.forEach(key => autosize(operandInput(key)));
+window.addEventListener("resize", resizeOperandBoxes);
+window.addEventListener("hashchange", () => requestAnimationFrame(resizeOperandBoxes));
 for (const button of document.querySelectorAll("[data-base]")) {
   button.addEventListener("click", () => changeNotation(button.dataset.base));
 }
@@ -831,12 +947,66 @@ const visualLabController = setupVisualLab();
 const explorationsController = setupExplorations(api, {
   closeTour: setupPageTour(),
   currentField: () => fields.get(activeDegree()),
-  currentOperands: () => ({
-    m: activeDegree(), a: readOperand("a").toString(16), b: readOperand("b").toString(16),
-  }),
+  currentOperands: () => {
+    const a = readOperand("a");
+    const b = readOperand("b");
+    // Transfer the exact operands (Compare shows its own reduction). Only operands too long to
+    // send as text fall back to their reduced values from the last result, which multiply identically.
+    const huge = bitLength(a) > TRACE_STEP_LIMIT_BITS || bitLength(b) > TRACE_STEP_LIMIT_BITS;
+    if (huge && result && result.operands.b) {
+      const trim = hex => hex.replace(/^0+(?=.)/, "");
+      return { m: result.field.m, a: trim(result.operands.a.hex), b: trim(result.operands.b.hex) };
+    }
+    return { m: activeDegree(), a: a.toString(16), b: b.toString(16) };
+  },
   onLessonRoute: slug => lessonsController.selectLessonById(slug),
   onViewChange: viewName => visualLabController.onViewChange(viewName),
   onError: (msg, title = "Exploration error") => showError(msg, { title }),
+});
+
+/** Shorten a long hex value for the assistant's context ("1A2B…9F"). */
+const shortHex = text => (text.length > 60 ? text.slice(0, 28) + "…" + text.slice(-12) : text).toUpperCase();
+
+/**
+ * Fill the Calculator from an assistant action and run it, keeping the user's notation.
+ * @param {{m: number, operation: string, a: string, b?: string, base?: string}} params
+ */
+async function runCalculationFromGuide(params) {
+  if (activeViewName() !== "calculator") {
+    // Wait for the view switch so its scroll-to-top doesn't undo the scroll to the result.
+    await new Promise(resolve => {
+      window.addEventListener("hashchange", resolve, { once: true });
+      location.hash = "calculator";
+    });
+  }
+  const source = params.base === "bin" ? "binary" : (params.base || "hex");
+  $("field").value = String(params.m);
+  selectOperation(params.operation);
+  operandInput("a").value = formatOperand(parseOperand(params.a, source), base, params.m);
+  if (params.b != null) operandInput("b").value = formatOperand(parseOperand(params.b, source), base, params.m);
+  renderField();
+  renderOperands();
+  await calculate({ reveal: true });
+}
+
+setupAssistant({
+  api,
+  getContext: () => ({
+    view: activeViewName(),
+    m: activeDegree(),
+    base,
+    operation: activeOperation(),
+    last: result ? {
+      operation: result.operation,
+      m: result.field.m,
+      a: shortHex(result.operands.a.hex),
+      b: result.operands.b ? shortHex(result.operands.b.hex) : null,
+      result: shortHex(result.result.hex),
+      verified: result.verification ? result.verification.passed : null,
+      reduced_inputs: Boolean(result.initial_reduction),
+    } : undefined,
+  }),
+  runCalculation: runCalculationFromGuide,
 });
 
 $("concepts-open").addEventListener("click", () => {

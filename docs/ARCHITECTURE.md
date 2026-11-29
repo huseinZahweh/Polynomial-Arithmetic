@@ -7,7 +7,7 @@
 
 ## 1. High-Level Architecture
 
-The platform runs as a single local FastAPI ASGI application (`backend.api.main:app`) that serves both the **13-endpoint JSON REST API** and the **zero-build ES-module web workbench** mounted at `/workbench/`. Pure finite-field mathematics live strictly inside `backend/engine/` with zero web-framework dependencies.
+The platform runs as a single local FastAPI ASGI application (`backend.api.main:app`) that serves both the **15-endpoint JSON REST API** and the **zero-build ES-module web workbench** mounted at `/workbench/`. Pure finite-field mathematics live strictly inside `backend/engine/` with zero web-framework dependencies.
 
 ```mermaid
 flowchart LR
@@ -15,16 +15,21 @@ flowchart LR
     Static["FastAPI Static Mount<br/>/workbench/"]
     CoreAPI["Core REST API<br/>(6 endpoints in backend/api/main.py)"]
     ExpAPI["Explorations & Applications Router<br/>(7 endpoints in exploration_routes.py)"]
+    GuideAPI["Lab Guide Router<br/>(2 endpoints in assistant_routes.py)"]
+    AI["Optional Claude API<br/>(only if ANTHROPIC_API_KEY is set)"]
     Services["Service & Dispatch Layer<br/>(backend/api/services.py)"]
     Engine["Pure-Python GF(2^m) Engine<br/>(backend/engine/*.py)"]
-    Data["Static JSON Data<br/>(data/tutorial_slides.json,<br/>data/demo-operands.json)"]
+    Data["Static JSON Data<br/>(data/tutorial_slides.json,<br/>data/demo-operands.json,<br/>data/assistant_knowledge.json)"]
 
     Browser -->|GET /workbench/| Static
     Browser -->|JSON over HTTP| CoreAPI
     Browser -->|JSON over HTTP| ExpAPI
+    Browser -->|JSON over HTTP| GuideAPI
     CoreAPI --> Services
     Services --> Engine
     ExpAPI --> Engine
+    GuideAPI --> Engine
+    GuideAPI -.->|low-confidence questions| AI
     Engine --> Data
 ```
 
@@ -34,10 +39,10 @@ flowchart LR
 
 | Layer | Directory | Ownership | Responsibilities |
 | :--- | :--- | :--- | :--- |
-| **Pure Math & Utilities** | `backend/engine/` | Hussein Abbas (M1), Hassan Tarhini (M2), Husein Zahweh (M3, M6), Ali Zahreddine (Explorations) | Canonical 13-field registry, lossless Binary/Hex/Algebraic converters, traced $+$, $-$, $\bmod$, Shift-and-XOR $\times$, carry-free $\times$, `POLY_DIVMOD`, Table 4.7 Extended Euclid $b^{-1}$, two-stage division, live verifiers, random generator, batch parser, exporter, tutorial loader, Modulus irreducibility/Berlekamp, XTS-AES $GF(2^{128})$ tweak multiplier, Binary ECC ($GF(2^4)$ & NIST B-163), and multiplication comparison/benchmarks. |
-| **Web API & Service Layer** | `backend/api/` | Hassan Tarhini (M2 Core), Ali Zahreddine (Integration & Explorations), Husein Zahweh (M6 Applications) | Pydantic v2 schemas (`schemas.py`), operation dispatch / timing / verification assembly (`services.py`), 7 exploration & application endpoints (`exploration_routes.py`), 6 core endpoints + CORS + `/workbench/` mount (`main.py`). |
-| **Educational Web GUI** | `frontend/` | Ali Zahreddine (M4–M5), Husein Zahweh (M6), Hassan Tarhini (Visual Lab & Theme) | Single-document 6-view lab (`index.html`, `lab.css`, `theme.css`, `theme.js`, `visual.css`, `visual.js` serving `#calculator`, `#lessons`, `#visual`, `#modulus`, `#applications`, `#compare`), client `BigInt` formatting + true `<sup>` Polynomial input overlays + Full-Value Inspector & Derivation popups + top-center error alerts (`notation.js`), `Step view`-default traces (`traces.js`), self-contained 7-lesson study guide (`lesson-data.js`, `lessons.js`), interactive `Visual lab` with context-scoped `Visual \| Classic` toggle (`visual.js`), interactive `Tutorial tour` spotlight walkthroughs across all 6 views (`tour.js`), Modulus / Applications (XTS-AES + Binary ECC + GCM/GHASH + AES S-Box, Export/Import JSON, GHASH Save/Share key) / Compare labs (`explorations.js`), and calculator controller (`lab.js`). |
-| **Static Classroom Data** | `data/` | Hussein Abbas (M1), Ali Zahreddine (M4) | Single source of truth for the 4 tutorial slides + Ch. 4/5 presets (`tutorial_slides.json`) and 4-pair classroom upload demo (`demo-operands.json`). |
+| **Pure Math & Utilities** | `backend/engine/` | Hussein Abbas (M1), Hassan Tarhini (M2), Husein Zahweh (M3, M6), Ali Zahreddine (Explorations) | Canonical 13-field registry, lossless Binary/Hex/Algebraic converters, traced $+$, $-$, $\bmod$, Shift-and-XOR $\times$, carry-free $\times$, `POLY_DIVMOD`, Table 4.7 Extended Euclid $b^{-1}$, two-stage division, live verifiers, random generator, batch parser, exporter, tutorial loader, Modulus irreducibility/Berlekamp, XTS-AES $GF(2^{128})$ tweak multiplier, Binary ECC ($GF(2^4)$ & NIST B-163), multiplication comparison/benchmarks, linear-time `block_reduce` for operands of any size, and the Lab Guide (`assistant.py` retrieval + exact calculation intents, optional `assistant_ai.py`). |
+| **Web API & Service Layer** | `backend/api/` | Hassan Tarhini (M2 Core), Ali Zahreddine (Integration & Explorations), Husein Zahweh (M6 Applications) | Pydantic v2 schemas (`schemas.py`), operation dispatch / timing / verification assembly (`services.py`), 7 exploration & application endpoints (`exploration_routes.py`), 2 Lab Guide endpoints (`assistant_routes.py`), 6 core endpoints + CORS + `/workbench/` mount (`main.py`). |
+| **Educational Web GUI** | `frontend/` | Ali Zahreddine (M4–M5), Husein Zahweh (M6), Hassan Tarhini (Visual Lab & Theme) | Single-document 6-view lab (`index.html`, `lab.css`, `theme.css`, `theme.js`, `visual.css`, `visual.js` serving `#calculator`, `#lessons`, `#visual`, `#modulus`, `#applications`, `#compare`), client `BigInt` formatting + true `<sup>` Polynomial input overlays + Full-Value Inspector & Derivation popups + top-center error alerts (`notation.js`), `Step view`-default traces (`traces.js`), self-contained 7-lesson study guide (`lesson-data.js`, `lessons.js`), interactive `Visual lab` with context-scoped `Visual \| Classic` toggle (`visual.js`), interactive `Tutorial tour` spotlight walkthroughs across all 6 views (`tour.js`), Modulus / Applications (XTS-AES + Binary ECC + GCM/GHASH + AES S-Box, Export/Import JSON, GHASH Save/Share key) / Compare labs (`explorations.js`), calculator controller with any-size auto-growing operand boxes and live positional validation (`lab.js`), the Lab Guide chat panel (`assistant.js`, `assistant.css`), and responsive refinements (`refinements.css`). |
+| **Static Classroom Data** | `data/` | Hussein Abbas (M1), Ali Zahreddine (M4) | Single source of truth for the 4 tutorial slides + Ch. 4/5 presets (`tutorial_slides.json`) 4-pair classroom upload demo (`demo-operands.json`), and the curated Lab Guide knowledge base (`assistant_knowledge.json`). |
 | **Benchmarks & Tests** | `benchmarks/`, `tests/` | Husein Zahweh (M3), Full Team | Multi-field EEA/division CLI benchmark (`benchmark_gf2m.py`) and unified root `pytest` suite (`tests/engine/`, `tests/api/`, `tests/e2e/`). |
 
 ---
@@ -57,7 +62,7 @@ All modules in `backend/engine/` represent every polynomial $p(x) = \sum_{i=0}^{
 
 ---
 
-## 4. Complete REST API Reference (13 Application Endpoints + Meta)
+## 4. Complete REST API Reference (15 Application Endpoints + Meta)
 
 Base URL (default): `http://127.0.0.1:8000` · Swagger OpenAPI UI: `/docs` · Web Workbench: `/workbench/`
 
@@ -100,7 +105,8 @@ Base URL (default): `http://127.0.0.1:8000` · Swagger OpenAPI UI: `/docs` · We
     "share_token": "76317c..."
   }
   ```
-* **Errors (`400`):** Returns `{"detail": "..."}` on invalid base/digits, unsupported degree, or missing operand `B`. On zero inverse or division by zero (`b mod m(x) == 0`), also includes `"gcd"` and `"trace"` (Table 4.7 Step 0 with $B_3 = 0$).
+* **Operand size:** Up to `MAX_INPUT_CHARS = 8,388,608` characters and `MAX_INPUT_BITS = 4,194,304` bits per operand. Operands longer than `TRACE_STEP_LIMIT_BITS = 4096` bits are reduced with linear-time `block_reduce`; their `initial_reduction` entry (or the main trace for `modulo`) is *condensed*: `{"condensed": true, "initial_bit_length": N, "reduced_hex": "...", "steps": []}`. Inverse/divide then receive the reduced operands, and the `share_token` encodes reduced operands, so responses never echo megabit values.
+* **Errors (`400`):** Returns `{"detail": "..."}` on invalid base/digits (naming the offending character and its position, e.g. `character 'G' at position 2 is not allowed (use only 0-9 and A-F)`), unsupported degree, oversized operands, or missing operand `B`. On zero inverse or division by zero (`b mod m(x) == 0`), also includes `"gcd"` and `"trace"` (Table 4.7 Step 0 with $B_3 = 0$).
 
 #### 3. `POST /api/random-polynomials`
 * **Request:** `{"m": 163, "density": "sparse", "count": 2, "output_base": "hex", "seed": null}` (`sparsity` accepted as alias for `density`).
@@ -128,6 +134,17 @@ Base URL (default): `http://127.0.0.1:8000` · Swagger OpenAPI UI: `/docs` · We
 | `POST` | `/api/explorations/gcm-ghash` | `{"h_hex": "66E9...2B2E", "blocks_hex": ["0388...FE78", "..."]}` | NIST SP 800-38D / Stallings Ch. 12 $GF(2^{128})$ GHASH tag (`tag_hex`, `tag_poly`, `elapsed_ms`) and per-block `steps[]` (`block_index`, `x_i_hex`, `prev_y_hex`, `xor_input_hex`, `y_i_hex`). |
 | `POST` | `/api/explorations/compare-multiplication` | `{"m": 8, "a": "57", "b": "83", "input_base": "hex"}` | `agree`, `shift_result`, `shift_trace`, `raw_product`, `quotient`, `remainder`, `division_steps`. |
 | `GET` | `/api/explorations/multiplication-benchmarks` | *(none)* | `{"seed": 455, "trials": 31, "rows": [{"m": 163, "agree": true, "shift_xor_us": ..., "long_division_us": ...}, {"m": 571, ...}]}`. |
+
+### 4.4 Lab Guide Endpoints (2 Routes)
+
+| Method | Path | Request | Response |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/assistant?view=modulus` | Optional `view` (one of the six views). | Welcome `reply`, page-specific `suggestions`, `ai_available`. |
+| `POST` | `/api/assistant` | `{"message": "57 x 83 in GF(2^8)", "context": {"view": "calculator", "m": 163, "last": {"operation": "multiply", "m": 8, "a": "57", "b": "83", "result": "C1"}}, "history": [{"role": "user", "text": "..."}]}` (message 1-2000 chars, up to 20 history items). | `{"reply": "<light Markdown>", "actions": [...], "suggestions": [...], "source": "knowledge" \| "compute" \| "ai" \| "fallback", "topic": "...", "ai_available": false}` |
+
+**Actions** tell the page what a reply's buttons do: `navigate` (`view`, optional `app`, `lesson`, `focus` element id), `calculate` (`m`, `operation`, `a`, `b`, `base`), `fill` (`view`, `app`, `fields` {element id: value}, `submit` form id), and `open` (`target`: `upload` or `tour`). The test suite checks that every action in the knowledge base points at a real view, lesson, tab, and element.
+
+**Answer pipeline:** greetings, then *explain my result* (from `context.last`), then exact calculation intents (operands in hex `{57}`/`0x57`/`57`, binary `0b...`, or `(x^7 + x + 1)`; fields from `GF(2^8)`, `m=8`, or the calculator's field), then *what can I do here* (current view), then ranked knowledge-base retrieval (synonyms, stemming, IDF weighting scaled by question coverage, navigation/concept cue boosts). Below the confidence threshold the reply is a `fallback` with suggestions, or, when `ANTHROPIC_API_KEY` is set (and `LAB_GUIDE_AI` is not `off`), a Claude answer (`claude-opus-5-5`, low effort, server-side refusal fallbacks, prompt-cached platform map, 30 s timeout, 8 requests/min per client and 30/min overall).
 
 ---
 

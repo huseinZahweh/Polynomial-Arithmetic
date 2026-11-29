@@ -19,6 +19,7 @@ Mathematical Context & Course References
 """
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 
 from .polyrepr import (
@@ -28,6 +29,97 @@ from .polyrepr import (
     validate_modulus,
     validate_non_negative_poly,
 )
+
+# Inputs whose degree exceeds m by more than this many bits skip the one-term-at-a-time
+# loop and use block reduction, which handles each block of bits in a single step.
+_BLOCK_REDUCE_MIN_EXCESS_BITS = 256
+
+# Largest input (in bits) whose reduction is recorded step by step. Above this size the
+# textbook table would hold thousands of rows of megabit values, so MOD_REDUCE returns a
+# condensed summary instead (the reduced value itself is always exact).
+TRACE_STEP_LIMIT_BITS = 4096
+
+
+@lru_cache(maxsize=32)
+def _byte_fold_table(m_poly_int: int, m_degree: int) -> tuple[int, ...]:
+    """Return ``T[h] = (h(x) * x^m) mod m(x)`` for every 8-bit overflow ``h``.
+
+    Built from the 8 single-bit entries by linearity over ``GF(2)``:
+    ``T[h] = T[h without its lowest bit] XOR T[lowest bit of h]``.
+    """
+    singles = [_reduce(1 << (m_degree + i), m_poly_int, m_degree) for i in range(8)]
+    table = [0] * 256
+    for h in range(1, 256):
+        low_bit = h & -h
+        table[h] = table[h ^ low_bit] ^ singles[low_bit.bit_length() - 1]
+    return tuple(table)
+
+
+def block_reduce(value_int: int, m_poly_int: int, m_degree: int) -> int:
+    """Reduce an arbitrarily long polynomial modulo ``m(x)`` in linear time.
+
+    The schoolbook loop in :func:`_reduce` cancels one leading term per iteration, and each
+    iteration XORs a number as long as the input, so an ``N``-bit input costs about ``N^2``
+    bit operations. This routine streams the input from its most significant end in blocks
+    and keeps a running remainder ``r`` of fewer than ``m`` bits, giving ``O(N)`` work.
+    It produces exactly the same remainder as :func:`_reduce` for any modulus of degree ``m``.
+
+    Two strategies, chosen from the shape of ``m(x) = x^m + L(x)``:
+
+    * **Sparse fold** (trinomials/pentanomials such as the NIST fields): since
+      ``x^m = L(x) (mod m(x))``, an overflow ``h`` above bit ``m`` folds back as
+      ``h(x) * L(x)``, computed with one shift per term of ``L``. Blocks of
+      ``w = m - deg(L)`` bits are absorbed per step, so ``deg(h * L) < m`` always.
+    * **Byte table** (small or dense moduli, e.g. AES ``0x11B``): absorb one byte per
+      step and fold the 8 overflow bits with a 256-entry lookup table.
+
+    Args:
+        value_int: Non-negative polynomial bitmask of any length.
+        m_poly_int: Reduction polynomial with bit ``m_degree`` set.
+        m_degree: Field extension degree ``m >= 1``.
+
+    Returns:
+        ``value_int mod m(x)`` with degree ``< m_degree``.
+
+    Complexity:
+        Time ``O(N)`` word operations for an ``N``-bit input (``O(N * wt(L) / w)``
+        shifts in the sparse case); space ``O(N)`` for the digit buffer.
+    """
+    validate_non_negative_poly(value_int, "value_int")
+    validate_modulus(m_poly_int, m_degree)
+    if value_int.bit_length() <= m_degree:
+        return value_int
+
+    mask = (1 << m_degree) - 1
+    tail = m_poly_int & mask  # L(x) = m(x) - x^m
+    if tail == 0:  # m(x) = x^m: the remainder is simply the low m bits.
+        return value_int & mask
+
+    block = m_degree - (tail.bit_length() - 1)
+    taps = [i for i in range(tail.bit_length()) if (tail >> i) & 1]
+    if block >= 16 and len(taps) <= 8:
+        digits = format(value_int, "b")
+        # The leading block has at most `block <= m` bits, so it is already reduced.
+        first = len(digits) % block or block
+        remainder = int(digits[:first], 2)
+        for start in range(first, len(digits), block):
+            remainder = (remainder << block) | int(digits[start:start + block], 2)
+            overflow = remainder >> m_degree
+            if overflow:
+                folded = 0
+                for tap in taps:
+                    folded ^= overflow << tap
+                remainder = (remainder & mask) ^ folded
+        return remainder
+
+    table = _byte_fold_table(m_poly_int, m_degree)
+    remainder = 0
+    for byte in value_int.to_bytes((value_int.bit_length() + 7) // 8, "big"):
+        remainder = (remainder << 8) | byte
+        overflow = remainder >> m_degree
+        if overflow:
+            remainder = (remainder & mask) ^ table[overflow]
+    return remainder
 
 
 def _reduce(
@@ -61,6 +153,10 @@ def _reduce(
     """
     validate_non_negative_poly(value_int, "value_int")
     validate_modulus(m_poly_int, m_degree)
+
+    if steps is None and value_int.bit_length() - m_degree > _BLOCK_REDUCE_MIN_EXCESS_BITS:
+        # Same remainder, linear time: no per-step records are needed here.
+        return block_reduce(value_int, m_poly_int, m_degree)
 
     remainder = value_int
     # bit_length() > m_degree is equivalent to deg(remainder) >= m_degree.
@@ -102,10 +198,32 @@ def MOD_REDUCE(f_int: int, m_poly_int: int, m_degree: int) -> tuple[int, dict[st
         TypeError: If arguments are non-integers or booleans.
         ValueError: If ``f_int < 0`` or ``m_poly_int`` does not have degree ``m_degree``.
 
+    Inputs longer than :data:`TRACE_STEP_LIMIT_BITS` are reduced with
+    :func:`block_reduce` and return a *condensed* trace (``condensed=True``,
+    ``steps=[]``, ``initial_value=None``) that records the input size instead of
+    thousands of megabit-wide rows.
+
     Complexity:
         Time ``O(max(1, deg(f) - m + 1) * deg(f))`` bit operations;
         space ``O(max(1, deg(f) - m + 1) * deg(f))`` for trace storage.
+        Condensed inputs: ``O(deg(f))`` time and ``O(1)`` trace space.
     """
+    if f_int.bit_length() > TRACE_STEP_LIMIT_BITS:
+        result = block_reduce(f_int, m_poly_int, m_degree)
+        return result, {
+            "trace_type": "mod_reduce",
+            "m_degree": m_degree,
+            "m_poly_int": m_poly_int,
+            "initial_value": None,
+            "initial_bit_length": f_int.bit_length(),
+            "reduced_value": result,
+            "reduced_hex": INT_TO_HEX(result, m_degree),
+            "was_reduced": True,
+            "condensed": True,
+            "step_limit_bits": TRACE_STEP_LIMIT_BITS,
+            "step_count": 0,
+            "steps": [],
+        }
     steps: list[dict[str, int]] = []
     result = _reduce(f_int, m_poly_int, m_degree, steps)
     return result, {

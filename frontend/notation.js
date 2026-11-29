@@ -162,10 +162,13 @@ export function attachPolyInputOverlay(inputEl, isPolyModeFn) {
   /** Synchronize overlay visibility and rendered `<sup>` DOM nodes with input state. */
   function sync() {
     const raw = inputEl.value;
+    // Very long polynomials stay as plain text: rendering thousands of <sup> nodes on every
+    // blur would freeze the page for no visual benefit.
     const active = Boolean(isPolyModeFn())
       && document.activeElement !== inputEl
       && !inputEl.disabled
-      && raw.trim().length > 0;
+      && raw.trim().length > 0
+      && raw.length <= 4000;
     if (active) {
       const textSpan = document.createElement("span");
       textSpan.className = "poly-input-overlay-text";
@@ -194,48 +197,179 @@ export function attachPolyInputOverlay(inputEl, isPolyModeFn) {
   return { sync };
 }
 
+/** Largest operand accepted anywhere (bits); mirrors `backend.engine.polyrepr.MAX_INPUT_BITS`. */
+export const MAX_INPUT_BITS = 4194304;
+/** Largest operand text (characters); mirrors `backend.engine.polyrepr.MAX_INPUT_CHARS`. */
+export const MAX_INPUT_CHARS = 8388608;
+/** Inputs up to this many bits get a full step-by-step reduction table from the server. */
+export const TRACE_STEP_LIMIT_BITS = 4096;
+
+const NOTATION_NAMES = { hex: "Hex", binary: "Binary", algebraic: "Polynomial" };
+
+/**
+ * Guess which notation a piece of text was written in (used to suggest a one-click switch).
+ *
+ * @param {string} text - Raw operand text.
+ * @returns {"hex" | "binary" | "algebraic" | null} Likely notation, or `null` if unclear.
+ */
+export function guessNotation(text) {
+  const t = String(text ?? "").trim();
+  if (!t) return null;
+  const prefixedHex = /^\{?\s*0x[0-9a-f\s]+\}?$/i.test(t);
+  if (!prefixedHex && /x\s*(\^|[⁰¹²³⁴⁵⁶⁷⁸⁹])|x\s*\+|\+\s*x|^x$/i.test(t)) return "algebraic";
+  if (/^\{?\s*0b[01\s]+\}?$/i.test(t)) return "binary";
+  const digits = t.replace(/^\{|\}$/g, "").replace(/^\s*0x/i, "").replace(/\s+/g, "");
+  if (/^[0-9a-f]+$/i.test(digits) && /[2-9a-f]/i.test(digits)) return "hex";
+  return null;
+}
+
+/**
+ * Error raised for invalid operand text, carrying a suggested notation when one fits.
+ * @param {string} message - Human-readable explanation (where and what is wrong).
+ * @param {"hex" | "binary" | "algebraic" | null} [suggest] - Notation that would accept the text.
+ * @returns {Error & {suggest?: string}}
+ */
+function operandError(message, suggest = null) {
+  return Object.assign(new Error(message), suggest ? { suggest } : {});
+}
+
+/**
+ * Remove decoration the server does not accept so the API receives clean digits: outer
+ * `{...}` braces, a `0x`/`0b` prefix, and all whitespace (digit grouping and line breaks).
+ *
+ * @param {string} text - Raw hex or binary operand text.
+ * @param {"hex" | "binary"} base - Active notation.
+ * @returns {string} Bare digit string (possibly empty).
+ */
+export function cleanDigits(text, base) {
+  let digits = String(text ?? "").trim();
+  if (digits.startsWith("{") && digits.endsWith("}")) digits = digits.slice(1, -1).trim();
+  digits = digits.replace(base === "binary" ? /^0b/i : /^0x/i, "");
+  return digits.replace(/\s+/g, "");
+}
+
+/**
+ * Normalize operand text for an API request: clean digits for hex/binary, ASCII `x^k` for polynomials.
+ * @param {string} text - Raw operand text.
+ * @param {"hex" | "binary" | "algebraic"} base - Active notation.
+ * @returns {string} Request-ready operand string.
+ */
+export function operandForApi(text, base) {
+  return base === "algebraic" ? normalizeAlgebraicInput(text).replace(/\s+/g, " ").trim() : cleanDigits(text, base);
+}
+
+/** Locate the first character in `text` that is not a digit of `base` (1-based position). */
+function firstInvalidCharacter(text, base) {
+  const valid = base === "binary" ? /[01]/ : /[0-9a-f]/i;
+  let start = 0;
+  let end = text.length;
+  while (start < end && /\s/.test(text[start])) start += 1;
+  while (end > start && /\s/.test(text[end - 1])) end -= 1;
+  if (text[start] === "{" && text[end - 1] === "}") { start += 1; end -= 1; }
+  while (start < end && /\s/.test(text[start])) start += 1;
+  if ((base === "binary" ? /^0b/i : /^0x/i).test(text.slice(start, start + 2))) start += 2;
+  for (let i = start; i < end; i += 1) {
+    const ch = text[i];
+    if (!/\s/.test(ch) && !valid.test(ch)) return { position: i + 1, char: ch };
+  }
+  return null;
+}
+
 /**
  * Parse a user-entered polynomial string in hex, binary, or algebraic notation into a BigInt.
  *
- * Mirrors the server's strict validation rules (`backend.engine.polyrepr.parse_value`):
- * normalizes Unicode superscripts to ASCII `x^k`, strips matching `{...}` braces and optional
- * `0x`/`0b` prefixes, cancels duplicate algebraic monomials modulo 2 via XOR, and enforces
- * the 4096-bit cap.
+ * Mirrors the server's validation (`backend.engine.polyrepr`): normalizes Unicode
+ * superscripts to ASCII `x^k`, strips matching `{...}` braces and optional `0x`/`0b`
+ * prefixes, ignores whitespace between hex/binary digits (so grouped or multi-line pastes
+ * work), cancels duplicate algebraic monomials modulo 2, and enforces `MAX_INPUT_BITS`.
+ * Error messages say exactly what is wrong and where, and suggest another notation when the
+ * text clearly belongs to one.
  *
  * Complexity: O(n) time and space in input length `n`.
  *
  * @param {string} text - Raw user input string.
  * @param {"hex" | "binary" | "algebraic"} base - Active input notation.
  * @returns {bigint} Non-negative polynomial bitmask.
- * @throws {Error} When characters, monomial syntax, or bit width (> 4096) are invalid.
+ * @throws {Error & {suggest?: string}} When the text is not valid in `base`.
  */
 export function parseOperand(text, base) {
+  const raw = String(text ?? "");
+  if (raw.length > MAX_INPUT_CHARS) {
+    throw operandError("This input has " + raw.length.toLocaleString() + " characters; the limit is " + MAX_INPUT_CHARS.toLocaleString() + ".");
+  }
   if (base === "algebraic") {
-    const normalized = normalizeAlgebraicInput(text);
-    let value = 0n;
-    for (const raw of normalized.toLowerCase().split("+")) {
-      const term = raw.trim();
+    const normalized = normalizeAlgebraicInput(raw).toLowerCase();
+    if (!normalized.trim()) throw operandError("Enter a polynomial such as x^7 + x + 1.");
+    const exponents = new Set();
+    let maxExponent = -1;
+    const terms = normalized.split("+");
+    for (let index = 0; index < terms.length; index += 1) {
+      const term = terms[index].trim();
       if (term === "0") continue;
-      const match = /^x\s*\^\s*([0-9]{1,4})$/.exec(term);
-      const exponent = term === "1" ? 0 : term === "x" ? 1 : Number(match?.[1]);
-      if (!Number.isInteger(exponent) || exponent >= 4096) {
-        throw new Error("Use polynomial terms like x^7 + x + 1, with exponents below 4096.");
+      const match = /^x\s*\^\s*([0-9]{1,8})$/.exec(term);
+      const exponent = term === "1" ? 0 : term === "x" ? 1 : match ? Number(match[1]) : NaN;
+      if (!Number.isInteger(exponent)) {
+        if (!term) {
+          throw operandError("Term " + (index + 1) + " is empty: look for '+ +' or a '+' at the start or end.");
+        }
+        const shown = term.length > 24 ? term.slice(0, 24) + "…" : term;
+        throw operandError("Term " + (index + 1) + " (\"" + shown + "\") isn't valid. Write terms like x^7, x or 1, separated by +.",
+          guessNotation(raw) !== "algebraic" ? guessNotation(raw) : null);
       }
-      // Characteristic-2 cancellation: repeating x^k XORs it back to 0.
-      value ^= 1n << BigInt(exponent);
+      if (exponent >= MAX_INPUT_BITS) {
+        throw operandError("Exponents must be below " + MAX_INPUT_BITS.toLocaleString() + " (found x^" + exponent + ").");
+      }
+      // Characteristic-2 cancellation: repeating x^k removes it again.
+      if (exponents.has(exponent)) exponents.delete(exponent);
+      else exponents.add(exponent);
     }
-    return value;
+    if (!exponents.size) return 0n;
+    // Build the bit string once (linear) instead of XOR-ing a growing BigInt per term.
+    for (const e of exponents) if (e > maxExponent) maxExponent = e;
+    const bits = new Uint8Array(maxExponent + 1).fill(48);
+    for (const e of exponents) bits[maxExponent - e] = 49;
+    return BigInt("0b" + new TextDecoder().decode(bits));
   }
-  let digits = text.trim();
-  if (digits.startsWith("{") && digits.endsWith("}")) digits = digits.slice(1, -1).trim();
   const binary = base === "binary";
-  digits = digits.replace(binary ? /^0b/i : /^0x/i, "");
+  const digits = cleanDigits(raw, base);
+  if (!digits) throw operandError(binary ? "Enter binary digits (0 and 1)." : "Enter hexadecimal digits (0-9, A-F).");
   if (!(binary ? /^[01]+$/ : /^[\da-f]+$/i).test(digits)) {
-    throw new Error(binary ? "Use the digits 0 and 1." : "Use hexadecimal digits 0-9 and A-F.");
+    const bad = firstInvalidCharacter(raw, base);
+    const where = bad ? "\"" + bad.char + "\" at position " + bad.position.toLocaleString() + " isn't " : "This isn't ";
+    const allowed = binary ? "a binary digit: use only 0 and 1." : "a hex digit: use 0-9 and A-F.";
+    const suggestion = guessNotation(raw);
+    throw operandError(where + allowed, suggestion && suggestion !== base ? suggestion : null);
   }
-  const value = BigInt((binary ? "0b" : "0x") + digits);
-  if (value.toString(2).length > 4096) throw new Error("Enter at most 4096 bits.");
-  return value;
+  const significant = digits.replace(/^0+(?=.)/, "");
+  const bitLength = binary
+    ? (significant === "0" ? 0 : significant.length)
+    : (significant === "0" ? 0 : (significant.length - 1) * 4 + parseInt(significant[0], 16).toString(2).length);
+  if (bitLength > MAX_INPUT_BITS) {
+    throw operandError("This value has " + bitLength.toLocaleString() + " bits; the limit is " + MAX_INPUT_BITS.toLocaleString() + " bits.");
+  }
+  return BigInt((binary ? "0b" : "0x") + significant);
+}
+
+/**
+ * Name of a notation for messages and buttons (e.g. `"Binary"`).
+ * @param {string} base - Notation key.
+ * @returns {string}
+ */
+export function notationName(base) {
+  return NOTATION_NAMES[base] || base;
+}
+
+/**
+ * Number of bits needed to write `value` (0 for zero). Uses the hex form, which is four
+ * times shorter than binary, so it stays fast for multi-megabit operands.
+ *
+ * @param {bigint} value - Non-negative polynomial bitmask.
+ * @returns {number} Bit length.
+ */
+export function bitLength(value) {
+  if (value === 0n) return 0;
+  const hex = value.toString(16);
+  return (hex.length - 1) * 4 + parseInt(hex[0], 16).toString(2).length;
 }
 
 /**
@@ -247,7 +381,33 @@ export function parseOperand(text, base) {
  * @returns {number} Highest set-bit exponent, or `-1` for the zero polynomial `0n`.
  */
 export function degreeOf(value) {
-  return value === 0n ? -1 : value.toString(2).length - 1;
+  return bitLength(value) - 1;
+}
+
+/**
+ * Algebraic preview of a polynomial limited to its first `maxTerms` terms, so previews of
+ * huge operands never build a multi-megabyte string.
+ *
+ * @param {bigint} value - Non-negative polynomial bitmask.
+ * @param {number} [maxTerms=12] - Number of leading terms to spell out.
+ * @returns {{text: string, truncated: boolean}} Preview text and whether terms were omitted.
+ */
+export function polynomialPreview(value, maxTerms = 12) {
+  if (value === 0n) return { text: "0", truncated: false };
+  const hex = value.toString(16);
+  const terms = [];
+  const top = hex.length * 4 - 1;
+  let truncated = false;
+  outer: for (let i = 0; i < hex.length; i += 1) {
+    const nibble = parseInt(hex[i], 16);
+    for (let b = 3; b >= 0; b -= 1) {
+      if (!(nibble & (1 << b))) continue;
+      if (terms.length === maxTerms) { truncated = true; break outer; }
+      const exponent = top - (i * 4 + (3 - b));
+      terms.push(exponent > 1 ? "x^" + exponent : exponent ? "x" : "1");
+    }
+  }
+  return { text: terms.join(" + ") + (truncated ? " + …" : ""), truncated };
 }
 
 /**
@@ -758,9 +918,12 @@ export function showInspectorPopup({ title = "Full value", valueBigInt, mDegree 
   const hexStr = valueBigInt.toString(16).toUpperCase();
   const rawBin = valueBigInt.toString(2);
   const binStr = rawBin.padStart(Math.max(1, mDegree), "0");
-  const polyStr = polynomial(valueBigInt);
   const deg = degreeOf(valueBigInt);
   const bitLen = valueBigInt === 0n ? 0 : rawBin.length;
+  // Spelling out every term of a huge polynomial would create thousands of <sup> nodes;
+  // show the leading terms and build the full text only when the user copies it.
+  const hugePoly = bitLen > 20000;
+  const polyStr = hugePoly ? polynomialPreview(valueBigInt, 40).text : polynomial(valueBigInt);
 
   setMathText(titleEl, title);
   if (metaEl) {
@@ -774,7 +937,12 @@ export function showInspectorPopup({ title = "Full value", valueBigInt, mDegree 
   const rows = [
     { label: "Hexadecimal", text: hexStr, isMath: false },
     { label: "Binary (" + binStr.length + " bits)", text: binStr, isMath: false },
-    { label: "Polynomial", text: polyStr, isMath: true },
+    {
+      label: hugePoly ? "Polynomial (first 40 terms shown)" : "Polynomial",
+      text: polyStr,
+      isMath: true,
+      copyText: hugePoly ? () => polynomial(valueBigInt) : null,
+    },
   ];
 
   for (const row of rows) {
@@ -785,7 +953,7 @@ export function showInspectorPopup({ title = "Full value", valueBigInt, mDegree 
     copyBtn.type = "button";
     copyBtn.setAttribute("aria-label", "Copy " + row.label);
     copyBtn.addEventListener("click", async () => {
-      const copied = await copyToClipboard(row.text);
+      const copied = await copyToClipboard(row.copyText ? row.copyText() : row.text);
       if (copied) {
         showFeedbackPopup("Copied to clipboard", row.label + " copied");
       }

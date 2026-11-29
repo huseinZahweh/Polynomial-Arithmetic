@@ -1,0 +1,179 @@
+/* Final refinements: any-size operand boxes, live validation feedback, condensed reduction
+   summaries, and small-screen layout fixes. Loaded last so it can adjust earlier sheets. */
+
+/* ---------- Operand boxes: auto-growing textareas that look like the original inputs ---------- */
+.operand textarea.operand-input {
+  display: block;
+  width: 100%;
+  min-height: 3.05rem;
+  max-height: 11.5rem;
+  padding: .6rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--surface-card);
+  color: var(--ink);
+  font: 500 1.15rem/1.45 var(--mono);
+  resize: none;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.operand textarea.operand-input:hover {
+  border-color: #b6bbca;
+}
+
+.operand textarea.operand-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
+  outline: none;
+}
+
+.operand textarea.operand-input[aria-invalid="true"] {
+  border-color: var(--danger-accent);
+  background: #fffafb;
+}
+
+.operand textarea.operand-input:disabled {
+  opacity: .6;
+}
+
+.operand textarea.operand-input::placeholder {
+  color: #8a90a6;
+}
+
+/* Superscript overlay over an unfocused polynomial textarea: wrap like the text beneath. */
+.poly-input-wrap textarea.has-poly-overlay {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+}
+
+.operand .poly-input-overlay {
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+.operand .poly-input-overlay-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+/* ---------- Live validation status + format hint ---------- */
+.operand-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .6rem;
+  line-height: 1.45;
+}
+
+.operand-status.is-valid {
+  color: var(--success-ink, #166534);
+}
+
+.operand-status.is-invalid {
+  color: var(--danger-ink, #b42318);
+  font-weight: 560;
+}
+
+.notation-fix {
+  min-height: 0;
+  padding: .1rem .5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--blue-deep);
+  font-size: .76rem;
+  font-weight: 650;
+}
+
+.notation-fix:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--blue-deep);
+}
+
+.input-hint {
+  margin: .2rem 0 0;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+.input-hint[hidden] {
+  display: none;
+}
+
+/* ---------- Condensed reduction summary (inputs over 4096 bits) ---------- */
+.reduction-summary {
+  display: grid;
+  gap: .6rem;
+  padding: .2rem 0 .2rem 1rem;
+  border-left: 3px solid var(--accent-border);
+}
+
+.reduction-summary h3 {
+  margin: 0;
+}
+
+.reduction-summary p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.reduction-summary-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .3rem 1rem;
+  margin: 0;
+  font-size: .88rem;
+}
+
+.reduction-summary-facts dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.reduction-summary-facts dd {
+  margin: 0;
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 760px) {
+  /* One swipeable row of sections instead of three wrapped rows. */
+  .lab-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+
+  .lab-nav a {
+    flex: 0 0 auto;
+  }
+
+  /* The four application tabs become a 2 × 2 grid whose labels wrap instead of overlapping. */
+  .applications-subtabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 100%;
+  }
+
+  .applications-subtabs button {
+    min-height: 2.9rem;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+  }
+}
+
+/* Leave room above the page footer for the floating guide button. */
+footer {
+  padding-bottom: 4.5rem;
+}

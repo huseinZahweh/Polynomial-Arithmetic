@@ -33,12 +33,26 @@ _BINARY_DIGITS = frozenset("01")
 _HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
 
 # Maximum operand bit width shared across calculator and batch file uploads.
-MAX_INPUT_BITS = 4096
+# 2^22 bits (over four million) is effectively "any size" for teaching purposes while
+# still bounding memory per request; oversized inputs are reduced in linear time by
+# ``additive.block_reduce`` before any arithmetic.
+MAX_INPUT_BITS = 4_194_304
 _MAX_ALGEBRAIC_EXPONENT = MAX_INPUT_BITS
+# Maximum characters per operand string (8 MiB) so binary input, spaced digit groups,
+# or long algebraic sums can still reach MAX_INPUT_BITS.
+MAX_INPUT_CHARS = 8_388_608
+_ECHO_LIMIT = 40
+
+
+def _echo(text: str) -> str:
+    """Quote a user value for an error message, eliding the middle of long inputs."""
+    if len(text) <= _ECHO_LIMIT:
+        return repr(text)
+    return repr(text[:24] + "…" + text[-10:]) + f" ({len(text):,} characters)"
 
 
 def validate_input_width(value: int) -> int:
-    """Apply the shared 4096-bit operand limit to calculator and batch inputs.
+    """Apply the shared ``MAX_INPUT_BITS`` operand limit to calculator and batch inputs.
 
     Args:
         value: Candidate polynomial bitmask.
@@ -52,7 +66,10 @@ def validate_input_width(value: int) -> int:
     """
     validate_non_negative_poly(value)
     if value.bit_length() > MAX_INPUT_BITS:
-        raise ValueError(f"polynomials may have at most {MAX_INPUT_BITS} bits")
+        raise ValueError(
+            f"polynomials may have at most {MAX_INPUT_BITS} bits "
+            f"(this one has {value.bit_length():,})"
+        )
     return value
 
 
@@ -202,8 +219,18 @@ def _parse(text: str, base: str, *, grouped: bool) -> int:
     if grouped:
         cleaned = "".join(cleaned.split())
     # Strict character check rejects +/- signs, underscores, fullwidth digits, etc.
-    if not cleaned or not digits.issuperset(cleaned):
-        raise ValueError(f"invalid {name} polynomial operand: {text!r}")
+    if not cleaned:
+        raise ValueError(f"invalid {name} polynomial operand: {_echo(text)} has no digits")
+    if not digits.issuperset(cleaned):
+        bad_index, bad_char = next((i, c) for i, c in enumerate(cleaned) if c not in digits)
+        allowed = "0 and 1" if radix == 2 else "0-9 and A-F"
+        # Without grouping, `cleaned` is a contiguous slice of `text`, so report the
+        # position the user actually sees (1-based).
+        where = "" if grouped else f" at position {text.find(cleaned) + bad_index + 1}"
+        raise ValueError(
+            f"invalid {name} polynomial operand: {_echo(text)}; "
+            f"character {bad_char!r}{where} is not allowed (use only {allowed})"
+        )
     return int(cleaned, radix)
 
 
@@ -247,8 +274,9 @@ def ALGEBRAIC_TO_INT(text: str) -> int:
     """Parse an algebraic sum of binary monomials (e.g. ``x^7 + x + 1``) into ``int``.
 
     Duplicate terms cancel automatically modulo 2 via XOR (characteristic 2:
-    ``x^k + x^k = 0``). Exponents are capped below ``4096`` to guard against
-    denial-of-service bit shifts.
+    ``x^k + x^k = 0``). Exponents are capped below ``MAX_INPUT_BITS`` to guard
+    against denial-of-service bit shifts. Terms are collected as a set of
+    exponents and the integer is built once, so long sums stay linear-time.
 
     Args:
         text: Sum of monomial terms separated by ``+``, where each term is
@@ -267,8 +295,8 @@ def ALGEBRAIC_TO_INT(text: str) -> int:
     """
     if not isinstance(text, str):
         raise ValueError("operand must be a string")
-    value = 0
-    for raw_term in text.split("+"):
+    exponents: set[int] = set()
+    for index, raw_term in enumerate(text.split("+"), start=1):
         term = raw_term.strip().lower()
         if term == "0":
             continue
@@ -277,15 +305,25 @@ def ALGEBRAIC_TO_INT(text: str) -> int:
         elif term == "x":
             exponent = 1
         else:
-            match = re.fullmatch(r"x\s*\^\s*([0-9]{1,4})", term)
+            match = re.fullmatch(r"x\s*\^\s*([0-9]{1,8})", term)
             if match is None:
-                raise ValueError(f"invalid polynomial term: {term!r}; use x^7 + x + 1")
+                shown = (
+                    f"term {index} is empty (look for '+ +' or a leading/trailing '+')"
+                    if not term else f"term {index} {_echo(term)}"
+                )
+                raise ValueError(f"invalid polynomial term: {shown}; use x^7 + x + 1")
             exponent = int(match[1])
         if exponent >= _MAX_ALGEBRAIC_EXPONENT:
             raise ValueError(f"polynomial exponents must be below {_MAX_ALGEBRAIC_EXPONENT}")
         # In GF(2), repeating a term cancels it: x^k + x^k = 0.
-        value ^= 1 << exponent
-    return value
+        exponents ^= {exponent}
+    if not exponents:
+        return 0
+    # Set every collected bit in one buffer, then convert once (avoids O(n^2) big-int XORs).
+    buffer = bytearray(max(exponents) // 8 + 1)
+    for exponent in exponents:
+        buffer[exponent >> 3] |= 1 << (exponent & 7)
+    return int.from_bytes(buffer, "little")
 
 
 def parse_value(text: str, base: str) -> int:
