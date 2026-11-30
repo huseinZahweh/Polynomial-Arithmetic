@@ -191,6 +191,7 @@ def fake_sdk(monkeypatch):
                              APIStatusError=APIStatusError, APIConnectionError=type("APIConnectionError", (Exception,), {}))
     monkeypatch.setitem(sys.modules, "anthropic", module)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("LAB_GUIDE_AI", raising=False)
     monkeypatch.setattr(assistant_ai, "_global_calls", type(assistant_ai._global_calls)())
     monkeypatch.setattr(assistant_ai, "_client_calls", {})
@@ -198,10 +199,28 @@ def fake_sdk(monkeypatch):
 
 
 def test_ai_mode_is_off_without_credentials(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     assert assistant_ai.ai_available() is False
     assert assistant_ai.ask("anything") is None
+
+
+def test_gemini_uses_lesson_and_history(monkeypatch):
+    import io
+    import json
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.delenv("LAB_GUIDE_AI", raising=False)
+    def send(request, timeout):
+        assert request.get_header("X-goog-api-key") == "test-key"
+        payload = json.loads(request.data)
+        assert [turn["role"] for turn in payload["contents"]] == ["user", "model", "user"]
+        assert "polynomial basis" in payload["contents"][-1]["parts"][0]["text"]
+        return io.BytesIO(b'{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"One hint."}]}}]}')
+    monkeypatch.setattr(assistant_ai, "urlopen", send)
+    assert assistant_ai.ask("Give me a hint", client_id="gemini-test",
+                            history=[{"role":"user","text":"Why?"}, {"role":"assistant","text":"Try this."}],
+                            context={"lesson":{"title":"polynomial basis"}}) == "One hint."
 
 
 def test_ai_mode_can_be_switched_off(fake_sdk, monkeypatch):

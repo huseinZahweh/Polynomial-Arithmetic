@@ -25,6 +25,32 @@ def test_opening_the_calculator_link_starts_at_the_top(page):
     assert page.evaluate("scrollY") == 0
 
 
+def test_guide_formats_math_in_saved_replies(page):
+    text = r"The elements are $\{0, 1, x, x+1\}$. So $x \cdot x = x^{2}$."
+    page.evaluate("""text => sessionStorage.setItem('ffl-guide-log-v1',
+        JSON.stringify([{role: 'assistant', text}]))""", text)
+    page.reload()
+    page.locator("#guide-launcher").click()
+    bubble = page.locator(".guide-bubble").last
+    assert bubble.text_content() == "The elements are {0, 1, x, x+1}. So x · x = x2."
+    assert bubble.locator("sup").text_content() == "2"
+
+
+def test_lesson_tutor_uses_visible_step_and_grades_quiz(page):
+    page.evaluate("location.hash = 'lessons/foundations'")
+    page.get_by_role("button", name="Explain this step", exact=True).first.click()
+    reply = page.locator(".guide-msg-assistant:not(.guide-typing)").last
+    expect(reply).to_contain_text("prime power")
+    page.locator("#guide-input").fill("would you answer my questions about the lessons?")
+    page.locator("#guide-input").press("Enter")
+    expect(reply).to_contain_text("Which part")
+    page.locator("#guide-skills").get_by_text("Quiz me").click()
+    expect(reply).to_contain_text("Which of these number systems")
+    page.locator("#guide-input").fill("2")
+    page.locator("#guide-input").press("Enter")
+    expect(reply).to_contain_text("Correct!")
+
+
 def test_live_validation_points_at_the_error_and_offers_a_fix(page):
     page.locator("#poly-a").fill("5G7")
     expect(page.locator("#a-meta")).to_contain_text('"G" at position 2')

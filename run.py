@@ -21,6 +21,7 @@ interactive OpenAPI documentation at ``http://127.0.0.1:8000/docs``.
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import uvicorn
 
@@ -63,6 +64,10 @@ def main(argv: list[str] | None = None) -> None:
         argv: Optional CLI argument list.
     """
     args = parse_args(argv)
+    local_env = Path(__file__).with_name(".env.local")
+    if local_env.is_file():
+        from dotenv import load_dotenv
+        load_dotenv(local_env)
     uvicorn.run(
         "backend.api.main:app",
         host=args.host,

@@ -981,8 +981,9 @@ async function runCalculationFromGuide(params) {
 
 setupAssistant({
   api,
-  getContext: () => ({
+  getContext: step => ({
     view: activeViewName(),
+    lesson: activeViewName() === "lessons" ? lessonsController.guideContext(step) : undefined,
     m: activeDegree(),
     base,
     operation: activeOperation(),

@@ -628,6 +628,12 @@ export function setupLessons() {
       if (block.visual) {
         sectionBlock.append(renderVisual(block.visual));
       }
+      const explain = element("button", "Explain this step", "quiet");
+      explain.type = "button";
+      explain.addEventListener("click", () => document.dispatchEvent(new CustomEvent("lesson-guide", {
+        detail: block.title,
+      })));
+      sectionBlock.append(explain);
       card.append(sectionBlock);
     });
 
@@ -675,6 +681,22 @@ export function setupLessons() {
   renderAll(false);
 
   return {
+    guideContext(step) {
+      const sub = currentSub();
+      const blocks = sub.blocks || [];
+      const chosen = blocks.find(block => block.title === step);
+      const example = chosen || blocks.find(block => /example|worked/i.test(block.title)) || blocks[0];
+      return {
+        title: sub.title, summary: sub.summary,
+        excerpt: (chosen ? [chosen] : blocks).map(block =>
+          [block.title, block.explanation, block.formula].filter(Boolean).join("\n")
+        ).join("\n\n").slice(0, 5000),
+        example: example?.explanation?.slice(0, 1600),
+        quiz: sub.quiz?.question,
+        choices: sub.quiz?.options?.map(option => option.text),
+        correct: sub.quiz?.options?.findIndex(option => option.correct),
+      };
+    },
     /**
      * Select a lesson by its slug ID (e.g. from `#lessons/inverse`) or refresh gliding pill geometry.
      *

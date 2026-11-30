@@ -28,11 +28,25 @@ function superscripts(html) {
   return html.replace(/\^(\([^()<>]{1,16}\)|[-−]?[0-9a-zA-Z]+)/g, (_, exp) => "<sup>" + exp.replace(/^\(|\)$/g, "") + "</sup>");
 }
 
+const mathSymbols = new Map(Object.entries({
+  cdot: "·", times: "×", oplus: "⊕", equiv: "≡", neq: "≠", in: "∈",
+  le: "≤", ge: "≥", to: "→", ldots: "…", left: "", right: "",
+}));
+
+/** Translate inline TeX commonly used in finite-field explanations into the guide's notation. */
+function guideMath(text) {
+  return text.replace(/\$\$(.+?)\$\$|\$([^\s$](?:[^$]*?[^\s$])?)\$|\\\((.+?)\\\)|\\\[(.+?)\\\]/g,
+    (_, display, inlineMath, parentheses, brackets) => (display ?? inlineMath ?? parentheses ?? brackets)
+      .replace(/\\([A-Za-z]+)/g, (command, name) => mathSymbols.get(name) ?? command)
+      .replace(/\\([{}])/g, "$1")
+      .replace(/\^\{([^{}]+)\}/g, "^($1)"));
+}
+
 /** Inline Markdown: `code`, **bold**, *italic*, exponents. Code spans are left literal. */
 function inline(text) {
   return escapeHtml(text).split(/(`[^`]+`)/g).map(part => {
     if (part.startsWith("`") && part.endsWith("`") && part.length > 1) return "<code>" + part.slice(1, -1) + "</code>";
-    return superscripts(part)
+    return superscripts(guideMath(part))
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, "$1<em>$2</em>");
   }).join("");
@@ -146,6 +160,12 @@ export function setupAssistant({ api, getContext, runCalculation }) {
     </header>
     <div class="guide-log" id="guide-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Conversation"></div>
     <div class="guide-chips" id="guide-chips" role="group" aria-label="Suggested questions"></div>
+    <div id="guide-skills" class="guide-chips" role="group" aria-label="Lesson tutor actions" hidden>
+      <button type="button" class="guide-chip">Show an example</button>
+      <button type="button" class="guide-chip">Give me a hint</button>
+      <button type="button" class="guide-chip">Quiz me</button>
+    </div>
+    <small id="guide-privacy" hidden>AI replies send your question, recent chat, and lesson context to the model provider. Free-tier Gemini may use them to improve its products.</small>
     <form class="guide-composer" id="guide-form">
       <label class="visually-hidden" for="guide-input">Ask the Lab Guide</label>
       <textarea id="guide-input" rows="1" maxlength="2000" placeholder="Ask about a page, a concept, or a calculation…" autocomplete="off"></textarea>
@@ -179,6 +199,11 @@ export function setupAssistant({ api, getContext, runCalculation }) {
   let history = [];
   let busy = false;
   let welcomed = false;
+  const skills = panel.querySelector("#guide-skills");
+  const syncSkills = () => { skills.hidden = getContext().view !== "lessons"; };
+  for (const button of skills.querySelectorAll("button")) {
+    button.addEventListener("click", () => ask(button.textContent));
+  }
 
   try { history = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "[]"); } catch { history = []; }
 
@@ -187,8 +212,9 @@ export function setupAssistant({ api, getContext, runCalculation }) {
   };
 
   function setMode(aiAvailable) {
-    mode.textContent = aiAvailable ? "AI-assisted" : "";
-    mode.hidden = !aiAvailable;
+    mode.textContent = aiAvailable ? "AI-assisted" : "Offline guide";
+    mode.hidden = false;
+    panel.querySelector("#guide-privacy").hidden = !aiAvailable;
   }
 
   function renderChips(list) {
@@ -295,7 +321,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
       const data = await api("assistant?view=" + encodeURIComponent(getContext().view || "calculator"));
       setMode(data.ai_available);
       if (!history.length) addMessage({ role: "assistant", text: data.reply }, { persist: false });
-      renderChips(data.suggestions);
+      if (!history.length) renderChips(data.suggestions);
     } catch {
       if (!history.length) {
         addMessage({ role: "assistant", text: "Hi! I'm the **Lab Guide**. Ask me where something is or what a concept means." }, { persist: false });
@@ -303,7 +329,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
     }
   }
 
-  async function ask(text) {
+  async function ask(text, step) {
     const question = String(text || "").trim();
     if (!question || busy) return;
     busy = true;
@@ -315,7 +341,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
     addMessage({ role: "user", text: question });
     const typing = showTyping();
     try {
-      const data = await api("assistant", { message: question.slice(0, 2000), context: getContext(), history: previous });
+      const data = await api("assistant", { message: question.slice(0, 2000), context: getContext(step), history: previous });
       typing.remove();
       setMode(data.ai_available);
       addMessage({ role: "assistant", text: data.reply, actions: data.actions, source: data.source });
@@ -336,6 +362,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
   }
 
   function open() {
+    syncSkills();
     panel.hidden = false;
     launcher.setAttribute("aria-expanded", "true");
     headerButton.setAttribute("aria-expanded", "true");
@@ -389,6 +416,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
 
   // Fresh suggestions for the new page when nothing has been asked yet.
   window.addEventListener("hashchange", () => {
+    syncSkills();
     if (history.length) return;
     welcomed = false;
     log.replaceChildren();
@@ -405,7 +433,10 @@ export function setupAssistant({ api, getContext, runCalculation }) {
 
   // Restore the previous conversation (without re-running its actions).
   for (const message of history) log.append(messageNode(message));
-  if (history.length) welcomed = true;
+  document.addEventListener("lesson-guide", event => {
+    open();
+    ask("Explain this step: " + event.detail, event.detail);
+  });
 
   return { open, close, ask };
 }
