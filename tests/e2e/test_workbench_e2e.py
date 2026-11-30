@@ -19,7 +19,7 @@ def test_browser_workflow(live_url: str) -> None:
         page = context.new_page()
         page_errors = []
         page.on("pageerror", lambda err: page_errors.append(str(err)))
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
         check = playwright.expect
         check(page.locator("#field")).to_have_value("163")
         check(page.locator("#hero-degree")).to_have_text("163")
@@ -69,10 +69,13 @@ def test_browser_workflow(live_url: str) -> None:
         check(page.get_by_role("region", name="Current trace step")).to_contain_text("Shifted modulus · m(x) << 0")
 
         page.locator("#tutorial-open").click()
+        check(page.locator("#page-title.tour-highlight")).to_be_visible()
+        page.locator("#tour-next").click()
         check(page.locator("#tour-title")).to_have_text("Choose a field")
         check(page.locator(".setting.tour-highlight")).to_be_visible()
         page.locator("#tour-next").click()
-        check(page.locator(".operands.tour-highlight")).to_be_visible()
+        check(page.locator(".examples.tour-highlight")).to_be_visible()
+        page.locator("#tour-prev").click()
         page.locator("#tour-prev").click()
         check(page.locator("#tour-prev")).to_be_disabled()
         page.locator("#concepts-open").click()
@@ -131,15 +134,15 @@ def test_browser_workflow(live_url: str) -> None:
         check(page.locator("#verification")).to_contain_text("Mathematically verified")
         page.locator("#tutorial-open").click()
         for expected_target in (
-            ".operands",
-            ".calculator .section-head",
-            ".operations",
-            ".action",
+            ".setting",
             ".examples",
+            ".calculator .section-head",
+            ".operands",
+            ".operations",
+            "#calculate",
             "#result",
             "#trace-panel",
             "#trace-body",
-            "#share",
         ):
             page.locator("#tour-next").click()
             check(page.locator(expected_target + ".tour-highlight")).to_be_visible()
@@ -161,14 +164,14 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         console_errors = []
         page.on("pageerror", lambda error: page_errors.append(str(error)))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
         check = playwright.expect
         check(page.locator("#poly-a")).to_have_value("")
         check(page.locator("#result")).to_be_hidden()
 
-        # Verify top navigation has exactly 6 tabs (including Visual lab and Field Quest; no AES S-box or Compare tab).
+        # Home and the six lab sections are reachable from the navigation.
         nav_links = page.locator(".lab-nav a")
-        check(nav_links).to_have_count(6)
+        check(nav_links).to_have_count(7)
         check(page.locator(".lab-nav")).to_contain_text("Visual lab")
         check(page.locator(".lab-nav")).to_contain_text("Field Quest")
         check(page.locator(".lab-nav")).not_to_contain_text("Compare multiplication")
@@ -355,6 +358,8 @@ def test_experiment_tour_tracks_the_active_view_and_result(
         tutorial = page.get_by_role("button", name="Tutorial tour", exact=True)
         check(tutorial).to_be_visible(timeout=2000)
         tutorial.click()
+        check(page.locator("h1.tour-highlight")).to_be_in_viewport()
+        page.locator("#tour-next").click()
         check(page.locator(first_target + ".tour-highlight")).to_be_in_viewport()
 
         next_step = page.locator("#tour-next")
@@ -366,9 +371,10 @@ def test_experiment_tour_tracks_the_active_view_and_result(
             next_step.click()
             check(page.locator(result_sel + ".tour-highlight")).to_be_in_viewport()
         else:
-            next_step.click()
-            check(page.locator(first_target + " button[type=submit].tour-highlight")).to_be_visible()
+            check(next_step).to_have_text("Done")
             page.locator(trigger_btn).click()
+            check(next_step).to_have_text("Next")
+            next_step.click()
             check(page.locator(result_sel + ".tour-highlight")).to_be_in_viewport()
             for target in remaining:
                 next_step.click()
@@ -392,7 +398,7 @@ def test_calculator_tour_guides_full_result_popups_and_share(live_url: str) -> N
     with playwright.sync_playwright() as runner:
         browser = runner.chromium.launch()
         page = browser.new_page(viewport={"width": 390, "height": 840})
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
         page.locator("#poly-a").fill("57")
         page.locator("#poly-b").fill("83")
         page.locator("#calculate").click()
@@ -400,7 +406,8 @@ def test_calculator_tour_guides_full_result_popups_and_share(live_url: str) -> N
         check(page.locator("#result-value")).to_have_text(full_163)
         page.get_by_role("button", name="Tutorial tour", exact=True).click()
         next_step = page.locator("#tour-next")
-        for _ in range(6):
+        check(page.locator("#page-title.tour-highlight")).to_be_visible()
+        for _ in range(7):
             next_step.click()
         description = page.locator("#tour-description")
         check(description).to_contain_text("untruncated", timeout=2500)
@@ -412,9 +419,6 @@ def test_calculator_tour_guides_full_result_popups_and_share(live_url: str) -> N
         check(page.locator("#trace-body.tour-highlight")).to_be_visible()
         check(description).to_contain_text("Full Value Inspector")
 
-        next_step.click()
-        check(page.locator("#share.tour-highlight")).to_be_visible()
-        check(description).to_contain_text("Share link")
         check(next_step).to_have_text("Done")
         browser.close()
 
@@ -426,7 +430,7 @@ def test_linked_multiplier_bit_and_classic_table_color_legend(live_url: str) -> 
     with playwright.sync_playwright() as runner:
         browser = runner.chromium.launch()
         page = browser.new_page(viewport={"width": 1280, "height": 900})
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
         page.locator("#presets").get_by_role("button", name="Chapter 4", exact=False).click()
         check(page.locator("#result-value")).to_have_text("C1")
         trace = page.locator("#trace-panel")
@@ -463,7 +467,7 @@ def test_full_untruncated_result_and_copy_on_large_fields(live_url: str) -> None
             permissions=["clipboard-read", "clipboard-write"],
         )
         page = context.new_page()
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
         check(page.locator("#field")).to_have_value("163")
         page.locator("#poly-a").fill("57")
         page.locator("#poly-b").fill("83")
@@ -501,7 +505,7 @@ def test_mobile_trace_step_view_and_modulo_reduction(live_url: str) -> None:
     with playwright.sync_playwright() as runner:
         browser = runner.chromium.launch()
         page = browser.new_page(viewport={"width": 390, "height": 840})
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
         page.locator("#presets").get_by_role("button", name="Chapter 4", exact=False).click()
         trace = page.locator("#trace-panel")
         card = trace.get_by_role("region", name="Current trace step")
@@ -557,7 +561,7 @@ def test_milestone6_ux_simplification_popups_pagination_and_playback_locking(liv
         console_errors = []
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
 
         # 0. Verify custom GF(2^m) brand badge image, favicon, and header subtitle with <sup>m</sup>.
         badge_img = page.locator(".brand-badge-img")
@@ -740,7 +744,7 @@ def test_milestone6_simplified_self_contained_lessons(live_url: str) -> None:
         console_errors = []
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
 
         page.get_by_role("link", name="Lessons", exact=True).click()
         check(page.get_by_role("heading", name="Polynomial arithmetic lessons")).to_be_visible()
@@ -803,6 +807,8 @@ def test_milestone6_simplified_self_contained_lessons(live_url: str) -> None:
 
         # Simplified 4-step Lessons Tutorial tour works cleanly.
         page.locator("#tutorial-open").click()
+        check(page.locator("h1.tour-highlight")).to_be_visible()
+        page.locator("#tour-next").click()
         check(page.locator("#lesson-hub.tour-highlight")).to_be_visible()
         for target in ("#lesson-subtabs", "#lesson-stage", ".lesson-footer"):
             page.locator("#tour-next").click()
@@ -833,7 +839,7 @@ def test_wave5_deboxed_ui_gentler_speeds_and_global_share_link(live_url: str) ->
         console_errors = []
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
         check(page.locator("#result")).to_be_hidden()
         page.locator("#presets").get_by_role("button", name="Chapter 4", exact=False).click()
         check(page.locator("#result-value")).to_be_visible()
@@ -964,7 +970,7 @@ def test_visual_lab_toggle_export_import_ghash_keys_and_sup_overlays(live_url: s
         console_errors = []
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
 
         # 1. Visual | Classic toggle is hidden on Calculator and other non-Visual tabs.
         learn_toggle = page.locator("#learn-mode-toggle")
@@ -1020,6 +1026,8 @@ def test_visual_lab_toggle_export_import_ghash_keys_and_sup_overlays(live_url: s
         # Launch Tutorial tour on Visual lab and walk all 6 steps cleanly.
         page.locator("#tutorial-open").click()
         check(page.locator("#page-tour")).to_be_visible()
+        check(page.locator("h1.tour-highlight")).to_be_visible()
+        page.locator("#tour-next").click()
         check(page.locator("#vl-path.tour-highlight")).to_be_visible()
         for expected_sel in (".vl-inputs", ".vl-numbers", "#vl-relations", ".vl-stage-controls", "#vl-caption"):
             page.locator("#tour-next").click()

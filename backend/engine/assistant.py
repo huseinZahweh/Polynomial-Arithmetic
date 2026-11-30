@@ -41,7 +41,7 @@ from .polyrepr import ALGEBRAIC_TO_INT, INT_TO_ALGEBRAIC
 
 KNOWLEDGE_PATH = Path(__file__).resolve().parents[2] / "data" / "assistant_knowledge.json"
 
-VIEWS = ("calculator", "lessons", "visual", "game", "modulus", "applications")
+VIEWS = ("home", "calculator", "lessons", "visual", "game", "modulus", "applications")
 
 # Minimum retrieval score for a confident knowledge-base answer.
 CONFIDENT_SCORE = 3.2
@@ -489,12 +489,14 @@ def _sbox(byte: int) -> dict[str, Any]:
 # Context-aware answers                                                       #
 # --------------------------------------------------------------------------- #
 _VIEW_ENTRY = {
+    "home": "overview-platform",
     "calculator": "view-calculator", "lessons": "view-lessons", "visual": "view-visual",
     "modulus": "view-modulus", "applications": "view-applications",
     "game": "view-game",
 }
 
 SUGGESTIONS = {
+    "home": ["What is GF(2^m)?", "How do I enter a polynomial?", "How do I play Bit Vault?"],
     "calculator": ["How do I enter a polynomial?", "Show me 57 × 83 in GF(2^8)", "What do the calculation steps show?", "How long can an input be?"],
     "lessons": ["What is GF(2^m)?", "Why is addition XOR?", "Open the Euclid lesson", "How does Shift-and-XOR work?"],
     "visual": ["What is a generator g?", "How does Shift-and-XOR work?", "What is GF(2^m)?"],

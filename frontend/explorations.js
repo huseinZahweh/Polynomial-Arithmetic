@@ -260,7 +260,7 @@ function setupNavigation(closeTour, onLessonRoute, onApplicationsRoute, onViewCh
   function selectView(focus) {
     const rawHash = window.location.hash.slice(1);
     const [rawRequested, subroute] = rawHash.split("/");
-    let requested = rawRequested;
+    let requested = rawRequested || (new URLSearchParams(location.search).has("m") ? "calculator" : "home");
     let forcedAppTab;
     // Redirect legacy #aes links directly to #applications with the AES S-Box sub-tab active.
     if (requested === "aes") {

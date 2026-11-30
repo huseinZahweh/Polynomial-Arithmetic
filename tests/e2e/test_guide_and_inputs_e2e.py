@@ -25,6 +25,50 @@ def test_opening_the_calculator_link_starts_at_the_top(page):
     assert page.evaluate("scrollY") == 0
 
 
+def test_tours_start_at_heading_and_visit_each_visible_target_once(page, live_url):
+    page.emulate_media(reduced_motion="reduce")
+    for view in ["home", "calculator", "lessons", "visual", "game", "modulus", "applications"]:
+        page.goto(live_url + "#" + view)
+        page.locator("#tutorial-open").click()
+        expect(page.locator("h1.tour-highlight")).to_be_visible()
+        seen = []
+        while True:
+            target = page.locator(".tour-highlight")
+            expect(target).to_be_visible()
+            identity = target.evaluate("el => el.id || el.tagName + '.' + el.className")
+            assert identity not in seen, (view, identity)
+            seen.append(identity)
+            last = page.locator("#tour-next").inner_text() == "Done"
+            page.locator("#tour-next").click()
+            if last:
+                break
+        if view == "calculator":
+            assert seen[-1] == "calculate"
+        expect(page.locator(".tour-frame")).to_be_hidden()
+
+
+def test_homepage_directory_tools_and_mobile_tour(page, live_url):
+    page.goto(live_url)
+    home = page.locator('[data-lab-view="home"]')
+    expect(home).to_be_visible()
+    for view in ["lessons", "calculator", "visual", "game", "modulus", "applications"]:
+        home.locator(f'.home-links a[href="#{view}"]').click()
+        expect(page.locator(f'[data-lab-view="{view}"]')).to_be_visible()
+        page.go_back()
+        expect(home).to_be_visible()
+    page.set_viewport_size({"width": 390, "height": 840})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    home.locator("#home-tour").click()
+    for target in ["h1", "#home-directory", "#home-tools"]:
+        expect(page.locator(target + ".tour-highlight")).to_be_visible()
+        page.locator("#tour-next").click()
+    expect(page.locator("#page-tour")).to_be_hidden()
+    with page.expect_response(lambda r: "/api/assistant?view=home" in r.url) as response:
+        home.locator("#home-guide").click()
+    assert response.value.ok
+    expect(page.locator("#guide-input")).to_be_focused()
+
+
 def test_visual_prefix_and_application_byte_validation(page):
     page.evaluate("location.hash = 'visual'")
     page.locator("#vl-a").fill("0b102")

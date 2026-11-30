@@ -7,7 +7,7 @@ def test_standard_ghash_and_algebraic_upload(live_url):
     with api.sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1280, "height": 900})
-        page.goto(live_url)
+        page.goto(live_url + "#calculator")
         resources = page.evaluate("performance.getEntriesByType('resource').map(r => r.name)")
         assert not any('fonts.googleapis.com' in url or 'fonts.gstatic.com' in url for url in resources)
         page.get_by_role("link", name="Applications", exact=True).click()

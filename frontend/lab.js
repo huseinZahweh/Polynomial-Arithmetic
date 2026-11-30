@@ -982,7 +982,7 @@ async function runCalculationFromGuide(params) {
   await calculate({ reveal: true });
 }
 
-setupAssistant({
+const guide = setupAssistant({
   api,
   getContext: step => ({
     view: activeViewName(),
@@ -1002,6 +1002,8 @@ setupAssistant({
   }),
   runCalculation: runCalculationFromGuide,
 });
+$("home-guide").addEventListener("click", () => guide.open());
+$("home-tour").addEventListener("click", () => $("tutorial-open").click());
 
 $("concepts-open").addEventListener("click", () => {
   if (slides.length) {

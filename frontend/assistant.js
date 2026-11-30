@@ -93,7 +93,7 @@ const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => reque
  */
 async function goTo(view, { lesson, app } = {}) {
   const target = lesson ? view + "/" + lesson : view;
-  const current = location.hash.slice(1) || "calculator";
+  const current = location.hash.slice(1) || document.querySelector("[data-lab-view]:not([hidden])")?.dataset.labView;
   if (current !== target) {
     await new Promise(resolve => {
       const timer = setTimeout(resolve, 400);
@@ -368,6 +368,9 @@ export function setupAssistant({ api, getContext, runCalculation }) {
   }
 
   function open() {
+    if (document.activeElement instanceof HTMLButtonElement && !panel.contains(document.activeElement)) {
+      opener = document.activeElement;
+    }
     syncSkills();
     panel.hidden = false;
     launcher.setAttribute("aria-expanded", "true");
