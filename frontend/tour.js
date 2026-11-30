@@ -134,7 +134,7 @@ export function setupPageTour() {
   const previous = document.getElementById("tour-prev");
   const next = document.getElementById("tour-next");
   const concepts = document.getElementById("concepts-open");
-  const frame = document.createElement("div");
+  const frame = document.createElement("span");
   frame.className = "tour-frame";
   frame.hidden = true;
   frame.setAttribute("aria-hidden", "true");
@@ -180,17 +180,33 @@ export function setupPageTour() {
     } else if (view === "game") {
       entries.push([".fq-quiz", "Play the Lightning Round", "Choose timed play or practice. Answer questions, get feedback, and review your mistakes."]);
     }
-    entries.unshift(["h1", title.textContent, introductions[view]]);
-    return entries.map(([selector, label, detail]) => ({ target: page.querySelector(selector), label, detail }))
+    const controls = entries.map(([selector, label, detail]) => ({ target: page.querySelector(selector), label, detail }))
       .filter(({ target }) => target?.getClientRects().length);
+    return [{ target: trigger, label: title.textContent, detail: introductions[view] }, ...controls];
   }
 
-  function positionFrame() {
-    if (!highlight) return;
-    const rect = highlight.getBoundingClientRect();
+  function fitFrame(target) {
+    const rect = target.getBoundingClientRect();
     frame.style.transform = "translate(" + (rect.left + scrollX - 4) + "px," + (rect.top + scrollY - 4) + "px)";
     frame.style.width = rect.width + 8 + "px";
     frame.style.height = rect.height + 8 + "px";
+  }
+
+  function positionFrame() {
+    if (highlight === trigger) {
+      if (frame.parentElement !== trigger) {
+        frame.removeAttribute("style");
+        trigger.append(frame);
+      }
+    } else {
+      if (frame.parentElement === trigger) {
+        layer.append(frame);
+        fitFrame(trigger);
+        // Start the transition at the button when moving into document coordinates.
+        frame.getBoundingClientRect();
+      }
+      fitFrame(highlight);
+    }
   }
 
   function showStep(scroll = true) {
@@ -216,7 +232,9 @@ export function setupPageTour() {
     if (scroll) {
       const details = target.closest("details");
       if (details) details.open = true;
-      target.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
+      const behavior = reducedMotion.matches ? "instant" : "smooth";
+      if (target === trigger) window.scrollTo({ top: 0, behavior });
+      else target.scrollIntoView({ block: "start", behavior });
     }
     positionFrame();
     frame.hidden = false;
@@ -242,7 +260,6 @@ export function setupPageTour() {
     cancelAnimationFrame(refreshId);
     panel.hidden = frame.hidden = true;
     panel.removeAttribute("data-guided");
-    frame.append(arrow);
     highlight?.classList.remove("tour-highlight");
     highlight = undefined;
     if (restoreFocus) trigger.focus({ preventScroll: true });
@@ -256,7 +273,6 @@ export function setupPageTour() {
     index = 0;
     panel.toggleAttribute("data-guided", manual);
     panel.hidden = false;
-    if (!manual) trigger.append(arrow);
     showStep(manual);
     observer.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "aria-selected"] });
     resize.observe(page);
@@ -271,10 +287,7 @@ export function setupPageTour() {
   next.addEventListener("click", () => {
     if (index === steps.length - 1) close();
     else {
-      if (!panel.hasAttribute("data-guided")) {
-        panel.setAttribute("data-guided", "");
-        frame.append(arrow);
-      }
+      panel.setAttribute("data-guided", "");
       index++;
       showStep();
     }

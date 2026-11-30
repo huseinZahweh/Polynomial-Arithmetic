@@ -69,7 +69,7 @@ def test_browser_workflow(live_url: str) -> None:
         check(page.get_by_role("region", name="Current trace step")).to_contain_text("Shifted modulus · m(x) << 0")
 
         page.locator("#tutorial-open").click()
-        check(page.locator("#page-title.tour-highlight")).to_be_visible()
+        check(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
         page.locator("#tour-next").click()
         check(page.locator("#tour-title")).to_have_text("Choose a field")
         check(page.locator(".setting.tour-highlight")).to_be_visible()
@@ -78,6 +78,8 @@ def test_browser_workflow(live_url: str) -> None:
         page.locator("#tour-prev").click()
         page.locator("#tour-prev").click()
         check(page.locator("#tour-prev")).to_be_disabled()
+        check(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
+        check(page.locator(".tour-arrow")).to_be_in_viewport()
         page.locator("#concepts-open").click()
         check(page.locator("#tutorial")).to_be_visible()
         for _ in range(3):
@@ -358,7 +360,7 @@ def test_experiment_tour_tracks_the_active_view_and_result(
         tutorial = page.get_by_role("button", name="Tutorial tour", exact=True)
         check(tutorial).to_be_visible(timeout=2000)
         tutorial.click()
-        check(page.locator("h1.tour-highlight")).to_be_in_viewport()
+        check(page.locator("#tutorial-open.tour-highlight")).to_be_in_viewport()
         page.locator("#tour-next").click()
         check(page.locator(first_target + ".tour-highlight")).to_be_in_viewport()
 
@@ -387,7 +389,7 @@ def test_experiment_tour_tracks_the_active_view_and_result(
         check(page.locator(".tour-highlight")).to_have_count(0)
         tutorial.click()
         page.get_by_role("link", name="Calculator", exact=True).click()
-        check(page.locator("#page-title.tour-highlight")).to_be_visible()
+        check(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
         check(page.locator("#tour-progress")).to_contain_text("Calculator walkthrough · 1 /")
         browser.close()
 
@@ -407,7 +409,7 @@ def test_calculator_tour_guides_full_result_popups_and_share(live_url: str) -> N
         check(page.locator("#result-value")).to_have_text(full_163)
         page.get_by_role("button", name="Tutorial tour", exact=True).click()
         next_step = page.locator("#tour-next")
-        check(page.locator("#page-title.tour-highlight")).to_be_visible()
+        check(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
         for _ in range(7):
             next_step.click()
         description = page.locator("#tour-description")
@@ -808,7 +810,7 @@ def test_milestone6_simplified_self_contained_lessons(live_url: str) -> None:
 
         # Simplified 4-step Lessons Tutorial tour works cleanly.
         page.locator("#tutorial-open").click()
-        check(page.locator("h1.tour-highlight")).to_be_visible()
+        check(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
         page.locator("#tour-next").click()
         check(page.locator("#lesson-hub.tour-highlight")).to_be_visible()
         for target in ("#lesson-subtabs", "#lesson-stage", ".lesson-footer"):
@@ -1027,7 +1029,7 @@ def test_visual_lab_toggle_export_import_ghash_keys_and_sup_overlays(live_url: s
         # Launch Tutorial tour on Visual lab and walk all 6 steps cleanly.
         page.locator("#tutorial-open").click()
         check(page.locator("#page-tour")).to_be_visible()
-        check(page.locator("h1.tour-highlight")).to_be_visible()
+        check(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
         page.locator("#tour-next").click()
         check(page.locator("#vl-path.tour-highlight")).to_be_visible()
         for expected_sel in (".vl-inputs", ".vl-numbers", "#vl-relations", ".vl-stage-controls", "#vl-caption"):

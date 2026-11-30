@@ -2722,6 +2722,11 @@ footer span {
   font-size: 1.05rem;
 }
 
+body:has(#tutorial-open.tour-highlight) .page-tour {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
 .page-tour p {
   margin: .38rem 0 .75rem;
   color: var(--muted);
@@ -2792,7 +2797,12 @@ footer span {
   position: relative;
 }
 
-#tutorial-open > .tour-arrow {
+#tutorial-open > .tour-frame {
+  inset: -5px;
+  transition: none;
+}
+
+#tutorial-open .tour-arrow {
   top: 100%;
   bottom: auto;
   left: 50%;

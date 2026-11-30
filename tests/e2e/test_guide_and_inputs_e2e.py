@@ -23,14 +23,14 @@ def page(live_url):
 
 def test_opening_the_calculator_link_starts_at_the_top(page):
     assert page.evaluate("scrollY") == 0
-    expect(page.locator("#page-title.tour-highlight")).to_be_visible()
+    expect(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
 
 
 def test_automatic_tour_stays_open_and_reopens_on_page_entry(page):
     panel = page.locator("#page-tour")
     page.locator("#poly-a").click()
     expect(panel).to_be_visible()
-    expect(page.locator("#tutorial-open .tour-arrow")).to_be_in_viewport(ratio=1)
+    expect(page.locator(".tour-arrow")).to_be_in_viewport(ratio=1)
     page.locator("#tour-next").click()
     expect(page.locator(".setting.tour-highlight")).to_be_visible()
     expect(page.locator(".tour-frame .tour-arrow")).to_be_visible()
@@ -38,8 +38,8 @@ def test_automatic_tour_stays_open_and_reopens_on_page_entry(page):
     expect(panel).to_be_hidden()
     page.locator('[data-lab-tab="calculator"]').click()
     expect(panel).to_be_visible()
-    expect(page.locator("#page-title.tour-highlight")).to_be_visible()
-    expect(page.locator("#tutorial-open .tour-arrow")).to_be_in_viewport(ratio=1)
+    expect(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
+    expect(page.locator(".tour-arrow")).to_be_in_viewport(ratio=1)
 
 
 @pytest.mark.parametrize("width,height", [(390, 840), (1280, 900)])
@@ -63,37 +63,42 @@ def test_default_arrow_visible_after_returning_to_scrolled_page(page, live_url, 
 def test_mobile_tour_starts_on_entry_reload_and_history_navigation(page, live_url):
     page.set_viewport_size({"width": 390, "height": 840})
     page.goto(live_url + "#lessons/inverse")
-    heading = page.locator('[data-lab-view="lessons"] h1.tour-highlight')
-    expect(heading).to_be_in_viewport()
+    title = page.locator("#tour-title")
+    lessons = page.locator('[data-lab-view="lessons"] h1').inner_text()
+    expect(title).to_have_text(lessons)
     expect(page.locator(".tour-arrow")).to_be_in_viewport()
     page.get_by_role("button", name="Close walkthrough").click()
     expect(page.locator("#page-tour")).to_be_hidden()
     page.reload()
-    expect(heading).to_be_visible()
+    expect(title).to_have_text(lessons)
     page.get_by_role("link", name="Calculator", exact=True).click()
-    expect(page.locator("#page-title.tour-highlight")).to_be_visible()
+    expect(title).to_have_text(page.locator("#page-title").inner_text())
     page.go_back()
-    expect(heading).to_be_visible()
+    expect(title).to_have_text(lessons)
     page.keyboard.press("Escape")
     expect(page.locator(".tour-arrow")).to_be_hidden()
 
 
-def test_tours_start_at_heading_and_visit_each_visible_target_once(page, live_url):
+def test_tours_outline_the_tutorial_button_and_visit_each_visible_target_once(page, live_url):
     page.emulate_media(reduced_motion="reduce")
     for view in ["home", "calculator", "lessons", "visual", "game", "modulus", "applications"]:
         page.goto(live_url + "#" + view)
-        expect(page.locator("h1.tour-highlight")).to_be_visible()
+        expect(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
+        expect(page.locator("#page-tour")).to_have_css("outline-style", "solid")
+        expect(page.locator("#tour-title")).to_have_text(page.locator(f'[data-lab-view="{view}"] h1').inner_text())
         seen = []
         while True:
             target = page.locator(".tour-highlight")
             expect(target).to_be_visible()
             expect(page.locator(".tour-arrow")).to_be_visible()
             arrow = page.locator(".tour-arrow").bounding_box()
+            box = target.bounding_box()
             if seen:
-                box = target.bounding_box()
                 assert abs(arrow["y"] + arrow["height"] - box["y"]) <= 8
             else:
-                box = page.locator("#tutorial-open").bounding_box()
+                frame = page.locator(".tour-frame").bounding_box()
+                for key, margin in [("x", -4), ("y", -4), ("width", 8), ("height", 8)]:
+                    assert frame[key] == pytest.approx(box[key] + margin, abs=1)
                 assert abs(arrow["y"] - (box["y"] + box["height"])) <= 8
             assert box["x"] <= arrow["x"] + arrow["width"] / 2 <= box["x"] + box["width"]
             identity = target.evaluate("el => el.id || el.tagName + '.' + el.className")
@@ -124,7 +129,7 @@ def test_homepage_directory_tools_and_mobile_tour(page, live_url):
     page.set_viewport_size({"width": 390, "height": 840})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     home.locator("#home-tour").click()
-    for target in ["h1", "#home-cryptography", "#home-outcomes", "#home-directory", "#home-tools"]:
+    for target in ["#tutorial-open", "#home-cryptography", "#home-outcomes", "#home-directory", "#home-tools"]:
         expect(page.locator(target + ".tour-highlight")).to_be_visible()
         page.locator("#tour-next").click()
     expect(page.locator("#page-tour")).to_be_hidden()
