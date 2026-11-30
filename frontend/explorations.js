@@ -21,10 +21,12 @@ import {
   applyInputFormatting,
   attachPolyInputOverlay,
   attachSlidingIndicator,
+  cleanDigits,
   copyToClipboard,
   element,
   mathElement,
   normalizeAlgebraicInput,
+  parseOperand,
   polynomial,
   setMathText,
   showErrorPopup,
@@ -128,9 +130,43 @@ function status(id, text, passed) {
  */
 function bindExperiment(formId, results, calculate, reportError, errorTitle) {
   const form = $(formId);
+  const fields = [...form.querySelectorAll("input:not([type=file]), textarea")];
+  function check(field) {
+    let feedback = $(field.id + "-feedback");
+    if (!feedback) {
+      feedback = element("small");
+      feedback.id = field.id + "-feedback";
+      feedback.setAttribute("aria-live", "polite");
+      field.closest("label").append(feedback);
+      field.setAttribute("aria-describedby", [field.getAttribute("aria-describedby"), feedback.id].filter(Boolean).join(" "));
+    }
+    try {
+      if (!field.validity.valid) throw new Error(field.validationMessage);
+      validateExperimentField(field);
+      feedback.textContent = "";
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+    feedback.hidden = !feedback.textContent;
+    field.setAttribute("aria-invalid", String(!feedback.hidden));
+    return feedback.hidden;
+  }
+  for (const field of fields) {
+    field.addEventListener("input", () => check(field));
+    field.addEventListener("invalid", () => check(field));
+  }
+  form.addEventListener("change", event => {
+    if (event.target.matches("select")) fields.filter(field => field.value).forEach(check);
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (form.getAttribute("aria-busy") === "true") return;
+    const invalid = fields.filter(field => !check(field));
+    if (invalid.length) {
+      results.forEach(id => { $(id).hidden = true; });
+      invalid[0].focus();
+      return;
+    }
     const controls = Array.from(form.elements).filter(control => !control.disabled);
     form.setAttribute("aria-busy", "true");
     controls.forEach(control => { control.disabled = true; });
@@ -362,6 +398,7 @@ function setupModulus(api, currentField, reportError) {
      */
     getShareState() {
       const b = modBase.value;
+      validateExperimentField(modInput);
       const shortBase = b === "algebraic" ? "poly" : b === "binary" ? "bin" : "hex";
       const raw = modInput.value.trim();
       const mod = b === "algebraic" ? normalizeAlgebraicInput(raw) : raw.toUpperCase();
@@ -376,6 +413,10 @@ function setupModulus(api, currentField, reportError) {
       const mod = params.get("mod");
       if (!mod) return false;
       const rawBase = (params.get("mod_base") || "poly").toLowerCase();
+      if (!["poly", "algebraic", "hex", "bin", "binary"].includes(rawBase)) {
+        reportError("Choose polynomial, hexadecimal, or binary notation for the modulus.", "Invalid shared input");
+        return false;
+      }
       const notation = rawBase === "hex" ? "hex" : (rawBase === "bin" || rawBase === "binary") ? "binary" : "algebraic";
       load(mod, notation);
       return true;
@@ -410,7 +451,8 @@ function downloadJsonFile(filename, payload, detail = "Saved JSON file") {
  * @throws {Error} When blank or not valid 1..32 hex digits.
  */
 function normalize128BitHex(raw, label) {
-  let clean = String(raw ?? "").trim();
+  if (typeof raw !== "string") throw new Error(label + " must be a hexadecimal string.");
+  let clean = raw.trim();
   if (clean.startsWith("{") && clean.endsWith("}")) clean = clean.slice(1, -1).trim();
   clean = clean.replace(/^0x/i, "").replace(/\s+/g, "");
   if (!clean) throw new Error("Enter " + label + " first.");
@@ -418,6 +460,40 @@ function normalize128BitHex(raw, label) {
     throw new Error(label + " must be 1 to 32 hexadecimal digits (0-9, A-F).");
   }
   return clean.toUpperCase().padStart(32, "0");
+}
+
+function normalizeByte(raw, base) {
+  if (!["binary", "hex"].includes(base)) throw new Error("Choose hexadecimal or binary notation for the AES byte.");
+  if (typeof raw !== "string") throw new Error("Enter the AES byte as a string of digits.");
+  const digits = cleanDigits(raw, base);
+  if (!(base === "binary" ? /^[01]{1,8}$/ : /^[0-9a-f]{1,2}$/i).test(digits)) {
+    throw new Error(base === "binary" ? "Enter 1 to 8 binary digits." : "Enter 1 to 2 hexadecimal digits (00 to FF).");
+  }
+  return digits.toUpperCase();
+}
+
+function validateExperimentField(field) {
+  const raw = field.value;
+  switch (field.id) {
+    case "custom-modulus": {
+      if (raw.length > 10000) throw new Error("Use at most 10,000 characters for the modulus.");
+      const value = parseOperand(raw, $("modulus-base").value);
+      if (value < 4n || value >= (1n << 572n)) throw new Error("Use a polynomial of degree 2 to 571, for example x^4 + x + 1.");
+      break;
+    }
+    case "xts-t0": normalize128BitHex(raw, "Initial tweak"); break;
+    case "ghash-h": normalize128BitHex(raw, "Hash subkey"); break;
+    case "ghash-blocks": {
+      const blocks = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      if (!blocks.length || blocks.length > 8) throw new Error("Enter 1 to 8 hexadecimal blocks, one per line.");
+      blocks.forEach((block, i) => normalize128BitHex(block, "Block " + (i + 1)));
+      break;
+    }
+    case "aes-byte": {
+      normalizeByte(raw, $("aes-base").value);
+      break;
+    }
+  }
 }
 
 /**
@@ -453,8 +529,7 @@ function setupApplications(api, reportError) {
   xtsT0Input.addEventListener("input", () => applyInputFormatting(xtsT0Input, "hex"));
 
   const runXts = bindExperiment("xts-form", ["xts-results"], async () => {
-    const stepsVal = Math.max(1, Math.min(16, Number(xtsStepsInput.value) || 6));
-    xtsStepsInput.value = String(stepsVal);
+    const stepsVal = xtsStepsInput.valueAsNumber;
     const data = await api("explorations/xts-tweak", {
       t0_hex: xtsT0Input.value.trim(),
       steps: stepsVal,
@@ -510,6 +585,7 @@ function setupApplications(api, reportError) {
 
   $("xts-step-next").addEventListener("click", () => {
     if (!xtsT0Input.value.trim()) xtsT0Input.value = DEFAULT_XTS_TWEAK;
+    if ((xtsStepsInput.value || xtsStepsInput.validity.badInput) && !xtsStepsInput.reportValidity()) return;
     const currentSteps = Number(xtsStepsInput.value) || 0;
     if (currentSteps < 16) {
       xtsStepsInput.value = String(Math.max(1, currentSteps + 1));
@@ -536,10 +612,8 @@ function setupApplications(api, reportError) {
   const eccNbInput = $("ecc-nb");
 
   const runEcc = bindExperiment("ecc-form", ["ecc-results"], async () => {
-    const nA = Math.max(2, Math.min(25, Number(eccNaInput.value) || 5));
-    const nB = Math.max(2, Math.min(25, Number(eccNbInput.value) || 9));
-    eccNaInput.value = String(nA);
-    eccNbInput.value = String(nB);
+    const nA = eccNaInput.valueAsNumber;
+    const nB = eccNbInput.valueAsNumber;
 
     const data = await api("explorations/binary-ecc", {
       curve: eccCurveSelect.value,
@@ -867,7 +941,7 @@ function setupApplications(api, reportError) {
     const rawByte = aesByteInput.value.trim();
     const baseVal = aesBaseSelect.value;
     const data = await api("explorations/aes-sbox", {
-      byte: baseVal === "hex" ? rawByte.toUpperCase() : rawByte,
+      byte: normalizeByte(rawByte, baseVal),
       input_base: baseVal,
     });
     lastResults.aes = data;
@@ -961,18 +1035,12 @@ function setupApplications(api, reportError) {
       }
       const rawByte = aesByteInput.value.trim();
       const baseVal = aesBaseSelect.value;
-      if (!rawByte) throw new Error("Enter an AES input byte before exporting.");
-      if (baseVal === "hex" && !/^(0x)?[0-9a-fA-F]{1,2}$/.test(rawByte)) {
-        throw new Error("Enter one valid hex byte (00 to FF) before exporting.");
-      }
-      if (baseVal === "binary" && !/^(0b)?[01]{1,8}$/i.test(rawByte)) {
-        throw new Error("Enter one valid 8-bit binary byte before exporting.");
-      }
+      const byte = normalizeByte(rawByte, baseVal);
       downloadJsonFile(
         "gf2m-aes-sbox.json",
         {
           application: "aes",
-          inputs: { byte: baseVal === "hex" ? rawByte.toUpperCase() : rawByte, input_base: baseVal },
+          inputs: { byte, input_base: baseVal },
           result: lastResults.aes,
         },
         "Saved AES S-Box input and result",
@@ -989,6 +1057,7 @@ function setupApplications(api, reportError) {
   async function importAppJson(file) {
     if (!file) return;
     try {
+      if (!file.name.toLowerCase().endsWith(".json")) throw new Error("Choose a .json application file.");
       let parsed;
       try {
         parsed = JSON.parse(await file.text());
@@ -1016,7 +1085,7 @@ function setupApplications(api, reportError) {
 
       if (appKey === "xts") {
         const t0Hex = normalize128BitHex(inputs.t0_hex, "Initial tweak T0");
-        const steps = Number(inputs.steps ?? 6);
+        const steps = inputs.steps === undefined ? 6 : inputs.steps;
         if (!Number.isInteger(steps) || steps < 1 || steps > 16) {
           throw new Error("XTS-AES steps must be an integer between 1 and 16.");
         }
@@ -1033,8 +1102,8 @@ function setupApplications(api, reportError) {
         if (curve !== "gf2_4" && curve !== "nist_b163") {
           throw new Error('Binary ECC curve must be "gf2_4" or "nist_b163".');
         }
-        const nA = Number(inputs.n_a);
-        const nB = Number(inputs.n_b);
+        const nA = inputs.n_a;
+        const nB = inputs.n_b;
         if (!Number.isInteger(nA) || nA < 2 || nA > 25 || !Number.isInteger(nB) || nB < 2 || nB > 25) {
           throw new Error("Binary ECC private keys n_a and n_b must be integers from 2 to 25.");
         }
@@ -1061,18 +1130,11 @@ function setupApplications(api, reportError) {
         return;
       }
 
-      const inputBase = inputs.input_base === "binary" ? "binary" : "hex";
-      const rawByte = String(inputs.byte ?? "").trim();
-      if (!rawByte) throw new Error("AES S-Box JSON must include inputs.byte.");
-      if (inputBase === "hex" && !/^(0x)?[0-9a-fA-F]{1,2}$/.test(rawByte)) {
-        throw new Error("AES S-Box hex byte must be 1 to 2 hex digits (00 to FF).");
-      }
-      if (inputBase === "binary" && !/^(0b)?[01]{1,8}$/i.test(rawByte)) {
-        throw new Error("AES S-Box binary byte must be 1 to 8 binary digits.");
-      }
+      const inputBase = inputs.input_base ?? "hex";
+      const byte = normalizeByte(inputs.byte, inputBase);
       selectAppTab("aes");
       aesBaseSelect.value = inputBase;
-      aesByteInput.value = inputBase === "hex" ? rawByte.replace(/^0x/i, "").toUpperCase() : rawByte.replace(/^0b/i, "");
+      aesByteInput.value = byte;
       runAes();
       showFeedbackPopup("Imported " + file.name, "Loaded AES S-Box input");
     } catch (error) {
@@ -1162,10 +1224,12 @@ function setupApplications(api, reportError) {
       restoredFromQuery = true;
       const curve = params.get("curve");
       if (curve === "gf2_4" || curve === "nist_b163") eccCurveSelect.value = curve;
-      const na = Number(params.get("na"));
-      if (Number.isInteger(na) && na >= 2 && na <= 25) eccNaInput.value = String(na);
-      const nb = Number(params.get("nb"));
-      if (Number.isInteger(nb) && nb >= 2 && nb <= 25) eccNbInput.value = String(nb);
+      else if (params.has("curve")) {
+        reportError("Choose the teaching curve or NIST B-163.", "Invalid shared curve");
+        return false;
+      }
+      if (params.has("na")) eccNaInput.value = params.get("na");
+      if (params.has("nb")) eccNbInput.value = params.get("nb");
       selectAppTab("ecc");
       runEcc();
       return true;
@@ -1173,11 +1237,18 @@ function setupApplications(api, reportError) {
     if (app === "ghash") {
       restoredFromQuery = true;
       const hParam = params.get("h");
-      if (hParam) ghashHInput.value = hParam.trim().toUpperCase();
+      if (hParam !== null) {
+        try { ghashHInput.value = normalize128BitHex(hParam, "Hash subkey"); }
+        catch (error) { reportError(error.message, "Invalid shared input"); return false; }
+      }
       const blocksParam = params.get("blocks");
       let hasBlocks = false;
       if (blocksParam) {
-        const list = blocksParam.split(",").map(item => item.trim().toUpperCase()).filter(Boolean).slice(0, 8);
+        const list = blocksParam.split(",").map(item => item.trim().toUpperCase());
+        if (list.some(block => !block)) {
+          reportError("Each shared GHASH block must contain hexadecimal digits.", "Invalid shared input");
+          return false;
+        }
         if (list.length) {
           ghashBlocksInput.value = list.join("\n");
           hasBlocks = true;
@@ -1191,6 +1262,10 @@ function setupApplications(api, reportError) {
     if (app === "aes") {
       restoredFromQuery = true;
       const baseParam = (params.get("base") || "hex").toLowerCase();
+      if (!["binary", "hex"].includes(baseParam)) {
+        reportError("Choose hexadecimal or binary notation for the AES byte.", "Invalid shared input");
+        return false;
+      }
       aesBaseSelect.value = baseParam === "binary" ? "binary" : "hex";
       const byteParam = params.get("byte");
       if (byteParam) {
@@ -1204,8 +1279,7 @@ function setupApplications(api, reportError) {
       restoredFromQuery = true;
       const t0 = params.get("t0");
       if (t0) xtsT0Input.value = t0.trim().toUpperCase();
-      const steps = Number(params.get("steps"));
-      if (Number.isInteger(steps) && steps >= 1 && steps <= 16) xtsStepsInput.value = String(steps);
+      if (params.has("steps")) xtsStepsInput.value = params.get("steps");
       selectAppTab("xts");
       runXts();
       return true;
@@ -1231,6 +1305,11 @@ function setupApplications(api, reportError) {
      * @returns {{params: Record<string, string>, label: string}} Query params and toast label.
      */
     getShareState() {
+      for (const field of subpanels[activeApp].querySelectorAll("form input, form textarea")) {
+        if (field.type === "file" || (field === ghashBlocksInput && !field.value.trim())) continue;
+        if (!field.validity.valid) throw new Error(field.validationMessage);
+        validateExperimentField(field);
+      }
       if (activeApp === "ecc") {
         return {
           params: {

@@ -146,23 +146,28 @@ const pw = k => `g<sup>${k}</sup>`;
  * @returns {{value?: number, reduced?: boolean, orig?: bigint, error?: string}} Parsed value or error.
  */
 function parseInput(raw, f) {
-  const s = raw.trim().replace(/[{}\s]/g, "");
+  if (raw.length > 200) return { error: "Enter at most 200 characters for a Visual Lab operand." };
+  let source = raw.trim();
+  if (source.startsWith("{") && source.endsWith("}")) source = source.slice(1, -1).trim();
+  const s = source.replace(/\s/g, "");
   if (!s) return { error: "Enter a value, for example 57." };
   let v;
   if (/x/i.test(s.replace(/^0x/i, ""))) {
     v = 0n;
-    for (const term of s.split("+")) {
+    for (const part of source.split("+")) {
+      const term = part.trim();
       if (!term) return { error: "A polynomial needs a term on each side of every +." };
       let k;
       if (term === "1") k = 0;
       else {
-        const t = term.match(/^x(?:(?:\^|\*\*)(\d{1,3}))?$/i);
+        const t = term.match(/^x(?:\s*(?:\^|\*\*)\s*(\d{1,3}))?$/i);
         if (!t) return { error: `"${term}" isn't a term I can read. Use terms like x^3, x or 1, joined with +.` };
         k = t[1] ? Number(t[1]) : 1;
       }
       v ^= 1n << BigInt(k);
     }
-  } else if (/^0b[01]+$/i.test(s)) {
+  } else if (/^0b./i.test(s)) {
+    if (!/^0b[01]+$/i.test(s)) return { error: "After 0b, use only binary digits (0 and 1). For hexadecimal, use 0x." };
     v = BigInt(s.toLowerCase());
   } else if (/^(0x)?[0-9a-f]+$/i.test(s)) {
     v = BigInt(/^0x/i.test(s) ? s.toLowerCase() : "0x" + s);
@@ -1089,6 +1094,10 @@ function createExplorer(isVisual, view) {
       setTimeout(() => $("vl-a").focus({ preventScroll: true }), 400);
     },
     getShareState() {
+      for (const key of ["a", "b"]) {
+        const { error } = parseInput($("vl-" + key).value, S.f);
+        if (error) throw new Error("Operand " + key.toUpperCase() + ": " + error);
+      }
       return {
         m: String(S.f.m),
         a: $("vl-a").value.trim(),

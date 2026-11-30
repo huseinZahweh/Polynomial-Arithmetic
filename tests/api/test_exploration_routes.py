@@ -145,3 +145,16 @@ def test_benchmark_endpoint(client) -> None:
         row["agree"] and row["shift_xor_us"] > 0 and row["long_division_us"] > 0
         for row in timings["rows"]
     )
+
+
+def test_invalid_width_types_and_blank_guide_question(client):
+    cases = [
+        ("explorations/aes-sbox", {"byte": "000"}, 400),
+        ("explorations/xts-tweak", {"t0_hex": "0" * 33}, 400),
+        ("explorations/xts-tweak", {"steps": True}, 422),
+        ("explorations/gcm-ghash", {"blocks_hex": ["0" * 33]}, 400),
+        ("assistant", {"message": "   "}, 422),
+    ]
+    for endpoint, payload, expected in cases:
+        response = client.post("/api/" + endpoint, json=payload)
+        assert response.status_code == expected and response.json()["detail"]

@@ -14,7 +14,7 @@ import re
 from typing import Annotated, Any, List, Literal, Optional
 
 from fastapi import APIRouter, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from backend.engine import assistant, assistant_ai
 
@@ -62,7 +62,7 @@ class HistoryItem(BaseModel):
 
 
 class AssistantRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=2000)
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     context: AssistantContext = Field(default_factory=AssistantContext)
     history: List[HistoryItem] = Field(default_factory=list, max_length=20)
 
@@ -137,6 +137,9 @@ def assistant_message(req: AssistantRequest, request: Request) -> AssistantReply
             reply = f"Think about **{lesson.title}**. " + (lesson.quiz or "Which rule from this section applies to your first step?")
         elif question == "show an example" or question.startswith("explain this step"):
             reply = lesson.example or lesson.summary
+        elif lesson.quiz and options and lesson.quiz + "\n\n1. " in previous and not req.message.strip().endswith("?"):
+            reply = (f"For this quiz, enter an option number from 1 to {len(options)}."
+                     + "\n\n" + previous[previous.index(lesson.quiz):])
         elif entry and entry["category"] == "concept":
             reply = answer["reply"]
         else:

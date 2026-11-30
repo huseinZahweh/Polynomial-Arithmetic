@@ -176,7 +176,7 @@ def HAMMING_WEIGHT(poly_int: int) -> int:
     return poly_int.bit_count()
 
 
-def _parse(text: str, base: str, *, grouped: bool) -> int:
+def _parse(text: str, base: str, *, grouped: bool, max_digits: int | None = None) -> int:
     """Parse a binary or hexadecimal operand string into a non-negative integer.
 
     Strips outer whitespace, optional matching Stallings Ch. 5 braces ``{...}``,
@@ -231,7 +231,14 @@ def _parse(text: str, base: str, *, grouped: bool) -> int:
             f"invalid {name} polynomial operand: {_echo(text)}; "
             f"character {bad_char!r}{where} is not allowed (use only {allowed})"
         )
+    if max_digits is not None and len(cleaned) > max_digits:
+        raise ValueError(f"use at most {max_digits} {name} digits")
     return int(cleaned, radix)
+
+
+def parse_fixed_width(text: str, base: str, bits: int) -> int:
+    """Read a fixed-width hex or binary value, allowing grouped digits and prefixes."""
+    return _parse(text, base, grouped=True, max_digits=bits if base in ("bin", "binary") else (bits + 3) // 4)
 
 
 def BIN_TO_INT(text: str) -> int:

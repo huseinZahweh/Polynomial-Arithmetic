@@ -54,10 +54,10 @@ from .fields import get_field
 from .multiply import multiply, multiply_traced
 from .poly_ops import DivisionStep, POLY_DIVMOD, POLY_MUL_NO_MOD
 from .polyrepr import (
+    parse_fixed_width,
     ElementRepr,
     INT_TO_ALGEBRAIC,
     INT_TO_HEX,
-    parse_value,
     validate_non_negative_poly,
 )
 
@@ -771,11 +771,9 @@ def _parse_128bit_hex(raw: str, label: str) -> int:
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError(f"{label}: enter a non-empty 128-bit hexadecimal value.")
     try:
-        value = parse_value(raw, "hex")
+        value = parse_fixed_width(raw, "hex", GHASH_DEGREE)
     except ValueError as exc:
         raise ValueError(f"{label}: {exc}") from exc
-    if value.bit_length() > GHASH_DEGREE:
-        raise ValueError(f"{label}: value must fit in 128 bits (at most 32 hex digits).")
     return value
 
 

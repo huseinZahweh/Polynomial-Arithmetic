@@ -331,7 +331,13 @@ export function setupAssistant({ api, getContext, runCalculation }) {
 
   async function ask(text, step) {
     const question = String(text || "").trim();
-    if (!question || busy) return;
+    if (busy) return;
+    if (!question || question.length > 2000) {
+      input.setCustomValidity("Enter a question or answer between 1 and 2,000 characters.");
+      input.reportValidity();
+      return;
+    }
+    input.setCustomValidity("");
     busy = true;
     send.disabled = true;
     input.value = "";
@@ -341,7 +347,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
     addMessage({ role: "user", text: question });
     const typing = showTyping();
     try {
-      const data = await api("assistant", { message: question.slice(0, 2000), context: getContext(step), history: previous });
+      const data = await api("assistant", { message: question, context: getContext(step), history: previous });
       typing.remove();
       setMode(data.ai_available);
       addMessage({ role: "assistant", text: data.reply, actions: data.actions, source: data.source });
@@ -407,6 +413,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
   });
   form.addEventListener("submit", event => { event.preventDefault(); ask(input.value); });
   input.addEventListener("input", autosize);
+  input.addEventListener("input", () => input.setCustomValidity(""));
   input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
       event.preventDefault();

@@ -25,6 +25,23 @@ def test_opening_the_calculator_link_starts_at_the_top(page):
     assert page.evaluate("scrollY") == 0
 
 
+def test_visual_prefix_and_application_byte_validation(page):
+    page.evaluate("location.hash = 'visual'")
+    page.locator("#vl-a").fill("0b102")
+    expect(page.locator("#vl-a")).to_have_attribute("aria-invalid", "true")
+    page.locator("#vl-a").fill("0b101")
+    expect(page.locator("#vl-a")).to_have_attribute("aria-invalid", "false")
+    page.evaluate("location.hash = 'applications'")
+    page.locator("#app-tab-aes").click()
+    page.locator("#aes-byte").fill("000")
+    page.locator("#aes-form").evaluate("form => form.requestSubmit()")
+    expect(page.locator("#aes-byte-feedback")).to_contain_text("1 to 2")
+    expect(page.locator("#aes-result")).to_be_hidden()
+    page.locator("#aes-byte").fill("53")
+    page.locator("#aes-form").evaluate("form => form.requestSubmit()")
+    expect(page.locator("#aes-result")).to_be_visible()
+
+
 def test_guide_formats_math_in_saved_replies(page):
     text = r"The elements are $\{0, 1, x, x+1\}$. So $x \cdot x = x^{2}$."
     page.evaluate("""text => sessionStorage.setItem('ffl-guide-log-v1',

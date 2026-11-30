@@ -106,7 +106,10 @@ async function api(path, data, download = false) {
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw Object.assign(new Error(typeof error.detail === "string" ? error.detail : "Request failed (" + response.status + ")."), { payload: error });
+    const detail = Array.isArray(error.detail) ? error.detail.map(issue =>
+      [issue.loc?.filter(key => key !== "body").join("."), issue.msg].filter(Boolean).join(": ")
+    ).join(". ") : error.detail;
+    throw Object.assign(new Error(typeof detail === "string" && detail ? detail : "Request failed (" + response.status + ")."), { payload: error });
   }
   return download ? response.blob() : response.json();
 }

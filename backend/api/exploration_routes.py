@@ -34,7 +34,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from backend.engine import explorations as engine
-from backend.engine.polyrepr import parse_value
+from backend.engine.polyrepr import parse_fixed_width, parse_value
 from .schemas import Base
 
 router = APIRouter(prefix="/api/explorations", tags=["explorations"])
@@ -53,7 +53,7 @@ class XTSTweakRequest(BaseModel):
     """Request payload for stepping an XTS-AES 128-bit tweak modulo ``x^128 + x^7 + x^2 + x + 1``."""
 
     t0_hex: str = Field(default="50000000000000000000000000000001", max_length=128)
-    steps: int = Field(default=6, ge=1, le=16)
+    steps: int = Field(default=6, ge=1, le=16, strict=True)
 
 
 class BinaryECCRequest(BaseModel):
@@ -64,8 +64,8 @@ class BinaryECCRequest(BaseModel):
     p_y: Optional[str] = Field(default=None, max_length=256)
     q_x: Optional[str] = Field(default=None, max_length=256)
     q_y: Optional[str] = Field(default=None, max_length=256)
-    n_a: int = Field(default=5, ge=2, le=25)
-    n_b: int = Field(default=9, ge=2, le=25)
+    n_a: int = Field(default=5, ge=2, le=25, strict=True)
+    n_b: int = Field(default=9, ge=2, le=25, strict=True)
 
 
 class GCMGHashRequest(BaseModel):
@@ -152,8 +152,9 @@ def aes_sbox_route(req: SBoxRequest) -> dict[str, Any]:
     Raises:
         HTTPException: Status 400 if syntax is invalid or value exceeds ``0xFF``.
     """
-    byte = _parse_input(req.byte, req.input_base, "AES input")
     try:
+        byte = (_parse_input(req.byte, req.input_base, "AES input") if req.input_base == Base.algebraic
+                else parse_fixed_width(req.byte, req.input_base.value, 8))
         return engine.compute_aes_sbox(byte)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -172,8 +173,8 @@ def xts_tweak_route(req: XTSTweakRequest) -> dict[str, Any]:
     Raises:
         HTTPException: Status 400 if ``t0_hex`` is invalid hex or exceeds 128 bits.
     """
-    t0 = _parse_input(req.t0_hex, Base.hex, "Initial tweak T0")
     try:
+        t0 = parse_fixed_width(req.t0_hex, "hex", 128)
         return engine.compute_xts_tweak(t0, req.steps)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
