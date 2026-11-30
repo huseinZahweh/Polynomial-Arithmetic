@@ -26,6 +26,24 @@ def test_opening_the_calculator_link_starts_at_the_top(page):
     expect(page.locator("#page-title.tour-highlight")).to_be_visible()
 
 
+@pytest.mark.parametrize("width,height", [(390, 840), (1280, 900)])
+def test_default_arrow_visible_after_returning_to_scrolled_page(page, live_url, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_url)
+    arrow = page.locator(".tour-arrow")
+    for navigation in ["reload", "back"]:
+        expect(arrow).to_be_in_viewport(ratio=1)
+        page.get_by_role("button", name="Close walkthrough").click()
+        page.evaluate("window.scrollTo({top: document.body.scrollHeight, behavior: 'instant'})")
+        page.wait_for_function("scrollY > 300")
+        if navigation == "reload":
+            page.reload()
+        else:
+            page.goto("about:blank")
+            page.go_back()
+        expect(arrow).to_be_in_viewport(ratio=1)
+
+
 def test_mobile_tour_starts_on_entry_reload_and_history_navigation(page, live_url):
     page.set_viewport_size({"width": 390, "height": 840})
     page.goto(live_url + "#lessons/inverse")

@@ -252,6 +252,8 @@ function renderPointDisplay(pt, mDeg, label) {
  * @param {(viewName: string) => void} [onViewChange] - Callback invoked on every view change.
  */
 function setupNavigation(startTour, onLessonRoute, onApplicationsRoute, onViewChange) {
+  // Every page opens its tour at the heading, including a restored history entry.
+  window.history.scrollRestoration = "manual";
   const nav = document.querySelector(".lab-nav");
   const tabs = Array.from(document.querySelectorAll("[data-lab-tab]"));
   const views = Array.from(document.querySelectorAll("[data-lab-view]"));
@@ -290,13 +292,14 @@ function setupNavigation(startTour, onLessonRoute, onApplicationsRoute, onViewCh
     if (activeViewName === "applications" && typeof onApplicationsRoute === "function") {
       onApplicationsRoute(forcedAppTab);
     }
-    if (focus) {
-      window.scrollTo(0, 0);
-      selected.querySelector("h1")?.focus({ preventScroll: true });
-    }
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (focus) selected.querySelector("h1")?.focus({ preventScroll: true });
     startTour(selected);
   }
   window.addEventListener("hashchange", () => selectView(true));
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) selectView(false);
+  });
   selectView(false);
 }
 
