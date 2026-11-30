@@ -1,6 +1,6 @@
 # Finite Field Lab: Speaker Script
 
-EECE 455 · Project 3 · Target length **16:25** (main slides) + Q&A.
+EECE 455 · Project 3 · Target length **18:20** (main slides) + Q&A.
 
 **Open the deck:** `presentation/index.html` in Chrome. Keys: → / Space next · ← back · **F** fullscreen · **N** notes drawer (rehearsal) · **P** presenter window (put it on your laptop screen, the deck on the projector) · **E** edit text.
 
@@ -8,7 +8,7 @@ EECE 455 · Project 3 · Target length **16:25** (main slides) + Q&A.
 
 | Presenter | Time |
 | :--- | ---: |
-| Hussein Abbas | 4:15 |
+| Hussein Abbas | 6:10 |
 | Hassan Tarhini | 4:05 |
 | Husein Zahweh | 3:35 |
 | Ali Zahreddine | 4:10 |
@@ -38,14 +38,16 @@ EECE 455 · Project 3 · Target length **16:25** (main slides) + Q&A.
 | 18 | What the literature says | Hassan Tarhini | 0:45 | 14:20 |
 | 19 | Where we stand against existing tools | Husein Zahweh | 0:40 | 15:00 |
 | 20 | How we know it is correct | Ali Zahreddine | 0:35 | 15:35 |
-| 21 | Limitations and next steps | Hussein Abbas | 0:30 | 16:05 |
-| 22 | Thank you, questions | All | 0:20 | 16:25 |
+| 21 | Student testing | Hussein Abbas | 1:55 | 17:30 |
+| 22 | Limitations and next steps | Hussein Abbas | 0:30 | 18:00 |
+| 23 | Thank you, questions | All | 0:20 | 18:20 |
 
 ## Before you start (checklist)
 
 - [ ] Open https://finite-field-lab.onrender.com/workbench/ in a second tab **5 minutes early** (the free Render plan sleeps; the first load can take ~60 s).
 - [ ] Backup ready: `python run.py` works locally, and `deliverables/Finite-Field-Lab-Demo.mp4` opens.
 - [ ] Deck in fullscreen (**F**); presenter window (**P**) on the laptop screen; press **Start** on its timer.
+- [ ] Test slide 21 with the projector audio. The video plays from the deck’s assets folder.
 - [ ] Browser zoom at 100% for the demo tab.
 
 ## Script, slide by slide
@@ -63,7 +65,7 @@ Why do we need a special arithmetic? Two problems. First, overflow: 200 plus 100
 ### 3. The brief and what we delivered
 *Hussein Abbas · 0:50*
 
-Here is the project brief on the left and what we delivered on the right. The brief asked for GF(2^163); it is our default field, and we support 13 fields in total. It asked for six operations; all six are there, and each shows its steps. It asked that the design extend to 233, 239, 283, 409 and 571 bits; those fields are built in, and adding another is one registry entry. And binary and hex input; we added polynomial notation, live validation and operands of any size. The numbers on the right summarise the scale: 15 API endpoints, 664 automated tests, a 10,000-case independent audit, and a literature review with 86 verified sources.
+Here is the project brief on the left and what we delivered on the right. The brief asked for GF(2^163); it is our default field, and we support 13 fields in total. It asked for six operations; all six are there, and each shows its steps. It asked that the design extend to 233, 239, 283, 409 and 571 bits; those fields are built in, and adding another is one registry entry. And binary and hex input; we added polynomial notation, live validation and operands of any size. The numbers on the right summarise the scale: 15 API endpoints, 665 engine and API tests, a 10,000-case independent audit, and a literature review with 86 verified sources.
 
 ### 4. Team and milestones
 *Hussein Abbas · 0:25*
@@ -118,7 +120,7 @@ The heart of the platform is that every calculation shows its work, in three way
 ### 14. Live demo
 *Ali Zahreddine · 2:30*
 
-DEMO, about two and a half minutes. Before presenting, open the [live Calculator](https://finite-field-lab.onrender.com/workbench/#calculator) in a separate tab. Switch to that tab for the demo. 1) Click the Chapter 4 preset: 57 times 83 equals C1; point at the step view and press Next twice. 2) Click the Chapter 5 preset, then select Classic table to show Table 4.7. Point out that the inverse of 95 is 8A and that the result is verified. 3) Switch the field to GF(2^163), press Random operands, then Multiply: a 163-bit product in milliseconds. 4) Type 5G into operand A: the box turns red and says G at position 2 is not a hex digit. 5) Open Applications, AES S-box, byte 53: inverse CA, output ED. 6) Open Ask the guide and type 57 times 83 in GF(2^8): it answers with the real engine and offers a button to open the tables. If anything fails, use the local server or the demo video in the deliverables folder. Then come back to the slides.
+Open the Calculator in a second tab. Select Chapter 4 and step through 57 × 83 = C1. Select Chapter 5, choose Classic table and point to the final row for the inverse of 95, which is 8A. Switch to GF(2^163), choose Random operands and run Multiply. In Applications, open the AES S-box example for byte 53 and point to CA and ED. Open Field Quest, select Bit Runner and start a run. Read the first gate target and press 1 to XOR the key. Finish by asking the Guide “57 times 83 in GF(2^8)” and opening the Calculator from its answer. Use the local server if the hosted site is unavailable.
 
 ### 15. Real cryptography on our engine
 *Husein Zahweh · 0:45*
@@ -128,12 +130,12 @@ Milestone 6 connects the arithmetic to real standards in the Applications tab. X
 ### 16. Learn it: lessons and the modulus explorer
 *Husein Zahweh · 0:30*
 
-We wanted students to learn the material, not only get answers. The Lessons section has seven lessons. Lesson 1.1 starts with the formal definition of a Galois field, then XOR, reduction, Shift-and-XOR, Euclid, division and the standards, each with self-check questions. The Modulus explorer answers: can this polynomial build a field? For x^8 + 1 it says no, and shows the proof: it factors as x + 1 times a degree-7 polynomial. And the Visual lab lets you tap bits and watch the algorithms animate in small fields.
+We wanted students to learn the material, not only get answers. The Lessons section has seven lessons. Lesson 1.1 starts with the formal definition of a Galois field, then XOR, reduction, Shift-and-XOR, Euclid, division and the standards, each with self-check questions. The Modulus explorer answers: can this polynomial build a field? For x^8 + 1 it says no, and shows the proof: it factors as x + 1 times a degree-7 polynomial. Random fills the inputs. Press Check irreducibility to run the check. Changing notation preserves the value. And the Visual lab lets you tap bits and watch the algorithms animate in small fields.
 
 ### 17. Final iteration: guide, game, any-size input
 *Hassan Tarhini · 0:55*
 
-In the final iteration I added three things. First, the Lab Guide, a chat assistant on every page. It answers navigation and concept questions from 73 curated entries, it computes exactly with our engine, so 57 times 83 is a real calculation, and its buttons take you to the right page. An optional AI mode only answers when the knowledge base is unsure, grounded in that same content. Second, Field Quest: 12 puzzle levels where every move is a real field operation, the par is the true minimum found by breadth-first search, plus a 60-second quiz. Third, operands of any size: up to about 4 million bits, validated as you type, and reduced in linear time, in under a tenth of a second.
+Ask the Guide for an exact product and the arithmetic engine computes it. Ask a follow-up about the current page and the online Guide can use OpenAI, page context and recent messages. Local explanations are available when AI is unavailable. Field Quest has three modes. Bit Vault scores a puzzle against its shortest solution. Lightning Round gives you a minute to answer questions. In Bit Runner, the robot carries a four-bit value and you change it to match an approaching gate. Its modulus is x⁴ + x + 1. The Calculator also accepts operands up to 4,194,304 bits and summarizes long reductions.
 
 ### 18. What the literature says
 *Hassan Tarhini · 0:45*
@@ -148,24 +150,29 @@ How do we compare with existing tools? MATLAB stops at GF(2^16) and gives result
 ### 20. How we know it is correct
 *Ali Zahreddine · 0:35*
 
-How do we know the answers are right? First, 664 automated tests: unit tests on the engine, API tests, and Playwright tests that drive a real browser. Second, an independent audit tool that checks 10,000 random cases against a separate implementation. Third, every inverse and every division verifies itself live by multiplying back. We also reproduce the textbook vectors from Stallings chapters 4 and 5 and the FIPS 197 S-box exactly. The code is split into three layers, engine, API and frontend. And on every push, GitHub Actions reruns the tests, the 10,000-case audit, which must have zero failures, and the browser tests.
+All 665 engine and API tests passed. The independent audit also passed all 10,000 cases, comprising 8,564 randomized examples, 936 edge cases and 500 HTTP checks. We checked 91 cases on the hosted API, including the Chapter 4 product and the Chapter 5 inverse. In the workbench, each successful inverse and division also shows a multiplication check.
 
-### 21. Limitations and next steps
+### 21. Student testing
+*Hussein Abbas · 1:55, including the 1:42 video*
+
+Three students tried the lab. We recorded one clip with each of them. Play the full clip with audio, then advance. These sessions show students using the lab. Measuring learning gains would require a separate study.
+
+### 22. Limitations and next steps
 *Hussein Abbas · 0:30*
 
 We want to be honest about limits. Our code is educational, so it is not constant-time: it skips zero bits and branches on overflow, which leaks timing, and must never protect real secrets. We have not yet measured learning outcomes with students. And binary ECC is now legacy, which we say on the platform. Next steps follow directly: a pre-test and post-test study with EECE 455 students, a post-quantum demo of HQC-style arithmetic, and a constant-time mode shown side by side with the traced one, so students can see why production code looks different.
 
-### 22. Thank you, questions
+### 23. Thank you, questions
 *All · 0:20*
 
 To sum up: we built every required operation for GF(2^163) and the other standard fields, made every step visible, tied it to real standards, and checked it thoroughly. Thank you. We are happy to take questions. (If questions come, press the right arrow for the backup answers.)
 
-### 23. Backup: likely questions (1) (backup)
+### 24. Backup: likely questions (1) (backup)
 *Whoever is asked · only if asked*
 
-Backup answers. Addition: coefficients mod 2, 1+1=0. Irreducible: otherwise zero divisors, e.g. x^8+1 = (x+1)(x^7+...+1), so no inverses. Correctness: self-verification, 664 tests, 10,000-case audit, textbook vectors. Complexity: O(m^2) bit operations; about 70 ms for a 571-bit inverse in pure Python.
+Backup answers. Addition: coefficients mod 2, 1+1=0. Irreducible: otherwise zero divisors, e.g. x^8+1 = (x+1)(x^7+...+1), so no inverses. Correctness: self-verification, 665 engine and API tests, 10,000-case audit, textbook vectors. Complexity: O(m^2) bit operations; about 70 ms for a 571-bit inverse in pure Python.
 
-### 24. Backup: likely questions (2) (backup)
+### 25. Backup: likely questions (2) (backup)
 *Whoever is asked · only if asked*
 
-Backup answers. Deprecation: SP 800-186 deprecated binary curves for interoperability; binary fields remain in AES, XTS, GCM and HQC. Safety: not constant-time, educational only. AI guide: knowledge base first, real engine for math, AI only as a grounded fallback. Python ints: arbitrary precision, native XOR and shift.
+Backup answers. Deprecation: SP 800-186 deprecated binary curves for interoperability; binary fields remain in AES, XTS, GCM and HQC. Safety: not constant-time, educational only. The Guide uses the engine for exact math and OpenAI for contextual explanations. Check generated advice against the workbench. Python ints: arbitrary precision, native XOR and shift.

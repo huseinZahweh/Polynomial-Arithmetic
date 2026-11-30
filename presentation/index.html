@@ -560,12 +560,12 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
     <div class="stats">
         <div class="stat reveal-scale d3"><div class="n" data-count="13">13</div><div class="l">binary fields, GF(2²) to GF(2⁵⁷¹)</div></div>
         <div class="stat reveal-scale d4"><div class="n" data-count="15">15</div><div class="l">REST API endpoints (FastAPI)</div></div>
-        <div class="stat reveal-scale d5"><div class="n teal" data-count="664">664</div><div class="l">automated tests (engine · API · browser)</div></div>
+        <div class="stat reveal-scale d5"><div class="n teal" data-count="665">665</div><div class="l">engine and API tests passed</div></div>
         <div class="stat reveal-scale d6"><div class="n teal" data-count="10000" data-sep="1">10,000</div><div class="l">case independent audit</div></div>
         <div class="stat reveal-scale d7"><div class="n" data-count="4194304" data-sep="1">4,194,304</div><div class="l">bits: largest operand accepted</div></div>
         <div class="stat reveal-scale d8"><div class="n" data-count="86">86</div><div class="l">verified sources in the literature review</div></div>
     </div>
-    <aside class="notes">Here is the project brief on the left and what we delivered on the right. The brief asked for GF(2^163); it is our default field, and we support 13 fields in total. It asked for six operations; all six are there, and each shows its steps. It asked that the design extend to 233, 239, 283, 409 and 571 bits; those fields are built in, and adding another is one registry entry. And binary and hex input; we added polynomial notation, live validation and operands of any size. The numbers on the right summarise the scale: 15 API endpoints, 664 automated tests, a 10,000-case independent audit, and a literature review with 86 verified sources.</aside>
+    <aside class="notes">Here is the project brief on the left and what we delivered on the right. The brief asked for GF(2^163); it is our default field, and we support 13 fields in total. It asked for six operations; all six are there, and each shows its steps. It asked that the design extend to 233, 239, 283, 409 and 571 bits; those fields are built in, and adding another is one registry entry. And binary and hex input; we added polynomial notation, live validation and operands of any size. The numbers on the right summarise the scale: 15 API endpoints, 665 engine and API tests, a 10,000-case independent audit, and a literature review with 86 verified sources.</aside>
 </section>
 
 <!-- =====================================================================
@@ -802,7 +802,7 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
         <div class="pcard reveal d2"><div class="thumb" style="background-image:url('assets/calc-hero.png')"></div><div class="txt"><h4>Calculator</h4><p>13 fields, 6 operations, every step traced</p></div></div>
         <div class="pcard reveal d3"><div class="thumb" style="background-image:url('assets/lessons.png')"></div><div class="txt"><h4>Lessons</h4><p>7 lessons, from "what is a Galois field?" to crypto</p></div></div>
         <div class="pcard reveal d4"><div class="thumb" style="background-image:url('assets/visual.png')"></div><div class="txt"><h4>Visual lab</h4><p>small fields you can tap, watch and animate</p></div></div>
-        <div class="pcard reveal d5"><div class="thumb" style="background-image:url('assets/game-level.png')"></div><div class="txt"><h4>Field Quest</h4><p>puzzles and a quiz where every move is real math</p></div></div>
+        <div class="pcard reveal d5"><div class="thumb" style="background-image:url('assets/game-level.png')"></div><div class="txt"><h4>Field Quest</h4><p>Bit Vault, Lightning Round and Bit Runner</p></div></div>
         <div class="pcard reveal d6"><div class="thumb" style="background-image:url('assets/modulus.png');background-size:130% auto;background-position:0 0;background-color:#fff"></div><div class="txt"><h4>Modulus explorer</h4><p>is this m(x) irreducible? shows the proof</p></div></div>
         <div class="pcard reveal d7"><div class="thumb" style="background-image:url('assets/app-aes.png')"></div><div class="txt"><h4>Applications</h4><p>XTS-AES, binary ECC, GCM, AES S-box</p></div></div>
     </div>
@@ -829,16 +829,16 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
         <div class="step reveal d2"><span class="num">1</span><span class="what">Chapter 4 preset <span>· multiply in GF(2⁸)</span></span><span class="chip ok">57 × 83 = C1</span></div>
         <div class="step reveal d3"><span class="num">2</span><span class="what">Chapter 5 preset <span>· Classic table (Table 4.7)</span></span><span class="chip ok">95⁻¹ = 8A ✓</span></div>
         <div class="step reveal d4"><span class="num">3</span><span class="what">GF(2¹⁶³) <span>· random operands, multiply</span></span><span class="chip warn">163 bits in ms</span></div>
-        <div class="step reveal d5"><span class="num">4</span><span class="what">Type "5G" <span>· live validation</span></span><span class="chip warn">"G" at position 2</span></div>
-        <div class="step reveal d6"><span class="num">5</span><span class="what">Applications → AES S-box <span>· byte 53</span></span><span class="chip ok">53 → CA → ED</span></div>
+        <div class="step reveal d5"><span class="num">4</span><span class="what">Applications → AES S-box <span>· byte 53</span></span><span class="chip warn">53 → CA → ED</span></div>
+        <div class="step reveal d6"><span class="num">5</span><span class="what">Field Quest → Bit Runner <span>· first gate</span></span><span class="chip ok">XOR the key</span></div>
         <div class="step reveal d7"><span class="num">6</span><span class="what">Ask the guide <span>· "57 × 83 in GF(2^8)"</span></span><span class="chip ok">answer + button</span></div>
     </div>
     <div class="live reveal d3">
         <div class="rec"><i></i>LIVE · 2:30</div>
         <div class="card" style="margin-top:26px"><span class="k">Live workbench</span><p style="font-family:var(--font-mono);font-size:22px"><a href="https://finite-field-lab.onrender.com/workbench/#calculator" target="_blank" rel="noopener" style="color:var(--amber)" onkeydown="if (event.key === 'Enter') event.stopPropagation()">Open Calculator ↗</a></p></div>
-        <div class="card" style="margin-top:22px"><span class="k">Plan B</span><p>No network? Run <b>run.py</b> locally, or play <b>deliverables/Finite-Field-Lab-Demo.mp4</b>.</p></div>
+        <div class="card" style="margin-top:22px"><span class="k">Plan B</span><p>Run <b>python run.py</b> locally. The recorded demo covers the earlier Calculator workflow.</p></div>
     </div>
-    <aside class="notes">DEMO, about two and a half minutes. Before presenting, use Open Calculator to load the live Calculator in a separate tab. Switch to that tab for the demo. 1) Click the Chapter 4 preset: 57 times 83 equals C1; point at the step view and press Next twice. 2) Click the Chapter 5 preset, then select Classic table to show Table 4.7. Point out that the inverse of 95 is 8A and that the result is verified. 3) Switch the field to GF(2^163), press Random operands, then Multiply: a 163-bit product in milliseconds. 4) Type 5G into operand A: the box turns red and says G at position 2 is not a hex digit. 5) Open Applications, AES S-box, byte 53: inverse CA, output ED. 6) Open Ask the guide and type 57 times 83 in GF(2^8): it answers with the real engine and offers a button to open the tables. If anything fails, use the local server or the demo video in the deliverables folder. Then come back to the slides.</aside>
+    <aside class="notes">Open the Calculator in a second tab. Select Chapter 4 and step through 57 × 83 = C1. Select Chapter 5, choose Classic table and point to the final row for the inverse of 95, which is 8A. Switch to GF(2^163), choose Random operands and run Multiply. In Applications, open the AES S-box example for byte 53 and point to CA and ED. Open Field Quest, select Bit Runner and start a run. Read the first gate target and press 1 to XOR the key. Finish by asking the Guide “57 times 83 in GF(2^8)” and opening the Calculator from its answer. Use the local server if the hosted site is unavailable.</aside>
 </section>
 
 <!-- =====================================================================
@@ -866,7 +866,7 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
         <div class="card reveal d3"><span class="k">7 lessons</span><p>Definition first, then XOR, reduction, Shift-and-XOR, Euclid, division and the standards. <b>Self-checks</b> in every lesson.</p></div>
         <div class="card amber-edge reveal d4"><span class="k">Modulus explorer</span><p style="font-family:var(--font-mono);font-size:22px;color:var(--text)">x⁸ + 1 = (x + 1)(x⁷ + … + 1)</p><p style="margin-top:10px">Reducible, so it <b>cannot</b> build a field. The explorer shows the gcd checks and the two factors.</p></div>
     </div>
-    <aside class="notes">We wanted students to learn the material, not only get answers. The Lessons section has seven lessons. Lesson 1.1 starts with the formal definition of a Galois field, then XOR, reduction, Shift-and-XOR, Euclid, division and the standards, each with self-check questions. The Modulus explorer answers: can this polynomial build a field? For x^8 + 1 it says no, and shows the proof: it factors as x + 1 times a degree-7 polynomial. And the Visual lab lets you tap bits and watch the algorithms animate in small fields.</aside>
+    <aside class="notes">We wanted students to learn the material, not only get answers. The Lessons section has seven lessons. Lesson 1.1 starts with the formal definition of a Galois field, then XOR, reduction, Shift-and-XOR, Euclid, division and the standards, each with self-check questions. The Modulus explorer answers: can this polynomial build a field? For x^8 + 1 it says no, and shows the proof: it factors as x + 1 times a degree-7 polynomial. Random fills the inputs. Press Check irreducibility to run the check. Changing notation preserves the value. And the Visual lab lets you tap bits and watch the algorithms animate in small fields.</aside>
 </section>
 
 <!-- =====================================================================
@@ -876,21 +876,21 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
     <h2 class="h2 reveal d1">Final iteration: <em>guide, game, any size</em></h2>
     <div class="fi">
         <div class="card reveal d2"><div class="thumb" style="background-image:url('assets/guide.png');background-position:100% 38%"></div><div class="in"><h3>Lab Guide</h3><ul>
-            <li>Answers navigation &amp; concept questions from <b>73 curated entries</b></li>
+            <li>Uses <b>OpenAI</b> for open-ended lab questions</li>
             <li><b>Computes exactly</b> with the real engine</li>
-            <li>Buttons take you to the right page</li>
-            <li>Optional AI, grounded, with offline fallback</li></ul></div></div>
-        <div class="card reveal d3"><div class="thumb" style="background-image:url('assets/game-level.png');background-position:50% 62%"></div><div class="in"><h3>Field Quest</h3><ul>
+            <li>Uses the current page and recent messages</li>
+            <li>Local guidance works offline</li></ul></div></div>
+        <div class="card reveal d3"><div class="thumb" style="background-image:url('assets/bit-runner.jpg');background-size:contain;background-repeat:no-repeat;background-color:#10131d;background-position:center"></div><div class="in"><h3>Field Quest</h3><ul>
             <li><b>12 Bit Vault levels</b>: every move is a real field operation</li>
-            <li>Par = true minimum, found by <b>breadth-first search</b></li>
-            <li>Hints, stars, and a 60-second <b>Lightning Round</b></li></ul></div></div>
+            <li><b>Bit Runner</b> matches four-bit values to gates</li>
+            <li><b>Lightning Round</b> is a 60-second quiz</li></ul></div></div>
         <div class="card reveal d4"><div class="thumb" style="background:radial-gradient(500px 200px at 50% 60%,rgba(255,181,71,.18),transparent),#0D1219;display:grid;place-items:center;font:400 64px var(--font-display);color:var(--amber)">4,194,304 bits</div><div class="in"><h3>Any-size input</h3><ul>
             <li>Operands up to <b>8 million characters</b></li>
             <li>Live validation: <b>what</b> is wrong and <b>where</b></li>
             <li><b>Linear-time</b> block reduction: 4M bits in &lt; 0.1 s</li>
             <li>Full step tables up to 4,096 bits; a clear summary beyond</li></ul></div></div>
     </div>
-    <aside class="notes">In the final iteration I added three things. First, the Lab Guide, a chat assistant on every page. It answers navigation and concept questions from 73 curated entries, it computes exactly with our engine, so 57 times 83 is a real calculation, and its buttons take you to the right page. An optional AI mode only answers when the knowledge base is unsure, grounded in that same content. Second, Field Quest: 12 puzzle levels where every move is a real field operation, the par is the true minimum found by breadth-first search, plus a 60-second quiz. Third, operands of any size: up to about 4 million bits, validated as you type, and reduced in linear time, in under a tenth of a second.</aside>
+    <aside class="notes">Ask the Guide for an exact product and the arithmetic engine computes it. Ask a follow-up about the current page and the online Guide can use OpenAI, page context and recent messages. Local explanations are available when AI is unavailable. Field Quest has three modes. Bit Vault scores a puzzle against its shortest solution. Lightning Round gives you a minute to answer questions. In Bit Runner, the robot carries a four-bit value and you change it to match an approaching gate. Its modulus is x⁴ + x + 1. The Calculator also accepts operands up to 4,194,304 bits and summarizes long reductions.</aside>
 </section>
 
 <!-- =====================================================================
@@ -937,8 +937,8 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
 <section class="slide" data-title="How we know it is correct" data-section="08 · Quality" data-presenter="Ali Zahreddine" data-time="35">
     <h2 class="h2 reveal d1">How we know it is <em>correct</em></h2>
     <div class="q-big">
-        <div class="stat reveal-scale d2"><div class="n teal" data-count="664">664</div><div class="l">automated tests: engine, API and Playwright browser tests</div></div>
-        <div class="stat reveal-scale d3"><div class="n teal" data-count="10000" data-sep="1">10,000</div><div class="l">random cases checked against a separate reference implementation</div></div>
+        <div class="stat reveal-scale d2"><div class="n teal" data-count="665">665</div><div class="l">engine and API tests passed</div></div>
+        <div class="stat reveal-scale d3"><div class="n teal" data-count="10000" data-sep="1">10,000</div><div class="l">independent audit cases passed</div></div>
         <div class="stat reveal-scale d4"><div class="n">100%</div><div class="l">of inverses and divisions self-verified live</div></div>
     </div>
     <div class="q-list">
@@ -947,18 +947,30 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
         <div class="card reveal d7"><span class="k">CI on every push</span><p>GitHub Actions runs the tests, the <b>10,000-case audit (0 failures required)</b> and the browser tests.</p></div>
     </div>
     <p class="bottomline reveal d8" style="bottom:110px">Reproduce it: <b>pytest -v</b> · <b>tools/independent_audit.py</b> · live on <b>Render</b>, redeployed from main</p>
-    <aside class="notes">How do we know the answers are right? First, 664 automated tests: unit tests on the engine, API tests, and Playwright tests that drive a real browser. Second, an independent audit tool that checks 10,000 random cases against a separate implementation. Third, every inverse and every division verifies itself live by multiplying back. We also reproduce the textbook vectors from Stallings chapters 4 and 5 and the FIPS 197 S-box exactly. The code is split into three layers, engine, API and frontend. And on every push, GitHub Actions reruns the tests, the 10,000-case audit, which must have zero failures, and the browser tests.</aside>
+    <aside class="notes">All 665 engine and API tests passed. The independent audit also passed all 10,000 cases, comprising 8,564 randomized examples, 936 edge cases and 500 HTTP checks. We checked 91 cases on the hosted API, including the Chapter 4 product and the Chapter 5 inverse. In the workbench, each successful inverse and division also shows a multiplication check.</aside>
+</section>
+
+<!-- SLIDE 21 · STUDENT TESTING -->
+<section class="slide" data-title="Student testing" data-section="08 · Student testing" data-presenter="Hussein Abbas" data-time="115">
+    <h2 class="h2 reveal d1">Student <em>testing</em></h2>
+    <video controls playsinline preload="metadata" aria-label="Three student testing sessions" poster="assets/student-testing-cover.jpg" style="position:absolute;left:120px;top:262px;width:1184px;height:666px;border-radius:12px;background:#0d1219" src="assets/student-testing.mp4"></video>
+    <div style="position:absolute;left:1370px;right:100px;top:350px">
+        <div class="card reveal d2"><span class="k">Participants</span><h3>Ahmad Zeinedine</h3><p>CSE E1</p>
+        <h3 style="margin-top:35px">Khalil El Kaaki</h3><p>CCE E4<br>Secretary, Cryptography Club at AUB</p>
+        <h3 style="margin-top:35px">Issa Agha</h3><p>MECH E2</p></div>
+    </div>
+    <aside class="notes">Three students tried the lab. We recorded one clip with each of them. Play the full clip with audio, then advance. These sessions show students using the lab. Measuring learning gains would require a separate study.</aside>
 </section>
 
 <!-- =====================================================================
-     SLIDE 21 · LIMITATIONS & NEXT STEPS
+     SLIDE 22 · LIMITATIONS & NEXT STEPS
      ===================================================================== -->
 <section class="slide" data-title="Limitations and next steps" data-section="08 · Outlook" data-presenter="Hussein Abbas" data-time="30">
     <h2 class="h2 reveal d1">Honest limits, <em>clear next steps</em></h2>
     <div class="cols2" style="top:300px">
         <div class="card rose-edge reveal d2"><span class="k" style="color:var(--rose)">Limitations</span>
             <p style="margin-bottom:16px"><b>Not constant-time.</b> Teaching code skips zero bits and branches, so its timing leaks; never use it for real secrets.</p>
-            <p style="margin-bottom:16px"><b>Not yet tested with students.</b> The design follows learning research, but we have no outcome data.</p>
+            <p style="margin-bottom:16px"><b>Learning gains are unmeasured.</b> The three recorded sessions document student use.</p>
             <p><b>Binary ECC is legacy.</b> We present it as context, not best practice.</p></div>
         <div class="card teal-edge reveal d3"><span class="k" style="color:var(--teal)">Next steps</span>
             <p style="margin-bottom:16px"><b>Classroom study:</b> a pre-test / post-test with EECE 455 students.</p>
@@ -969,7 +981,7 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
 </section>
 
 <!-- =====================================================================
-     SLIDE 22 · THANK YOU
+     SLIDE 23 · THANK YOU
      ===================================================================== -->
 <section class="slide" data-title="Thank you, questions" data-presenter="All" data-time="20" data-plain="1">
     <div class="water">x⁵⁷¹</div>
@@ -982,31 +994,31 @@ body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181
 </section>
 
 <!-- =====================================================================
-     SLIDE 23 · BACKUP Q&A 1
+     SLIDE 24 · BACKUP Q&A 1
      ===================================================================== -->
 <section class="slide" data-title="Backup: likely questions (1)" data-section="Backup · Q&amp;A" data-presenter="Whoever is asked" data-time="0">
     <h2 class="h2 reveal d1">If they ask… <em>(1)</em></h2>
     <div class="qa">
         <div class="card reveal d2"><div class="q">Why is addition just XOR?</div><div class="a">Coefficients are mod 2, so <b>1 + 1 = 0</b>: no carries, and adding equals subtracting.</div></div>
         <div class="card reveal d3"><div class="q">Why must m(x) be irreducible?</div><div class="a">If m = f·g, then f·g ≡ 0: <b>zero divisors, no inverses</b>. Example: x⁸ + 1 = (x + 1)(x⁷ + … + 1).</div></div>
-        <div class="card reveal d4"><div class="q">How do you know results are correct?</div><div class="a"><b>Live self-verification</b>, 664 tests, a 10,000-case independent audit, and the textbook vectors.</div></div>
+        <div class="card reveal d4"><div class="q">How do you know results are correct?</div><div class="a"><b>Live self-verification</b>, 665 engine and API tests, a 10,000-case independent audit, and the textbook vectors.</div></div>
         <div class="card reveal d5"><div class="q">What is the complexity?</div><div class="a">Shift-and-XOR and Euclid are <b>O(m²)</b> bit operations; an inverse at 571 bits takes ~70 ms.</div></div>
     </div>
-    <aside class="notes">Backup answers. Addition: coefficients mod 2, 1+1=0. Irreducible: otherwise zero divisors, e.g. x^8+1 = (x+1)(x^7+...+1), so no inverses. Correctness: self-verification, 664 tests, 10,000-case audit, textbook vectors. Complexity: O(m^2) bit operations; about 70 ms for a 571-bit inverse in pure Python.</aside>
+    <aside class="notes">Backup answers. Addition: coefficients mod 2, 1+1=0. Irreducible: otherwise zero divisors, e.g. x^8+1 = (x+1)(x^7+...+1), so no inverses. Correctness: self-verification, 665 engine and API tests, 10,000-case audit, textbook vectors. Complexity: O(m^2) bit operations; about 70 ms for a 571-bit inverse in pure Python.</aside>
 </section>
 
 <!-- =====================================================================
-     SLIDE 24 · BACKUP Q&A 2
+     SLIDE 25 · BACKUP Q&A 2
      ===================================================================== -->
 <section class="slide" data-title="Backup: likely questions (2)" data-section="Backup · Q&amp;A" data-presenter="Whoever is asked" data-time="0">
     <h2 class="h2 reveal d1">If they ask… <em>(2)</em></h2>
     <div class="qa">
         <div class="card reveal d2"><div class="q">NIST deprecated binary curves. Why still binary fields?</div><div class="a">For <b>interoperability</b>, not a break. GF(2⁸) and GF(2¹²⁸) run AES, XTS and GCM, and <b>HQC</b> (2025) uses binary polynomials.</div></div>
         <div class="card reveal d3"><div class="q">Is it safe for real encryption?</div><div class="a"><b>No.</b> It is not constant-time, by design: transparency first. We state this on the platform.</div></div>
-        <div class="card reveal d4"><div class="q">Can the AI guide make things up?</div><div class="a">It answers from <b>73 vetted entries</b> first; calculations use the <b>real engine</b>; AI is only an optional, grounded fallback.</div></div>
+        <div class="card reveal d4"><div class="q">Can the AI guide make things up?</div><div class="a"><b>Exact arithmetic</b> uses the engine. OpenAI explanations can make mistakes. Check worked results in the Calculator.</div></div>
         <div class="card reveal d5"><div class="q">Why Python integers?</div><div class="a">They are <b>arbitrary-precision bitmasks</b>: XOR and shifts are native, so 571-bit values need no extra library.</div></div>
     </div>
-    <aside class="notes">Backup answers. Deprecation: SP 800-186 deprecated binary curves for interoperability; binary fields remain in AES, XTS, GCM and HQC. Safety: not constant-time, educational only. AI guide: knowledge base first, real engine for math, AI only as a grounded fallback. Python ints: arbitrary precision, native XOR and shift.</aside>
+    <aside class="notes">Backup answers. Deprecation: SP 800-186 deprecated binary curves for interoperability; binary fields remain in AES, XTS, GCM and HQC. Safety: not constant-time, educational only. The Guide uses the engine for exact math and OpenAI for contextual explanations. Check generated advice against the workbench. Python ints: arbitrary precision, native XOR and shift.</aside>
 </section>
 
 </main>
@@ -1097,6 +1109,7 @@ class SlidePresentation {
     setupNav() {
         document.addEventListener('keydown', e => {
             if (e.target.isContentEditable || e.target.tagName === 'INPUT') return;
+            if (e.target.tagName === 'VIDEO' && [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
             if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
             else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
             else if (e.key === 'Home') this.show(0);
@@ -1124,6 +1137,7 @@ class SlidePresentation {
     /* --- Show a slide, trigger its animations, sync notes and the presenter window --- */
     show(i) {
         i = Math.max(0, Math.min(i, this.slides.length - 1));
+        if (this.current !== i) this.slides[this.current].querySelector('video')?.pause();
         this.current = i;
         this.slides.forEach((s, k) => { s.classList.toggle('active', k === i); s.classList.toggle('visible', k === i); });
         this.animateCounters(this.slides[i]);
