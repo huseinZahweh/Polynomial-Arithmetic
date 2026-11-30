@@ -26,18 +26,24 @@ def test_opening_the_calculator_link_starts_at_the_top(page):
     expect(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
 
 
-def test_automatic_tour_stays_open_and_reopens_on_page_entry(page):
+def test_walkthrough_opens_only_when_requested(page):
     panel = page.locator("#page-tour")
+    trigger = page.get_by_role("button", name="Tutorial tour", exact=True)
     page.locator("#poly-a").click()
-    expect(panel).to_be_visible()
+    expect(panel).to_be_hidden()
     expect(page.locator(".tour-arrow")).to_be_in_viewport(ratio=1)
+    trigger.focus()
+    trigger.press("Enter")
+    expect(panel).to_be_visible()
+    expect(trigger).to_have_attribute("aria-expanded", "true")
     page.locator("#tour-next").click()
     expect(page.locator(".setting.tour-highlight")).to_be_visible()
     expect(page.locator(".tour-frame .tour-arrow")).to_be_visible()
     page.locator("#tour-close").click()
     expect(panel).to_be_hidden()
     page.locator('[data-lab-tab="calculator"]').click()
-    expect(panel).to_be_visible()
+    expect(panel).to_be_hidden()
+    expect(trigger).to_have_attribute("aria-expanded", "false")
     expect(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
     expect(page.locator(".tour-arrow")).to_be_in_viewport(ratio=1)
 
@@ -49,6 +55,8 @@ def test_default_arrow_visible_after_returning_to_scrolled_page(page, live_url, 
     arrow = page.locator(".tour-arrow")
     for navigation in ["reload", "back"]:
         expect(arrow).to_be_in_viewport(ratio=1)
+        expect(page.locator("#page-tour")).to_be_hidden()
+        page.locator("#tutorial-open").click()
         page.get_by_role("button", name="Close walkthrough").click()
         page.evaluate("window.scrollTo({top: document.body.scrollHeight, behavior: 'instant'})")
         page.wait_for_function("scrollY > 300")
@@ -60,20 +68,30 @@ def test_default_arrow_visible_after_returning_to_scrolled_page(page, live_url, 
         expect(arrow).to_be_in_viewport(ratio=1)
 
 
-def test_mobile_tour_starts_on_entry_reload_and_history_navigation(page, live_url):
+def test_mobile_tour_waits_for_activation_on_entry_reload_and_history_navigation(page, live_url):
     page.set_viewport_size({"width": 390, "height": 840})
     page.goto(live_url + "#lessons/inverse")
     title = page.locator("#tour-title")
     lessons = page.locator('[data-lab-view="lessons"] h1').inner_text()
-    expect(title).to_have_text(lessons)
+    panel = page.locator("#page-tour")
+    trigger = page.locator("#tutorial-open")
+    expect(panel).to_be_hidden()
     expect(page.locator(".tour-arrow")).to_be_in_viewport()
+    trigger.click()
+    expect(title).to_have_text(lessons)
     page.get_by_role("button", name="Close walkthrough").click()
     expect(page.locator("#page-tour")).to_be_hidden()
     page.reload()
+    expect(panel).to_be_hidden()
+    trigger.click()
     expect(title).to_have_text(lessons)
     page.get_by_role("link", name="Calculator", exact=True).click()
+    expect(panel).to_be_hidden()
+    trigger.click()
     expect(title).to_have_text(page.locator("#page-title").inner_text())
     page.go_back()
+    expect(panel).to_be_hidden()
+    trigger.click()
     expect(title).to_have_text(lessons)
     page.keyboard.press("Escape")
     expect(page.locator(".tour-arrow")).to_be_hidden()
@@ -84,6 +102,10 @@ def test_tours_outline_the_tutorial_button_and_visit_each_visible_target_once(pa
     for view in ["home", "calculator", "lessons", "visual", "game", "modulus", "applications"]:
         page.goto(live_url + "#" + view)
         expect(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
+        expect(page.locator("#page-tour")).to_be_hidden()
+        expect(page.locator("#tutorial-open .tour-arrow")).to_be_in_viewport()
+        page.locator("#tutorial-open").click()
+        expect(page.locator("#page-tour")).to_be_visible()
         expect(page.locator("#page-tour")).to_have_css("outline-style", "solid")
         expect(page.locator("#tour-title")).to_have_text(page.locator(f'[data-lab-view="{view}"] h1').inner_text())
         seen = []
@@ -161,7 +183,6 @@ def test_guide_formats_math_in_saved_replies(page):
     page.evaluate("""text => sessionStorage.setItem('ffl-guide-log-v1',
         JSON.stringify([{role: 'assistant', text}]))""", text)
     page.reload()
-    page.locator("#tour-close").click()
     page.locator("#guide-launcher").click()
     bubble = page.locator(".guide-bubble").last
     assert bubble.text_content() == "The elements are {0, 1, x, x+1}. So x · x = x2."
@@ -219,7 +240,6 @@ def test_huge_operand_validates_calculates_and_summarizes(page):
 
 
 def test_guide_answers_navigates_and_runs_calculations(page):
-    page.locator("#tour-close").click()
     page.locator("#guide-launcher").click()
     expect(page.locator("#guide-panel")).to_be_visible()
     expect(page.locator("#guide-log")).to_contain_text("Lab Guide")
@@ -256,7 +276,6 @@ def test_guide_answers_navigates_and_runs_calculations(page):
 
 
 def test_guide_fill_action_runs_the_sbox_and_conversation_survives_reload(page):
-    page.locator("#tour-close").click()
     page.locator("#guide-launcher").click()
     page.locator("#guide-input").fill("S-box of 53")
     page.locator("#guide-input").press("Enter")
@@ -266,7 +285,6 @@ def test_guide_fill_action_runs_the_sbox_and_conversation_survives_reload(page):
     expect(page.locator("#aes-result")).to_be_visible()
     expect(page.locator("#aes-byte")).to_have_value("53")
     page.reload()
-    page.locator("#tour-close").click()
     page.locator("#guide-launcher").click()
     expect(page.locator("#guide-log")).to_contain_text("S-box(53) = ED")
     page.locator("#guide-clear").click()

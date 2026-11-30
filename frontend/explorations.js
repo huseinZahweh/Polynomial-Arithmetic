@@ -246,13 +246,13 @@ function renderPointDisplay(pt, mDeg, label) {
  * `#modulus`, `#applications`, plus legacy `#aes` redirect) and attach the
  * gliding active tab pill to `.lab-nav`.
  *
- * @param {(view: HTMLElement) => void} startTour - Start the tour after rendering the selected page.
+ * @param {(view: HTMLElement) => void} startTour - Show the tour button hint after rendering the selected page.
  * @param {(lessonSlug?: string) => void} [onLessonRoute] - Callback invoked on `#lessons`.
  * @param {(forcedSubTab?: string) => void} [onApplicationsRoute] - Callback invoked on `#applications`.
  * @param {(viewName: string) => void} [onViewChange] - Callback invoked on every view change.
  */
 function setupNavigation(startTour, onLessonRoute, onApplicationsRoute, onViewChange) {
-  // Every page opens its tour at the heading, including a restored history entry.
+  // Start each page at the top, including a restored history entry.
   window.history.scrollRestoration = "manual";
   const nav = document.querySelector(".lab-nav");
   const tabs = Array.from(document.querySelectorAll("[data-lab-tab]"));

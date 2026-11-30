@@ -123,7 +123,7 @@ const walkthroughs = {
 /**
  * Wire up the floating `#page-tour` walkthrough panel, keyboard Escape handler, and event listeners.
  *
- * @returns {(view: HTMLElement) => void} Start the walkthrough for a newly opened page.
+ * @returns {(view: HTMLElement) => void} Highlight the tour button for a newly opened page.
  */
 export function setupPageTour() {
   const panel = document.getElementById("page-tour");
@@ -209,6 +209,23 @@ export function setupPageTour() {
     }
   }
 
+  function highlightTarget(target, scroll = false) {
+    if (highlight !== target) {
+      highlight?.classList.remove("tour-highlight");
+      highlight = target;
+      target.classList.add("tour-highlight");
+    }
+    if (scroll) {
+      const details = target.closest("details");
+      if (details) details.open = true;
+      const behavior = reducedMotion.matches ? "instant" : "smooth";
+      if (target === trigger) window.scrollTo({ top: 0, behavior });
+      else target.scrollIntoView({ block: "start", behavior });
+    }
+    positionFrame();
+    frame.hidden = false;
+  }
+
   function showStep(scroll = true) {
     const { target, label, detail } = steps[index];
     if (scroll && highlight && highlight !== target && !reducedMotion.matches) {
@@ -220,24 +237,13 @@ export function setupPageTour() {
       );
     }
     if (highlight !== target) {
-      highlight?.classList.remove("tour-highlight");
-      highlight = target;
-      target.classList.add("tour-highlight");
       setMathText(heading, label);
       setMathText(description, detail);
     }
     progress.textContent = walkthroughs[page.dataset.labView].name + " · " + (index + 1) + " / " + steps.length;
     previous.disabled = index === 0;
     next.textContent = index === steps.length - 1 ? "Done" : "Next";
-    if (scroll) {
-      const details = target.closest("details");
-      if (details) details.open = true;
-      const behavior = reducedMotion.matches ? "instant" : "smooth";
-      if (target === trigger) window.scrollTo({ top: 0, behavior });
-      else target.scrollIntoView({ block: "start", behavior });
-    }
-    positionFrame();
-    frame.hidden = false;
+    highlightTarget(target, scroll);
   }
 
   function refresh() {
@@ -259,26 +265,24 @@ export function setupPageTour() {
     resize.disconnect();
     cancelAnimationFrame(refreshId);
     panel.hidden = frame.hidden = true;
-    panel.removeAttribute("data-guided");
+    trigger.setAttribute("aria-expanded", "false");
     highlight?.classList.remove("tour-highlight");
     highlight = undefined;
     if (restoreFocus) trigger.focus({ preventScroll: true });
   }
 
-  function start(view, manual) {
+  trigger.addEventListener("click", () => {
     close(false);
-    page = view;
     concepts.hidden = page.dataset.labView !== "calculator";
     steps = visibleSteps();
     index = 0;
-    panel.toggleAttribute("data-guided", manual);
     panel.hidden = false;
-    showStep(manual);
+    trigger.setAttribute("aria-expanded", "true");
+    showStep();
     observer.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "aria-selected"] });
     resize.observe(page);
-    if (manual) heading.focus({ preventScroll: true });
-  }
-  trigger.addEventListener("click", () => start(document.querySelector("[data-lab-view]:not([hidden])"), true));
+    heading.focus({ preventScroll: true });
+  });
   previous.addEventListener("click", () => {
     if (index > 0) index--;
     showStep();
@@ -287,7 +291,6 @@ export function setupPageTour() {
   next.addEventListener("click", () => {
     if (index === steps.length - 1) close();
     else {
-      panel.setAttribute("data-guided", "");
       index++;
       showStep();
     }
@@ -305,5 +308,9 @@ export function setupPageTour() {
       close();
     }
   });
-  return view => start(view, false);
+  return view => {
+    close(false);
+    page = view;
+    highlightTarget(trigger);
+  };
 }

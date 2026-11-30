@@ -390,6 +390,8 @@ def test_experiment_tour_tracks_the_active_view_and_result(
         tutorial.click()
         page.get_by_role("link", name="Calculator", exact=True).click()
         check(page.locator("#tutorial-open.tour-highlight")).to_be_visible()
+        check(page.locator("#page-tour")).to_be_hidden()
+        tutorial.click()
         check(page.locator("#tour-progress")).to_contain_text("Calculator walkthrough · 1 /")
         browser.close()
 
