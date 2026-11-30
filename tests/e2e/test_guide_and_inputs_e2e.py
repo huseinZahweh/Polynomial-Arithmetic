@@ -26,6 +26,22 @@ def test_opening_the_calculator_link_starts_at_the_top(page):
     expect(page.locator("#page-title.tour-highlight")).to_be_visible()
 
 
+def test_automatic_tour_stays_open_and_reopens_on_page_entry(page):
+    panel = page.locator("#page-tour")
+    page.locator("#poly-a").click()
+    expect(panel).to_be_visible()
+    expect(page.locator("#tutorial-open .tour-arrow")).to_be_in_viewport(ratio=1)
+    page.locator("#tour-next").click()
+    expect(page.locator(".setting.tour-highlight")).to_be_visible()
+    expect(page.locator(".tour-frame .tour-arrow")).to_be_visible()
+    page.locator("#tour-close").click()
+    expect(panel).to_be_hidden()
+    page.locator('[data-lab-tab="calculator"]').click()
+    expect(panel).to_be_visible()
+    expect(page.locator("#page-title.tour-highlight")).to_be_visible()
+    expect(page.locator("#tutorial-open .tour-arrow")).to_be_in_viewport(ratio=1)
+
+
 @pytest.mark.parametrize("width,height", [(390, 840), (1280, 900)])
 def test_default_arrow_visible_after_returning_to_scrolled_page(page, live_url, width, height):
     page.set_viewport_size({"width": width, "height": height})
@@ -73,8 +89,12 @@ def test_tours_start_at_heading_and_visit_each_visible_target_once(page, live_ur
             expect(target).to_be_visible()
             expect(page.locator(".tour-arrow")).to_be_visible()
             arrow = page.locator(".tour-arrow").bounding_box()
-            box = target.bounding_box()
-            assert abs(arrow["y"] + arrow["height"] - box["y"]) <= 8
+            if seen:
+                box = target.bounding_box()
+                assert abs(arrow["y"] + arrow["height"] - box["y"]) <= 8
+            else:
+                box = page.locator("#tutorial-open").bounding_box()
+                assert abs(arrow["y"] - (box["y"] + box["height"])) <= 8
             assert box["x"] <= arrow["x"] + arrow["width"] / 2 <= box["x"] + box["width"]
             identity = target.evaluate("el => el.id || el.tagName + '.' + el.className")
             assert identity not in seen, (view, identity)

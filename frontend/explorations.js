@@ -296,6 +296,14 @@ function setupNavigation(startTour, onLessonRoute, onApplicationsRoute, onViewCh
     if (focus) selected.querySelector("h1")?.focus({ preventScroll: true });
     startTour(selected);
   }
+  // Following the current tab again doesn't fire hashchange.
+  nav.addEventListener("click", event => {
+    const tab = event.target.closest("[data-lab-tab]");
+    if (tab?.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      selectView(true);
+    }
+  });
   window.addEventListener("hashchange", () => selectView(true));
   window.addEventListener("pageshow", event => {
     if (event.persisted) selectView(false);

@@ -140,6 +140,7 @@ export function setupPageTour() {
   frame.setAttribute("aria-hidden", "true");
   const arrow = document.createElement("span");
   arrow.className = "tour-arrow";
+  arrow.setAttribute("aria-hidden", "true");
   frame.append(arrow);
   const layer = document.createElement("div");
   layer.className = "tour-layer";
@@ -161,7 +162,6 @@ export function setupPageTour() {
   let highlight;
   let refreshId;
   let panelTransition;
-  let automaticIntro = false;
 
   function visibleSteps() {
     const view = page.dataset.labView;
@@ -236,12 +236,13 @@ export function setupPageTour() {
   const observer = new MutationObserver(refresh);
   const resize = new ResizeObserver(refresh);
   function close(restoreFocus = true) {
-    automaticIntro = false;
     panelTransition?.cancel();
     observer.disconnect();
     resize.disconnect();
     cancelAnimationFrame(refreshId);
     panel.hidden = frame.hidden = true;
+    panel.removeAttribute("data-guided");
+    frame.append(arrow);
     highlight?.classList.remove("tour-highlight");
     highlight = undefined;
     if (restoreFocus) trigger.focus({ preventScroll: true });
@@ -249,34 +250,31 @@ export function setupPageTour() {
 
   function start(view, manual) {
     close(false);
-    automaticIntro = !manual;
     page = view;
     concepts.hidden = page.dataset.labView !== "calculator";
     steps = visibleSteps();
     index = 0;
+    panel.toggleAttribute("data-guided", manual);
     panel.hidden = false;
+    if (!manual) trigger.append(arrow);
     showStep(manual);
     observer.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "aria-selected"] });
     resize.observe(page);
     if (manual) heading.focus({ preventScroll: true });
   }
   trigger.addEventListener("click", () => start(document.querySelector("[data-lab-view]:not([hidden])"), true));
-  // Choosing a page control skips the automatic invitation. Once the user selects
-  // Next, they can operate the highlighted tools without ending their walkthrough.
-  document.addEventListener("click", event => {
-    if (automaticIntro && page.contains(event.target) && event.target.closest("a[href], button, input, select, textarea, label, summary")) {
-      close(false);
-    }
-  }, true);
   previous.addEventListener("click", () => {
     if (index > 0) index--;
     showStep();
     if (previous.disabled) next.focus({ preventScroll: true });
   });
   next.addEventListener("click", () => {
-    automaticIntro = false;
     if (index === steps.length - 1) close();
     else {
+      if (!panel.hasAttribute("data-guided")) {
+        panel.setAttribute("data-guided", "");
+        frame.append(arrow);
+      }
       index++;
       showStep();
     }

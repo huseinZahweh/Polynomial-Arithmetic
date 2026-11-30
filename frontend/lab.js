@@ -539,7 +539,7 @@ async function calculate({ reveal = false } = {}) {
     result = data;
     renderResult();
     traceView.show(data.trace, data.initial_reduction);
-    if (reveal && $("page-tour").hidden && !$("result").closest("[hidden]")) {
+    if (reveal && !$("page-tour").hasAttribute("data-guided") && !$("result").closest("[hidden]")) {
       $("result-title").focus({ preventScroll: true });
       $("result").scrollIntoView({ block: "start" });
     }
