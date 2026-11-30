@@ -66,9 +66,10 @@ When you open a page, an arrow points to **Tutorial tour**. Select the button to
   * **Knows where you are:** it explains *"my result"* from the current Calculator state and adapts its suggested questions to the page.
   * **Takes you there:** every answer has buttons that open the right view, Applications tab or lesson and highlight the control, fill and run a form, or load a calculation into the Calculator.
   * The conversation persists across pages. Enter sends, Esc closes, and on phones it opens as a bottom sheet. Optional AI mode handles open-ended questions (see above).
-* **Field Quest (`#game`), a learning game:**
+* **Field Quest (`#game`), a learning game with three modes:**
   * **Bit Vault**: 12 puzzle levels. Turn the current value into the vault code using real field moves (⊕ key, × x, × constant, x^-1, the AES affine step). Every move prints its math, including the overflow reduction by m(x). Levels run from XOR in GF(2^4) to xtime, MixColumns and the S-box in GF(2^8).
   * **Stars and hints**: par is the true minimum number of moves, found by breadth-first search. Earn 3 stars by matching it. **Hint** shows the best next move, levels unlock in order, and progress is saved in the browser. Keys 1-4 play moves, U undoes, H gives a hint.
+  * **Bit Runner**: a 2D game. A robot carries a 4-bit value in GF(2^4); press **⊕ key** (1) or **× x** (2) to make its bits match each gate before the gate arrives. The first gates teach XOR, then × x with reduction, then two-move gates that get faster. Three crashes end the run; every move prints its math and the best score is saved.
   * **Lightning Round**: a 60-second quiz on XOR, × x with overflow, notation, degree, inverses, irreducibility and AES xtime, with streak multipliers, a practice mode, a saved best score, and a review of every mistake with its explanation.
 * **Operands of any size with live validation:** The operand boxes are auto-growing text areas that accept up to **4,194,304 bits** (8 million characters).
   * Paste grouped or multi-line hex/binary: spaces and line breaks are ignored. Enter calculates, and Shift+Enter adds a line.
@@ -188,6 +189,7 @@ Polynomial-Arithmetic/
 │   ├── tour.js
 │   ├── assistant.js                  # Lab Guide chat panel, Markdown renderer & action runner
 │   ├── game.js                       # Field Quest: Bit Vault puzzles (BFS par, hints) & Lightning Round quiz
+│   ├── runner.js                     # Field Quest: Bit Runner 2D game (canvas; XOR and × x gates in GF(2^4))
 │   ├── game.css                      # Field Quest styles
 │   ├── assistant.css                 # Lab Guide styles (launcher, panel, bottom sheet on phones)
 │   └── refinements.css               # Any-size operand boxes, validation feedback, mobile fixes

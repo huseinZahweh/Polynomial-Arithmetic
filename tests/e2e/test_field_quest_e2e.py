@@ -123,3 +123,108 @@ def test_game_fits_a_phone(browser, live_url):
     grid = page.locator(".fq-level-grid").bounding_box()
     assert grid["height"] < 90, "levels are one compact swipeable row on phones"
     assert not page.errors
+
+
+# --------------------------------------------------------------------------- #
+# Bit Runner                                                                  #
+# --------------------------------------------------------------------------- #
+def _runner_state(page):
+    """Read the robot's value, the gate's target and the XOR key from the page."""
+    label = page.locator(".fq-runner-canvas").get_attribute("aria-label")
+    current, target = re.findall(r"[01]{4}", label)
+    key = re.search(r"⊕ ([01]{4})", page.locator(".fq-runner-move").first.inner_text()).group(1)
+    return int(current, 2), int(target, 2), int(key, 2)
+
+
+def _solve(current, target, key):
+    """Shortest list of keys ("1" = XOR key, "2" = × x) turning current into target in GF(2^4)."""
+    def step(move, v):
+        if move == "1":
+            return v ^ key
+        v <<= 1
+        return v ^ 0x13 if v >> 4 else v
+    frontier, seen = [(current, "")], {current}
+    while frontier:
+        value, path = frontier.pop(0)
+        if value == target:
+            return path
+        for move in "12":
+            nxt = step(move, value)
+            if nxt not in seen:
+                seen.add(nxt)
+                frontier.append((nxt, path + move))
+    raise AssertionError("unreachable gate")
+
+
+def test_bit_runner_gate_math(browser, live_url):
+    page = open_game(browser, live_url)
+    result = page.evaluate("""async () => {
+        const { makeGate, runnerMove } = await import('./runner.js');
+        const out = { same: 0, plans: new Set(), shift: runnerMove('mulx', 0b1001, 0).value, xor: runnerMove('xor', 0b0101, 0b1001).value };
+        for (let i = 0; i < 400; i += 1) {
+            const v = 1 + (i % 15), g = makeGate(v, i % 12);
+            if (g.target === v) out.same += 1;
+            out.plans.add(g.moves);
+        }
+        out.plans = [...out.plans].sort();
+        return out;
+    }""")
+    assert result["same"] == 0, "every gate needs at least one move"
+    assert result["plans"] == [1, 2]
+    assert result["shift"] == 0b0001, "1001 × x = 10010, then XOR 10011 gives 0001"
+    assert result["xor"] == 0b1100
+
+
+def test_bit_runner_pass_crash_pause_and_game_over(browser, live_url):
+    page = open_game(browser, live_url)
+    page.locator("#fq-tab-runner").click()
+    expect(page.locator("#fq-runner-panel")).to_be_visible()
+    expect(page.locator(".fq-runner-overlay h2")).to_have_text("Run, robot, run!")
+    expect(page.locator(".fq-runner-move").first).to_be_disabled()
+    page.get_by_role("button", name="Start running").click()
+
+    # Solve the first gate with real field moves; the log explains the math.
+    current, target, key = _runner_state(page)
+    for move in _solve(current, target, key):
+        page.keyboard.press(move)
+    expect(page.locator(".fq-runner-log")).to_contain_text("⊕")
+    expect(page.locator(".fq-runner-score")).to_contain_text(re.compile(r"Score [1-9]\d*"), timeout=15000)
+    expect(page.locator(".fq-runner-hearts")).to_have_text("♥♥♥")
+
+    # Undo restores the value; Space pauses and resumes.
+    current, _, _ = _runner_state(page)
+    page.keyboard.press("1")
+    page.locator(".fq-runner-undo").click()
+    assert _runner_state(page)[0] == current
+    page.keyboard.press("Space")
+    expect(page.locator(".fq-runner-overlay h2")).to_have_text("Paused")
+    page.get_by_role("button", name="Resume").click()
+    expect(page.locator(".fq-runner-overlay")).to_be_hidden()
+
+    # Doing nothing crashes: a heart is lost and the log names the needed value.
+    expect(page.locator(".fq-runner-hearts")).to_have_text("♥♥♡", timeout=15000)
+    expect(page.locator(".fq-runner-log")).to_contain_text("Crash! The gate needed")
+
+    # Leaving the tab pauses the run instead of crashing in the background.
+    page.locator("#fq-tab-vault").click()
+    page.locator("#fq-tab-runner").click()
+    expect(page.locator(".fq-runner-overlay h2")).to_have_text("Paused")
+    page.get_by_role("button", name="Resume").click()
+
+    # Two more crashes end the run; the best score is saved.
+    expect(page.locator(".fq-runner-overlay h2")).to_have_text("Game over", timeout=30000)
+    assert int(page.evaluate("localStorage.getItem('ffl-bit-runner-best-v1')")) > 0
+    page.get_by_role("button", name="Play again").click()
+    expect(page.locator(".fq-runner-hearts")).to_have_text("♥♥♥")
+    assert not page.errors
+
+
+def test_bit_runner_fits_a_phone(browser, live_url):
+    page = open_game(browser, live_url, width=360)
+    page.locator("#fq-tab-runner").click()
+    expect(page.locator(".fq-runner-canvas")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.get_by_role("button", name="Start running").click()
+    page.locator(".fq-runner-move").first.click()
+    expect(page.locator(".fq-runner-log")).to_contain_text("⊕")
+    assert not page.errors

@@ -86,8 +86,8 @@ const walkthroughs = {
   game: {
     name: "Field Quest walkthrough",
     steps: [
-      [".fq-tabs", "Two ways to play",
-        "Bit Vault is a puzzle about field moves. Lightning Round is a 60-second quiz. Your stars and best score are saved in this browser."],
+      [".fq-tabs", "Three ways to play",
+        "Bit Vault is a puzzle about field moves. Bit Runner is a 2D game: match each gate's bits with XOR and × x before it arrives. Lightning Round is a 60-second quiz. Your stars and best scores are saved in this browser."],
       [".fq-levels", "Pick a level",
         "12 levels go from XOR in GF(2^4) up to xtime, MixColumns and the S-box in the AES field. Each level unlocks the next, and stars show how close you came to par."],
       [".fq-states", "Current value vs. vault code",
@@ -152,7 +152,7 @@ export function setupPageTour() {
     calculator: "Choose a field, enter polynomials, and follow the arithmetic from inputs to a verified result.",
     lessons: "Work through seven lessons in order or choose a topic. Each section combines an explanation, worked examples, and a self-check.",
     visual: "Explore how bits represent a field element, then watch those bits change during a calculation.",
-    game: "Practice field operations by solving Bit Vault puzzles or answering Lightning Round questions.",
+    game: "Practice field operations by solving Bit Vault puzzles, running Bit Runner, or answering Lightning Round questions.",
     modulus: "Test whether a polynomial defines a finite field and inspect the evidence behind the verdict.",
     applications: "Explore how finite-field arithmetic is used in disk encryption, elliptic curves, authentication, and the AES S-box.",
   };
@@ -178,7 +178,8 @@ export function setupPageTour() {
       entries.push(["#" + tab + "-form", "Set up the experiment", "Enter the inputs or load an example, then run the experiment to see the results."],
         ["#" + result, "Read the results", explanation]);
     } else if (view === "game") {
-      entries.push([".fq-quiz", "Play the Lightning Round", "Choose timed play or practice. Answer questions, get feedback, and review your mistakes."]);
+      entries.push([".fq-quiz", "Play the Lightning Round", "Choose timed play or practice. Answer questions, get feedback, and review your mistakes."],
+        [".fq-runner", "Run with Bit Runner", "Press ⊕ key (1) or × x (2) to make the robot's bits match the gate before it arrives. Every move shows its math below the track."]);
     }
     const controls = entries.map(([selector, label, detail]) => ({ target: page.querySelector(selector), label, detail }))
       .filter(({ target }) => target?.getClientRects().length);

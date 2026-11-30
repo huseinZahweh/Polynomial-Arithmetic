@@ -1,11 +1,12 @@
 /**
  * @fileoverview Field Quest: a learning game for GF(2^m) arithmetic (view `#game`).
  *
- * Two modes, both running fully in the browser:
+ * Three modes, all running fully in the browser:
  *   - **Bit Vault**: a puzzle. Turn the current value into the vault code using field moves
  *     (XOR a key, multiply by x, multiply by a constant, invert, AES affine step). Every move
  *     prints the exact math, including the overflow reduction by m(x). Par is the true minimum
  *     number of moves, found by breadth-first search over the field's elements.
+ *   - **Bit Runner** (`runner.js`): a 2D runner; match each gate's bits with XOR and × x in time.
  *   - **Lightning Round**: a 60-second multiple-choice quiz (XOR, multiply-by-x, notation,
  *     degree, inverses, irreducibility, AES xtime) with streak multipliers and a mistake review.
  *
@@ -13,6 +14,7 @@
  */
 
 import { setMathText } from "./notation.js";
+import { setupRunner } from "./runner.js";
 
 const STORE_KEY = "ffl-field-quest-v1";
 const QUIZ_SECONDS = 60;
@@ -777,44 +779,54 @@ export function setupGame() {
   const tabs = el("div", "segments fq-tabs");
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", "Field Quest modes");
-  const vaultTab = el("button", "", "🔐 Bit Vault");
-  const quizTab = el("button", "", "⚡ Lightning Round");
-  const vaultPanel = el("div", "fq-panel");
-  const quizPanel = el("div", "fq-panel");
-  vaultPanel.id = "fq-vault-panel";
-  quizPanel.id = "fq-quiz-panel";
-  for (const [tab, panel, id] of [[vaultTab, vaultPanel, "fq-tab-vault"], [quizTab, quizPanel, "fq-tab-quiz"]]) {
+  // Three modes: [name, tab label, panel id, tab id].
+  const MODES = [
+    ["vault", "🔐 Bit Vault", "fq-vault-panel", "fq-tab-vault"],
+    ["runner", "🏃 Bit Runner", "fq-runner-panel", "fq-tab-runner"],
+    ["quiz", "⚡ Lightning Round", "fq-quiz-panel", "fq-tab-quiz"],
+  ];
+  const tabsByMode = {};
+  const panelsByMode = {};
+  for (const [name, label, panelId, tabId] of MODES) {
+    const tab = el("button", "", label);
+    const panel = el("div", "fq-panel");
     tab.type = "button";
-    tab.id = id;
+    tab.id = tabId;
+    panel.id = panelId;
     tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-controls", panel.id);
+    tab.setAttribute("aria-controls", panelId);
     panel.setAttribute("role", "tabpanel");
-    panel.setAttribute("aria-labelledby", id);
+    panel.setAttribute("aria-labelledby", tabId);
+    tabs.append(tab);
+    tabsByMode[name] = tab;
+    panelsByMode[name] = panel;
   }
-  tabs.append(vaultTab, quizTab);
-  root.append(tabs, vaultPanel, quizPanel, live);
+  root.append(tabs, ...Object.values(panelsByMode), live);
 
-  const vault = setupVault(vaultPanel, progress, announce);
-  const quiz = setupLightning(quizPanel, progress, announce);
+  const vault = setupVault(panelsByMode.vault, progress, announce);
+  const quiz = setupLightning(panelsByMode.quiz, progress, announce);
+  const runner = setupRunner(panelsByMode.runner, announce);
+  const handlers = { vault, quiz, runner };
   let mode = "vault";
 
   function select(next) {
     mode = next;
-    vaultPanel.hidden = mode !== "vault";
-    quizPanel.hidden = mode !== "quiz";
-    for (const [tab, name] of [[vaultTab, "vault"], [quizTab, "quiz"]]) {
-      tab.setAttribute("aria-selected", String(mode === name));
-      tab.setAttribute("aria-pressed", String(mode === name));
-      tab.tabIndex = mode === name ? 0 : -1;
+    for (const [name] of MODES) {
+      panelsByMode[name].hidden = mode !== name;
+      tabsByMode[name].setAttribute("aria-selected", String(mode === name));
+      tabsByMode[name].setAttribute("aria-pressed", String(mode === name));
+      tabsByMode[name].tabIndex = mode === name ? 0 : -1;
     }
-    if (mode === "vault") quiz.stop();
+    if (mode !== "quiz") quiz.stop();
+    if (mode !== "runner") runner.stop();
   }
-  vaultTab.addEventListener("click", () => select("vault"));
-  quizTab.addEventListener("click", () => select("quiz"));
+  for (const [name] of MODES) tabsByMode[name].addEventListener("click", () => select(name));
   tabs.addEventListener("keydown", event => {
     if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      select(mode === "vault" ? "quiz" : "vault");
-      (mode === "vault" ? vaultTab : quizTab).focus();
+      const order = MODES.map(([name]) => name);
+      const step = event.key === "ArrowRight" ? 1 : order.length - 1;
+      select(order[(order.indexOf(mode) + step) % order.length]);
+      tabsByMode[mode].focus();
     }
   });
   select("vault");
@@ -823,13 +835,15 @@ export function setupGame() {
     const view = root.closest("[data-lab-view]");
     if (!view || view.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.closest("input, textarea, select, dialog, #guide-panel")) return;
-    const handled = mode === "vault" ? vault.onKey(event) : quiz.onKey(event);
+    // Let Space activate a focused button (tabs, Start) everywhere except inside the runner.
+    if (event.key === " " && event.target.closest("button") && !(mode === "runner" && event.target.closest(".fq-runner"))) return;
+    const handled = handlers[mode].onKey(event);
     if (handled) event.preventDefault();
   });
 
   return {
     onViewChange(view) {
-      if (view !== "game") quiz.stop();
+      if (view !== "game") { quiz.stop(); runner.stop(); }
       else vault.refresh();
     },
   };

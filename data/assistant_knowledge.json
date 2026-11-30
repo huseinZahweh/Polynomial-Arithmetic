@@ -1587,9 +1587,13 @@
         "score",
         "practice",
         "gamified",
-        "compete"
+        "compete",
+        "bit runner",
+        "runner",
+        "robot",
+        "2d game"
       ],
-      "answer": "**Field Quest** is the lab's learning game, with two modes:\n- **Bit Vault**: a puzzle. Turn the current value into the vault code using field moves (⊕ key, × x, × k, x^-1). Every move explains the math, including what happens when a shift overflows and m(x) is XORed in. 12 levels go from GF(2^4) up to the AES field. Earn 3 stars by matching the minimum number of moves.\n- **Lightning Round**: a 60-second quiz on XOR, multiply-by-x, notation, inverses and irreducibility, with streak bonuses and a review of your mistakes at the end.\n\nYour stars and best score are saved in the browser.",
+      "answer": "**Field Quest** is the lab's learning game, with three modes:\n- **Bit Vault**: a puzzle. Turn the current value into the vault code using field moves (⊕ key, × x, × k, x^-1). Every move explains the math, including what happens when a shift overflows and m(x) is XORed in. 12 levels go from GF(2^4) up to the AES field. Earn 3 stars by matching the minimum number of moves.\n- **Bit Runner**: a 2D game. A robot carries a 4-bit value in GF(2^4); match each gate's bits with **⊕ key** and **× x** before the gate arrives. Three crashes end the run.\n- **Lightning Round**: a 60-second quiz on XOR, multiply-by-x, notation, inverses and irreducibility, with streak bonuses and a review of your mistakes at the end.\n\nYour stars and best score are saved in the browser.",
       "actions": [
         {
           "type": "navigate",
@@ -1630,6 +1634,37 @@
       "followups": [
         "How does Shift-and-XOR work?",
         "How does Lightning Round work?"
+      ]
+    },
+    {
+      "id": "game-runner",
+      "category": "howto",
+      "title": "How do I play Bit Runner?",
+      "keywords": [
+        "bit runner",
+        "runner",
+        "robot",
+        "gate",
+        "gates",
+        "run",
+        "2d",
+        "arcade",
+        "hearts",
+        "crash",
+        "dodge"
+      ],
+      "answer": "**Bit Runner** is a 2D game in **Field Quest**. A robot runs toward gates while carrying a 4-bit value in GF(2^4) with m(x) = x^4 + x + 1.\n- Each gate shows the value it needs. Change the robot's value before the gate arrives.\n- **⊕ key** (key 1) XORs the gate's key: addition in GF(2^m).\n- **× x** (key 2) shifts left. If a bit falls off the top, m(x) is XORed in, exactly as in Shift-and-XOR.\n- The gate turns teal when the bits match. Pass to score (matching early scores more); a mismatch is a crash, and three crashes end the run.\n- The first gates need one XOR, then one × x, then two moves. Gates get faster as you go. **Undo** (Z) steps back and **Space** starts or pauses.\n\nEvery move prints its math under the track, and your best score is saved.",
+      "actions": [
+        {
+          "type": "navigate",
+          "label": "Play Bit Runner",
+          "view": "game"
+        }
+      ],
+      "followups": [
+        "How do I play Bit Vault?",
+        "How does Lightning Round work?",
+        "What does multiplying by x do?"
       ]
     },
     {
