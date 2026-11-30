@@ -5,7 +5,7 @@
  * Implements a five-screen guided finite-field intro alongside a live small-field
  * (`GF(2^2)` .. `GF(2^8)`) visualizer supporting hex, binary, and polynomial input,
  * interactive coefficient bit tiles, column-by-column XOR addition, Shift-and-XOR
- * animation belt, 3D rotatable Powers-of-g ring, and Classic textbook tables.
+ * animation belt, Powers-of-g multiplication clock, and Classic textbook tables.
  */
 
 import { attachSlidingIndicator } from "./notation.js";
@@ -339,7 +339,7 @@ function setupPath(lab) {
         const actions = el("div", "vl-actions");
         actions.append(
           button("Multiply by x", "primary", () => { k = k === 15 ? 0 : k + 1; paint(); }),
-          button("See it as a 3D ring", "outline", () => lab.load({ m: 4, a: "2", b: "8", rel: "mul", mulView: "ring", scroll: true, play: true })),
+          button("See it on the clock", "outline", () => lab.load({ m: 4, a: "2", b: "8", rel: "mul", mulView: "ring", scroll: true, play: true })),
         );
         paint();
         box.replaceChildren(strip, out, actions);
@@ -419,7 +419,7 @@ function setupPath(lab) {
 
 /**
  * Create the live small-field visual explorer (`#vl-explorer`) with XOR board,
- * Shift-and-XOR belt, 3D Powers-of-g ring, and Classic textbook tables.
+ * Shift-and-XOR belt, Powers-of-g multiplication clock, and Classic textbook tables.
  *
  * @param {() => boolean} isVisual - Accessor returning `true` when Visual mode is active.
  * @param {HTMLElement} view - The `[data-lab-view="visual"]` container.
@@ -585,9 +585,9 @@ function createExplorer(isVisual, view) {
   const INTROS = {
     add: "Addition works column by column. Each column is XORed on its own, so 1 + 1 = 0 and nothing carries.",
     steps: "A shifts left one bit per step. Wherever B has a 1, the shifted A is XORed into the result. If a bit spills past the field, m(x) cancels it.",
-    mul: "Every nonzero element is a power of g, and multiplying adds exponents. So A × B means starting at A and turning j steps around the ring, where B = g<sup>j</sup>.",
-    div: "Dividing subtracts exponents. Start at A and turn back j steps, where B = g<sup>j</sup>.",
-    inv: "A<sup>−1</sup> is the element that turns A the rest of the way around the ring to 1.",
+    mul: "Every nonzero element is a power of g, so the field fits on a clock: 1 at the top, one hour per power of g. Multiplying adds hours: start at A and move forward B's hour.",
+    div: "Dividing subtracts hours: start at A and move back B's hour.",
+    inv: "A<sup>−1</sup> is the move from A that lands back on 1 at the top of the clock.",
   };
   const pane = () => (S.rel === "add" ? "add" : S.rel === "mul" && S.mulView === "steps" ? "steps" : "ring");
 
@@ -855,52 +855,97 @@ function createExplorer(isVisual, view) {
     return { render, stop };
   })();
 
-  /* --------------------------------------------- Ring: powers of g */
+  /* --------------------------------------------- Clock: powers of g */
+  /*
+   * The multiplication clock. Every nonzero element is a power of g, so the N = 2^m - 1
+   * nonzero elements sit on a clock face: 1 = g^0 at the top, then one hour per power of g,
+   * clockwise. Multiplying by g moves one hour forward, so A × B = g^i · g^j moves j hours
+   * forward from A's hour i (hours wrap after N), dividing moves back, and A^-1 is the move
+   * forward that lands on 1. 0 is not a power of g, so it is not on the clock.
+   */
   const Ring = (() => {
     const ringEl = $("vl-ring");
-    const stageEl = $("vl-ring-stage");
     const tableBox = $("vl-power-table");
     const svgNS = "http://www.w3.org/2000/svg";
+    const C = 200;            // SVG centre (viewBox 0 0 400 400)
+    const R = 150;            // clock radius
     const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("class", "vl-orbit");
-    const orbit = document.createElementNS(svgNS, "ellipse");
-    const path = document.createElementNS(svgNS, "polyline");
-    path.setAttribute("class", "vl-trail");
-    svg.append(orbit, path);
-    ringEl.append(svg);
-    ringEl.append(el("div", "vl-hub", "<b>0</b><small>outside the cycle</small>"));
+    svg.setAttribute("viewBox", "0 0 400 400");
+    svg.setAttribute("class", "vl-clock");
+    svg.setAttribute("role", "img");
+    const steps = el("ol", "vl-clock-steps");
+    const title = el("p", "vl-clock-title");
+    const side = el("div", "vl-clock-side");
+    side.append(title, steps);
+    ringEl.append(svg, side);
 
-    const TILT = 0.4;
-    let nodes = [];
     let builtM = 0;
-    let STEP = 1;
-    let spin = 0;
-    let target = null;
-    let velocity = 0;
-    let dragging = false;
-    let lastX = 0;
-    let idle = 0;
-    let trail = [];
     let walkRAF = null;
+    const svgEl = (tag, attrs = {}, text) => {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const angle = k => -Math.PI / 2 + (2 * Math.PI * k) / S.f.N;
+    const at = (k, r = R) => ({ x: C + r * Math.cos(angle(k)), y: C + r * Math.sin(angle(k)) });
+    const small = () => S.f.N <= 31;              // label every hour only when it stays readable
+    const nodeR = () => (S.f.N <= 7 ? 24 : S.f.N <= 15 ? 19 : 12.5);
 
+    /** Arc along the clock from hour `from`, `count` hours in direction `dir` (fractional OK). */
+    function arcPath(from, count, dir) {
+      if (count <= 0) return "";
+      const a0 = angle(from);
+      const a1 = angle(from + dir * count);
+      const p0 = { x: C + R * Math.cos(a0), y: C + R * Math.sin(a0) };
+      const p1 = { x: C + R * Math.cos(a1), y: C + R * Math.sin(a1) };
+      const large = count / S.f.N > 0.5 ? 1 : 0;
+      const sweep = dir > 0 ? 1 : 0;
+      return `M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A ${R} ${R} 0 ${large} ${sweep} ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
+    }
+
+    let layer = {};
     function build() {
       const f = S.f;
-      nodes.forEach(n => n.remove());
-      STEP = (2 * Math.PI) / f.N;
-      ringEl.dataset.size = f.N <= 15 ? "lg" : f.N <= 31 ? "md" : "dense";
-      nodes = f.EXP.map((v, k) => {
-        const n = el("button", "vl-node", `<b>${hx(v, f.m)}</b><small>${pw(k)}</small>`);
-        n.type = "button";
-        n.setAttribute("aria-label", `g to the ${k}, value ${hx(v, f.m)}. Set as A.`);
-        if (f.N > 31) n.tabIndex = -1;
-        n.addEventListener("click", () => { $("vl-a").value = hx(v, f.m); update({ animate: true }); });
-        ringEl.append(n);
-        return n;
-      });
+      ringEl.dataset.size = f.N <= 7 ? "lg" : f.N <= 15 ? "md" : f.N <= 31 ? "sm" : "dense";
+      const hint = document.querySelector(".vl-ring-hint");
+      if (hint) hint.textContent = "One step clockwise = × g." + (f.N <= 31 ? " Click an hour to set A." : " In big fields the hours are dots; A, B and the result are labelled.");
+      svg.replaceChildren();
+      svg.append(svgEl("circle", { cx: C, cy: C, r: R, class: "vl-clock-face" }));
+      const ticks = svgEl("g", { class: "vl-clock-ticks" });
+      for (let k = 0; k < f.N; k += 1) {
+        const p = at(k);
+        ticks.append(svgEl("circle", { cx: p.x.toFixed(2), cy: p.y.toFixed(2), r: f.N > 63 ? 1.4 : 2.4 }));
+      }
+      svg.append(ticks);
+      layer = {
+        trail: svgEl("path", { class: "vl-clock-trail" }),
+        hand: svgEl("line", { class: "vl-clock-hand", x1: C, y1: C, x2: C, y2: C - R + 26 }),
+        nodes: svgEl("g", { class: "vl-clock-nodes" }),
+        marks: svgEl("g", { class: "vl-clock-marks" }),
+        centre: svgEl("g", { class: "vl-clock-centre" }),
+      };
+      // Centre plate before the marks, so the A / B tags always stay on top.
+      svg.append(layer.trail, layer.hand, svgEl("circle", { cx: C, cy: C, r: 7, class: "vl-clock-pin" }), layer.nodes, layer.centre, layer.marks);
+      if (small()) {
+        f.EXP.forEach((v, k) => {
+          const p = at(k);
+          const g = svgEl("g", { class: "vl-clock-node", "data-k": k, tabindex: "0", role: "button",
+            "aria-label": `Hour ${k}: g to the ${k} is ${hx(v, f.m)}. Set as A.` });
+          g.append(svgEl("circle", { cx: p.x.toFixed(2), cy: p.y.toFixed(2), r: nodeR() }),
+            svgEl("text", { x: p.x.toFixed(2), y: (p.y + 1).toFixed(2) }, hx(v, f.m)));
+          const lp = at(k, R + nodeR() + 13);
+          g.append(svgEl("text", { x: lp.x.toFixed(2), y: lp.y.toFixed(2), class: "vl-clock-hour" }, String(k)));
+          const pick = () => { $("vl-a").value = hx(v, f.m); update({ animate: true }); };
+          g.addEventListener("click", pick);
+          g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+          layer.nodes.append(g);
+        });
+      }
       tableBox.innerHTML = `
         <table class="vl-table vl-power">
-          <caption>Powers of g = {${hx(f.g, f.m)}} with m(x) = ${poly(f.mod)}. Click a row to set A.</caption>
-          <thead><tr><th>Power</th><th>Polynomial</th><th>Binary</th><th>Hex</th></tr></thead>
+          <caption>Powers of g = {${hx(f.g, f.m)}} with m(x) = ${poly(f.mod)}. The hour on the clock is the power. Click a row to set A.</caption>
+          <thead><tr><th>Hour (power)</th><th>Polynomial</th><th>Binary</th><th>Hex</th></tr></thead>
           <tbody>${f.EXP.map((v, k) => `<tr data-k="${k}" tabindex="0"><td>${pw(k)}</td><td>${poly(v)}</td><td>${bn(v, f.m)}</td><td>${hx(v, f.m)}</td></tr>`).join("")}</tbody>
         </table>`;
       tableBox.querySelectorAll("tr[data-k]").forEach(tr => {
@@ -911,75 +956,89 @@ function createExplorer(isVisual, view) {
       builtM = f.m;
     }
 
-    const geometry = () => {
-      const w = ringEl.clientWidth;
-      const h = ringEl.clientHeight;
-      const R = Math.max(60, Math.min(w * 0.42, (h / 2 - 34) / 0.5));
-      return { cx: w / 2, cy: h / 2 - 6, R, persp: Math.max(1000, R * 3.2) };
-    };
-    function project(k, g) {
-      const th = k * STEP + spin;
-      const x = g.R * Math.sin(th);
-      const z0 = g.R * Math.cos(th);
-      const y = z0 * Math.sin(TILT) * 0.85;
-      const z = z0 * Math.cos(TILT);
-      const s = g.persp / (g.persp - z);
-      return { x: g.cx + x * s, y: g.cy + y * s, s, z };
-    }
-    function frame() {
-      if (isVisual() && stageEl.offsetParent !== null && nodes.length) {
-        if (target !== null) {
-          let d = target - spin;
-          d = Math.atan2(Math.sin(d), Math.cos(d));
-          spin += d * (reduceMotion.matches ? 1 : 0.1);
-          if (Math.abs(d) < 0.002) target = null;
-        } else if (!dragging) {
-          spin += velocity;
-          velocity *= 0.94;
-          if (Math.abs(velocity) < 0.0004 && performance.now() - idle > 5000 && !reduceMotion.matches && !walkRAF) spin += 0.0015;
+    /** Coloured rings for 1, A, B and the result (drawn for every field size). */
+    function drawMarks(c, showResult) {
+      const f = S.f;
+      layer.marks.replaceChildren();
+      const add = (k, cls, label) => {
+        if (k === undefined || k === null) return;
+        const p = at(k);
+        const g = svgEl("g", { class: "vl-clock-mark " + cls });
+        g.append(svgEl("circle", { cx: p.x.toFixed(2), cy: p.y.toFixed(2), r: Math.max(nodeR(), 15) + 4 }));
+        if (!small()) {
+          g.append(svgEl("circle", { cx: p.x.toFixed(2), cy: p.y.toFixed(2), r: 15, class: "fill" }),
+            svgEl("text", { x: p.x.toFixed(2), y: (p.y + 1).toFixed(2) }, hx(f.EXP[k], f.m)));
         }
-        const g = geometry();
-        orbit.setAttribute("cx", g.cx);
-        orbit.setAttribute("cy", g.cy);
-        orbit.setAttribute("rx", g.R);
-        orbit.setAttribute("ry", g.R * Math.sin(TILT) * 0.85);
-        nodes.forEach((n, k) => {
-          const p = project(k, g);
-          n.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%) scale(${p.s.toFixed(3)})`;
-          n.style.zIndex = String(Math.round(p.z + 2000));
-          n.style.opacity = String(0.4 + 0.6 * ((p.z / g.R + 1) / 2));
-        });
-        path.setAttribute("points", trail.map(k => { const p = project(k, g); return `${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(" "));
-      }
-      requestAnimationFrame(frame);
-    }
-    const face = k => { target = -k * STEP; };
-
-    function mark(c) {
-      const isRing = S.rel !== "add";
-      nodes.forEach((n, k) => {
-        n.classList.toggle("is-a", isRing && S.a !== 0 && k === S.f.LOG[S.a]);
-        n.classList.toggle("is-b", (S.rel === "mul" || S.rel === "div") && S.b !== 0 && k === S.f.LOG[S.b]);
-        n.classList.toggle("is-result", c.r !== undefined && k === c.r);
-        n.classList.toggle("is-one", k === 0);
-        n.classList.toggle("on-trail", trail.includes(k));
-      });
+        if (label) {
+          const lp = at(k, R - Math.max(nodeR(), 15) - 22);
+          g.append(svgEl("text", { x: lp.x.toFixed(2), y: lp.y.toFixed(2), class: "vl-clock-tag" }, label));
+        }
+        layer.marks.append(g);
+      };
+      add(0, "is-one", "");
+      if (S.a && S.rel !== "add") add(f.LOG[S.a], "is-a", "A");
+      if ((S.rel === "mul" || S.rel === "div") && S.b) add(f.LOG[S.b], "is-b", "B");
+      if (showResult && c.r !== undefined) add(c.r, "is-result", "");
       tableBox.querySelectorAll("tr[data-k]").forEach(tr => {
         const k = Number(tr.dataset.k);
-        tr.className = [k === S.f.LOG[S.a] ? "is-a" : "", S.rel !== "inv" && k === S.f.LOG[S.b] ? "is-b" : "", c.r === k ? "is-result" : ""].join(" ").trim();
+        tr.className = [k === f.LOG[S.a] ? "is-a" : "", S.rel !== "inv" && k === f.LOG[S.b] ? "is-b" : "", c.r === k ? "is-result" : ""].join(" ").trim();
       });
     }
-    function explain(c) {
+
+    function setHand(hour) {
+      const p = at(hour, R - 30);
+      layer.hand.setAttribute("x2", p.x.toFixed(2));
+      layer.hand.setAttribute("y2", p.y.toFixed(2));
+    }
+
+    function setCentre(top, bottom) {
+      const w = Math.min(236, Math.max(150, top.length * 15.6 + 40));
+      layer.centre.replaceChildren(
+        svgEl("rect", { x: C - w / 2, y: C - 46, width: w, height: 90, rx: 16, class: "vl-clock-plate" }),
+        svgEl("text", { x: C, y: C - 14, class: "vl-clock-sum" }, top),
+        svgEl("text", { x: C, y: C + 24, class: "vl-clock-note" }, bottom),
+      );
+    }
+
+    /** The three plain-language steps beside the clock. */
+    function sideSteps(c) {
       const f = S.f;
       const N = f.N;
       const W = v => `{${hx(v, f.m)}}`;
-      if (c.error) return `<p class="vl-result-line">${c.error}.</p><p>0 sits outside the cycle of powers: no power of g equals 0, so 0 has no inverse.</p>`;
-      if (c.r === undefined) return `<p class="vl-result-line">Result: ${W(c.value)}</p><p>${c.note}. 0 sits outside the cycle, so there is no turning to do.</p>`;
-      const wrap = sum => (sum >= N || sum < 0 ? ` Exponents wrap around at ${N} because g<sup>${N}</sup> = 1.` : "");
-      if (S.rel === "mul") return `<p class="vl-result-line">A × B = ${pw(c.i)} · ${pw(c.j)} = ${pw(c.r)} = ${W(c.value)}</p><p>A = ${W(S.a)} = ${pw(c.i)} and B = ${W(S.b)} = ${pw(c.j)}. Adding the exponents, ${c.i} + ${c.j} = ${c.i + c.j}${c.i + c.j >= N ? ` → ${c.r}` : ""}.${wrap(c.i + c.j)}</p>`;
-      if (S.rel === "div") return `<p class="vl-result-line">A ÷ B = ${pw(c.i)} ÷ ${pw(c.j)} = ${pw(c.r)} = ${W(c.value)}</p><p>Subtracting the exponents, ${c.i} − ${c.j} = ${c.i - c.j}${c.i - c.j < 0 ? ` → ${c.r}` : ""}.${wrap(c.i - c.j)} Check: ${W(c.value)} × ${W(S.b)} = ${W(S.a)}.</p>`;
-      return `<p class="vl-result-line">A<sup>−1</sup> = ${pw(c.r)} = ${W(c.value)}</p><p>A = ${pw(c.i)}, and ${pw(c.i)} · ${pw(c.r)} = g<sup>${N}</sup> = 1. Check: ${W(S.a)} × ${W(c.value)} = {${hx(1, f.m)}}.</p>`;
+      title.innerHTML = `The multiplication clock of GF(2<sup>${f.m}</sup>): <b>${N} hours</b>, one for each nonzero element. One step clockwise = × g.`;
+      const li = html => `<li>${html}</li>`;
+      if (c.error || c.r === undefined) {
+        steps.innerHTML = li("0 is <b>not on the clock</b>: no power of g equals 0.") +
+          li(c.error ? "So 0 has no inverse." : c.note + ".");
+        return;
+      }
+      const wrapNote = (sum, res) => (sum !== res ? ` → past hour ${N - 1} the clock wraps: ${sum} ${sum > res ? "−" : "+"} ${N} = ${res}` : "");
+      if (S.rel === "mul") {
+        const sum = c.i + c.j;
+        steps.innerHTML = li(`Find A: ${W(S.a)} is at <b>hour ${c.i}</b> (A = ${pw(c.i)}).`) +
+          li(`Find B: ${W(S.b)} is at <b>hour ${c.j}</b> (B = ${pw(c.j)}).`) +
+          li(`Multiply = move <b>forward ${c.j} hours</b>: ${c.i} + ${c.j} = ${sum}${wrapNote(sum, c.r)}. Hour ${c.r} is <b>${W(c.value)}</b>.`);
+      } else if (S.rel === "div") {
+        const diff = c.i - c.j;
+        steps.innerHTML = li(`Find A: ${W(S.a)} is at <b>hour ${c.i}</b>.`) +
+          li(`Find B: ${W(S.b)} is at <b>hour ${c.j}</b>.`) +
+          li(`Divide = move <b>back ${c.j} hours</b>: ${c.i} − ${c.j} = ${diff}${wrapNote(diff, c.r)}. Hour ${c.r} is <b>${W(c.value)}</b>.`);
+      } else {
+        const move = (N - c.i) % N;
+        steps.innerHTML = li(`Find A: ${W(S.a)} is at <b>hour ${c.i}</b>.`) +
+          li(`The inverse is the move that lands on <b>1</b> at the top: ${c.i} + ${move} = ${c.i + move}${c.i + move === N ? ` = a full turn` : ""}.`) +
+          li(`So A<sup>−1</sup> = ${pw(move)} = <b>${W(c.value)}</b>, and ${W(S.a)} × ${W(c.value)} = {${hx(1, f.m)}}.`);
+      }
     }
+
+    function centreText(c, done) {
+      if (c.r === undefined) return ["0", "not on the clock"];
+      if (S.rel === "mul") return [`${c.i} + ${done} = ${c.i + done}`, done === c.j ? `hour ${c.r} = {${hx(c.value, S.f.m)}}` : "moving forward"];
+      if (S.rel === "div") return [`${c.i} − ${done} = ${c.i - done}`, done === c.j ? `hour ${c.r} = {${hx(c.value, S.f.m)}}` : "moving back"];
+      const move = (S.f.N - c.i) % S.f.N;
+      return [`${c.i} + ${done} = ${c.i + done}`, done === move ? "back to 1" : "moving to 1"];
+    }
+
     function walkPlan(c) {
       const N = S.f.N;
       if (c.r === undefined) return null;
@@ -987,70 +1046,64 @@ function createExplorer(isVisual, view) {
       if (S.rel === "div") return { from: c.i, steps: c.j, dir: -1 };
       return { from: c.i, steps: (N - c.i) % N, dir: 1 };
     }
+
     function render(animate, c) {
       stop();
       if (builtM !== S.f.m) build();
-      const plan = walkPlan(c);
-      const N = S.f.N;
-      const at = n => (((plan.from + plan.dir * n) % N) + N) % N;
       caption.innerHTML = explain(c);
-      if (!plan) { trail = []; mark(c); if (S.a) face(S.f.LOG[S.a]); return; }
-      const full = Array.from({ length: plan.steps + 1 }, (_, n) => at(n));
-      if (!animate || !isVisual() || reduceMotion.matches || plan.steps === 0) {
-        trail = full;
-        mark(c);
-        face(c.r);
+      sideSteps(c);
+      svg.setAttribute("aria-label", title.textContent + " " + steps.textContent);
+      const plan = walkPlan(c);
+      if (!plan) {
+        layer.trail.setAttribute("d", "");
+        drawMarks(c, false);
+        setHand(S.a ? S.f.LOG[S.a] ?? 0 : 0);
+        layer.hand.classList.toggle("is-hidden", !S.a);
+        setCentre(...centreText(c, 0));
         return;
       }
-      trail = [plan.from];
-      mark({ ...c, r: undefined });
-      spin = -plan.from * STEP;
-      target = null;
-      const duration = Math.min(2600, 500 + plan.steps * 70);
+      layer.hand.classList.remove("is-hidden");
+      const finish = () => {
+        layer.trail.setAttribute("d", arcPath(plan.from, plan.steps, plan.dir));
+        setHand(plan.from + plan.dir * plan.steps);
+        drawMarks(c, true);
+        setCentre(...centreText(c, plan.steps));
+      };
+      if (!animate || !isVisual() || reduceMotion.matches || plan.steps === 0) return finish();
+      drawMarks(c, false);
+      const duration = Math.min(2600, 700 + plan.steps * (S.f.N <= 31 ? 140 : 12));
       const t0 = performance.now();
       const tick = t => {
         const p = Math.min(1, (t - t0) / duration);
         const eased = 1 - Math.pow(1 - p, 3);
-        const n = Math.round(eased * plan.steps);
-        if (trail.length !== n + 1) {
-          trail = full.slice(0, n + 1);
-          mark({ ...c, r: p >= 1 ? c.r : undefined });
-        }
-        spin = -(plan.from + plan.dir * eased * plan.steps) * STEP;
+        const moved = eased * plan.steps;
+        layer.trail.setAttribute("d", arcPath(plan.from, moved, plan.dir));
+        setHand(plan.from + plan.dir * moved);
+        setCentre(...centreText(c, Math.floor(moved + 1e-9)));
         if (p < 1) walkRAF = requestAnimationFrame(tick);
-        else { walkRAF = null; mark(c); idle = performance.now(); }
+        else { walkRAF = null; finish(); }
       };
       walkRAF = requestAnimationFrame(tick);
     }
+
     function stop() {
       if (walkRAF) cancelAnimationFrame(walkRAF);
       walkRAF = null;
     }
 
-    ringEl.addEventListener("pointerdown", e => {
-      if (e.target.closest(".vl-node")) return;
-      dragging = true;
-      target = null;
-      lastX = e.clientX;
-      velocity = 0;
-      ringEl.setPointerCapture(e.pointerId);
-      ringEl.classList.add("grabbing");
-    });
-    ringEl.addEventListener("pointermove", e => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      lastX = e.clientX;
-      spin += dx * 0.008;
-      velocity = dx * 0.008;
-    });
-    const end = () => { dragging = false; idle = performance.now(); ringEl.classList.remove("grabbing"); };
-    ringEl.addEventListener("pointerup", end);
-    ringEl.addEventListener("pointercancel", end);
-    stageEl.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft") { e.preventDefault(); target = (target ?? spin) - STEP; idle = performance.now(); }
-      if (e.key === "ArrowRight") { e.preventDefault(); target = (target ?? spin) + STEP; idle = performance.now(); }
-    });
-    requestAnimationFrame(frame);
+    /** The table-and-caption explanation (also used in Classic mode). */
+    function explain(c) {
+      const f = S.f;
+      const N = f.N;
+      const W = v => `{${hx(v, f.m)}}`;
+      if (c.error) return `<p class="vl-result-line">${c.error}.</p><p>0 is not on the clock: no power of g equals 0, so 0 has no inverse.</p>`;
+      if (c.r === undefined) return `<p class="vl-result-line">Result: ${W(c.value)}</p><p>${c.note}. 0 is not on the clock, so there is nothing to move.</p>`;
+      const wrap = sum => (sum >= N || sum < 0 ? ` Hours wrap around after ${N - 1} because g<sup>${N}</sup> = 1.` : "");
+      if (S.rel === "mul") return `<p class="vl-result-line">A × B = ${pw(c.i)} · ${pw(c.j)} = ${pw(c.r)} = ${W(c.value)}</p><p>Add the hours: ${c.i} + ${c.j} = ${c.i + c.j}.${wrap(c.i + c.j)}</p>`;
+      if (S.rel === "div") return `<p class="vl-result-line">A ÷ B = ${pw(c.i)} ÷ ${pw(c.j)} = ${pw(c.r)} = ${W(c.value)}</p><p>Subtract the hours: ${c.i} − ${c.j} = ${c.i - c.j}.${wrap(c.i - c.j)}</p>`;
+      return `<p class="vl-result-line">A<sup>−1</sup> = ${pw(c.r)} = ${W(c.value)}</p><p>${pw(c.i)} · ${pw(c.r)} = g<sup>${N}</sup> = 1: a full turn back to the top. Check: ${W(S.a)} × ${W(c.value)} = {${hx(1, f.m)}}.</p>`;
+    }
+
     return { render, stop, replay: () => renderStage({ animate: true }) };
   })();
 

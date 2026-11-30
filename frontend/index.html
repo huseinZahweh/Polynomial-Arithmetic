@@ -32,7 +32,7 @@
       <a class="brand" href="#home"><span class="brand-badge"><img src="/workbench/gf2m-badge.png" alt="" class="brand-badge-img" /></span><span>Finite Field Lab<small>GF(2<sup>m</sup>) Polynomial Arithmetic · EECE 455</small></span></a>
       <nav aria-label="Lab tools">
         <div class="segments learn-mode" id="learn-mode-toggle" role="group" aria-label="Learning style" hidden>
-          <button type="button" data-learn-mode="visual" aria-pressed="true" title="Animations, tiles and the 3D ring">Visual</button>
+          <button type="button" data-learn-mode="visual" aria-pressed="true" title="Animations, tiles and the multiplication clock">Visual</button>
           <button type="button" data-learn-mode="classic" aria-pressed="false" title="Textbook tables and written derivations, no motion">Classic</button>
         </div>
         <button type="button" id="tutorial-open" class="quiet" aria-controls="page-tour" aria-expanded="false">Tutorial tour</button>
@@ -557,12 +557,12 @@
           </div>
           <div class="vl-pane" data-pane="ring">
             <div class="vl-ring-layout">
-              <div class="visual-only vl-ring-stage" id="vl-ring-stage" tabindex="0" aria-label="Field ring. Use the left and right arrow keys to turn it.">
+              <div class="visual-only vl-ring-stage" id="vl-ring-stage" tabindex="0" aria-label="Multiplication clock: the powers of g">
                 <div class="vl-ring" id="vl-ring"></div>
                 <ul class="vl-legend" aria-hidden="true">
                   <li class="a">A</li><li class="b">B</li><li class="r">Result</li><li class="one">1</li>
                 </ul>
-                <p class="vl-ring-hint">Drag to spin. Click a circle to set A.</p>
+                <p class="vl-ring-hint">One step clockwise = × g. Click an hour to set A.</p>
               </div>
               <div class="classic-only vl-power-wrap" id="vl-power-table"></div>
             </div>

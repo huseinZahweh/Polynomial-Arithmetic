@@ -939,175 +939,189 @@ button.vl-tile.on:hover:not(:disabled) {
 
 .vl-ring {
   position: relative;
-  height: clamp(18rem, 34vw, 25rem);
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(14rem, 1fr);
+  gap: 1.2rem 1.6rem;
+  align-items: center;
+  padding: 2rem .6rem 1.8rem;
 }
 
-.vl-ring.grabbing {
-  cursor: grabbing;
-}
-
-.vl-orbit {
-  position: absolute;
-  inset: 0;
+/* ---------- Multiplication clock (Powers of g) ---------- */
+.vl-clock {
+  display: block;
   width: 100%;
-  height: 100%;
-  pointer-events: none;
+  max-height: 27rem;
+  overflow: visible;
 }
 
-.vl-orbit ellipse {
-  fill: none;
-  stroke: rgba(255, 255, 255, .14);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 6;
+.vl-clock-face {
+  fill: rgba(255, 255, 255, .03);
+  stroke: rgba(148, 163, 184, .4);
+  stroke-width: 2;
 }
 
-.vl-trail {
+.vl-clock-ticks circle {
+  fill: rgba(203, 213, 225, .55);
+}
+
+.vl-clock-trail {
   fill: none;
   stroke: var(--amber);
-  stroke-width: 2.5;
+  stroke-width: 7;
   stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 6px rgba(245, 179, 0, .6));
+  filter: drop-shadow(0 0 6px rgba(245, 179, 0, .55));
 }
 
-.vl-hub {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  color: #64748b;
-  text-align: center;
+.vl-clock-hand {
+  stroke: var(--amber);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: opacity 200ms ease;
+}
+
+.vl-clock-hand.is-hidden {
+  opacity: 0;
+}
+
+.vl-clock-pin {
+  fill: var(--amber);
+}
+
+.vl-clock-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.vl-clock-node circle {
+  fill: #1e2756;
+  stroke: rgba(148, 163, 184, .55);
+  stroke-width: 1.5;
+  transition: stroke 150ms ease, fill 150ms ease;
+}
+
+.vl-clock-node:hover circle,
+.vl-clock-node:focus-visible circle {
+  fill: #2a3570;
+  stroke: #fff;
+}
+
+.vl-clock text {
+  text-anchor: middle;
+  dominant-baseline: central;
   pointer-events: none;
 }
 
-.vl-hub b {
-  font: 600 1.35rem var(--mono);
+.vl-clock-node text {
+  fill: #f1f5f9;
+  font: 700 15px var(--mono);
 }
 
-.vl-hub small {
-  font-size: .7rem;
+.vl-ring[data-size="lg"] .vl-clock-node text { font-size: 17px; }
+.vl-ring[data-size="sm"] .vl-clock-node text { font-size: 9.5px; }
+
+.vl-clock .vl-clock-hour {
+  fill: #94a3b8;
+  font: 600 11px var(--font-sans, sans-serif);
 }
 
-.vl-node {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: .1rem;
-  width: 3.3rem;
-  height: 3.3rem;
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-  background: #1e293b;
-  border: 1px solid rgba(255, 255, 255, .18);
+.vl-ring[data-size="sm"] .vl-clock .vl-clock-hour { font-size: 8.5px; }
+
+.vl-clock-mark circle {
+  fill: none;
+  stroke-width: 3.5;
+}
+
+.vl-clock-mark .fill {
+  fill: #141a33;
+  stroke-width: 2;
+}
+
+.vl-clock-mark text {
+  fill: #fff;
+  font: 700 11px var(--mono);
+}
+
+.vl-clock-mark.is-one circle { stroke: #cbd5e1; stroke-dasharray: 4 3; }
+.vl-clock-mark.is-a circle { stroke: var(--amber); }
+.vl-clock-mark.is-b circle { stroke: #7c78ff; }
+.vl-clock-mark.is-result circle {
+  stroke: #fff;
+  stroke-width: 4.5;
+  filter: drop-shadow(0 0 8px rgba(245, 179, 0, .9));
+}
+
+.vl-clock .vl-clock-tag {
+  font: 800 13px var(--font-sans, sans-serif);
+}
+
+.vl-clock-mark.is-one .vl-clock-tag { fill: #cbd5e1; }
+.vl-clock-mark.is-a .vl-clock-tag { fill: var(--amber); }
+.vl-clock-mark.is-b .vl-clock-tag { fill: #a5a2ff; }
+
+.vl-clock-plate {
+  fill: rgba(20, 26, 51, .9);
+  stroke: rgba(148, 163, 184, .3);
+  stroke-width: 1.5;
+}
+
+.vl-clock-sum,
+.vl-clock-note {
+  paint-order: stroke;
+  stroke: #141a33;
+  stroke-linejoin: round;
+}
+
+.vl-clock .vl-clock-sum {
+  fill: #fff;
+  font: 700 26px var(--mono);
+  stroke-width: 7px;
+}
+
+.vl-clock .vl-clock-note {
+  fill: #cbd5e1;
+  font: 600 14px var(--font-sans, sans-serif);
+  stroke-width: 6px;
+}
+
+.vl-clock-side {
   color: #e2e8f0;
-  font-family: var(--mono);
-  will-change: transform;
-  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, width 220ms ease, height 220ms ease;
 }
 
-.vl-node b {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1;
+.vl-clock-title {
+  margin: 0 0 .8rem;
+  color: #cbd5e1;
+  font-size: .95rem;
+  line-height: 1.5;
 }
 
-.vl-node small {
-  font-size: .6rem;
-  color: #94a3b8;
-  line-height: 1;
+.vl-clock-title b,
+.vl-clock-steps b {
+  color: #fff;
 }
 
-.vl-node:hover:not(:disabled) {
-  background: #334155;
-  border-color: #ffffff;
-  color: #ffffff;
+.vl-clock-steps {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  font-size: 1.02rem;
+  line-height: 1.5;
 }
 
-.vl-ring[data-size="md"] .vl-node {
-  width: 2.45rem;
-  height: 2.45rem;
+.vl-clock-steps li::marker {
+  color: var(--amber);
+  font-weight: 800;
 }
 
-.vl-ring[data-size="md"] .vl-node b {
-  font-size: .8rem;
-}
+@media (max-width: 900px) {
+  .vl-ring {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 2.6rem;
+  }
 
-.vl-ring[data-size="md"] .vl-node small {
-  display: none;
-}
-
-.vl-ring[data-size="dense"] .vl-node {
-  width: .58rem;
-  height: .58rem;
-  background: #475569;
-  border: 0;
-}
-
-.vl-ring[data-size="dense"] .vl-node > * {
-  display: none;
-}
-
-.vl-ring[data-size="dense"] .vl-node.on-trail {
-  background: rgba(245, 179, 0, .78);
-}
-
-.vl-ring[data-size="dense"] :is(.vl-node.is-a, .vl-node.is-b, .vl-node.is-result, .vl-node.is-one) {
-  width: 2.95rem;
-  height: 2.95rem;
-  border: 1px solid rgba(255, 255, 255, .32);
-}
-
-.vl-ring[data-size="dense"] :is(.vl-node.is-a, .vl-node.is-b, .vl-node.is-result, .vl-node.is-one) > * {
-  display: block;
-}
-
-.vl-node.on-trail {
-  border-color: var(--amber);
-}
-
-.vl-node.is-one {
-  border-color: rgba(255, 255, 255, .6);
-}
-
-.vl-ring .vl-node.is-b {
-  background: var(--blue);
-  border-color: #ffffff;
-  color: #ffffff;
-}
-
-.vl-ring .vl-node.is-b small {
-  color: #dbeafe;
-}
-
-.vl-ring .vl-node.is-a {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--ink);
-  box-shadow: 0 0 24px rgba(245, 179, 0, .55);
-}
-
-.vl-ring .vl-node.is-a small {
-  color: #5a4300;
-}
-
-.vl-ring .vl-node.is-result {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: var(--ink);
-  box-shadow: 0 0 0 4px var(--amber), 0 0 28px rgba(255, 255, 255, .48);
-}
-
-.vl-ring .vl-node.is-result small {
-  color: var(--muted);
+  .vl-clock {
+    max-height: 22rem;
+  }
 }
 
 .vl-legend {

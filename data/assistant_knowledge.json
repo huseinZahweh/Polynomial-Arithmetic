@@ -586,7 +586,7 @@
         "tiles",
         "see the field move"
       ],
-      "answer": "The **Visual lab** (*See the field move*) is the most visual way in:\n- **Start here**: five short screens for beginners, about three minutes.\n- **Explore your own numbers**: pick a small field (GF(2^2) to GF(2^8)) and two numbers, then watch Add, Multiply, Divide and Inverse as live bit tiles.\n- **Shift-and-XOR** belt and a 3D **Powers of g** ring, where multiplying means walking around the ring.\n\nThe **Visual / Classic** switch in the header swaps the animations for textbook tables.",
+      "answer": "The **Visual lab** (*See the field move*) is the most visual way in:\n- **Start here**: five short screens for beginners, about three minutes.\n- **Explore your own numbers**: pick a small field (GF(2^2) to GF(2^8)) and two numbers, then watch Add, Multiply, Divide and Inverse as live bit tiles.\n- **Shift-and-XOR** belt and the **Powers of g** multiplication clock: 1 sits at the top, each hour is the next power of g, and multiplying means moving forward around the clock.\n\nThe **Visual / Classic** switch in the header swaps the animations for textbook tables.",
       "actions": [
         {
           "type": "navigate",
@@ -1266,13 +1266,13 @@
         "cyclic",
         "order",
         "powers ring",
-        "3d ring"
+        "multiplication clock"
       ],
-      "answer": "The nonzero elements of GF(2^m) form a **cyclic group** of size 2^m − 1. A *generator* g has powers g^0, g^1, …, g^(2^m − 2) that run through every nonzero element. Writing elements as powers of g turns multiplication into **adding exponents**, since g^i · g^j = g^((i+j) mod (2^m − 1)). The Visual lab's 3D ring shows this: multiplying is walking around the ring.",
+      "answer": "The nonzero elements of GF(2^m) form a **cyclic group** of size 2^m − 1. A *generator* g has powers g^0, g^1, …, g^(2^m − 2) that run through every nonzero element. Writing elements as powers of g turns multiplication into **adding exponents**, since g^i · g^j = g^((i+j) mod (2^m − 1)). The Visual lab's multiplication clock shows this: each hour is a power of g, and multiplying A × B means moving forward B's hour from A's hour.",
       "actions": [
         {
           "type": "navigate",
-          "label": "Open the Powers of g ring",
+          "label": "Open the Powers of g clock",
           "view": "visual"
         }
       ],
@@ -1767,7 +1767,7 @@
       "actions": [
         {
           "type": "navigate",
-          "label": "See the Powers of g ring",
+          "label": "See the Powers of g clock",
           "view": "visual"
         }
       ],
@@ -1847,7 +1847,7 @@
         "difference primitive",
         "generator polynomial"
       ],
-      "answer": "Every **primitive** polynomial is irreducible, but not the other way round. Irreducible means it has no factors, so it builds a field. Primitive also means x itself generates every nonzero element (its powers cycle through all 2^m − 1 of them). For example, x^4 + x + 1 is primitive, so the Visual lab's ring and the Bit Vault game can walk every element by multiplying by x. AES's 11B is irreducible but not primitive (x has order 51), so AES uses g = x + 1 = {03} as the generator.",
+      "answer": "Every **primitive** polynomial is irreducible, but not the other way round. Irreducible means it has no factors, so it builds a field. Primitive also means x itself generates every nonzero element (its powers cycle through all 2^m − 1 of them). For example, x^4 + x + 1 is primitive, so the Visual lab's multiplication clock and the Bit Vault game can walk every element by multiplying by x. AES's 11B is irreducible but not primitive (x has order 51), so AES uses g = x + 1 = {03} as the generator.",
       "actions": [
         {
           "type": "navigate",

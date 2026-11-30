@@ -147,7 +147,7 @@ Authored by **Ali Zahreddine (Milestones 4 & 5)** with **Milestone 6** refinemen
 * **Single-Document Six-View Workbench:** Serves `#calculator`, `#lessons`, `#visual`, `#game`, `#modulus`, and `#applications` (4 sub-tabs: XTS-AES, Binary ECC, GCM · GHASH, AES S-Box, with Export/Import JSON and GHASH Save/Share key), plus the context-scoped `Visual | Classic` header toggle (`#learn-mode-toggle`, visible only on `#visual`), top-center error alert (`#error-popup`), Full-Value Inspector (`#inspector-popup`), Step Derivation (`#derivation-popup`), upload modal (`#upload-modal`), and toast (`#feedback-popup`).
 
 ### `frontend/visual.js` & `frontend/visual.css`
-* **`setupVisualLab()`:** Boots the `#visual` small-field ($GF(2^2)$–$GF(2^8)$) visualizer with a 5-screen guided primer, clickable bit tiles, column XOR board, Shift-and-XOR belt, 3D rotatable Powers-of-$g$ ring, Classic textbook tables, `Share link` state serialization, and view-scoped `Visual | Classic` toggle control (`onViewChange`).
+* **`setupVisualLab()`:** Boots the `#visual` small-field ($GF(2^2)$–$GF(2^8)$) visualizer with a 5-screen guided primer, clickable bit tiles, column XOR board, Shift-and-XOR belt, Powers-of-$g$ multiplication clock, Classic textbook tables, `Share link` state serialization, and view-scoped `Visual | Classic` toggle control (`onViewChange`).
 
 ### `frontend/notation.js`
 * **`bases`:** Notation configuration table (`hex`, `binary`, `algebraic`) with non-numeric prompt metadata.

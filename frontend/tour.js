@@ -76,7 +76,7 @@ const walkthroughs = {
       [".vl-numbers", "Toggle coefficient bit tiles live",
         "Click any bit tile on A or B to flip its coefficient and watch the polynomial, binary, hex, and generator power g^k update immediately."],
       ["#vl-relations", "Select +, ×, ÷, or A^-1",
-        "Each relation card previews the live answer and switches the visual stage below between column XOR, Shift-and-XOR, and the 3D Powers of g ring."],
+        "Each relation card previews the live answer and switches the visual stage below between column XOR, Shift-and-XOR, and the Powers of g multiplication clock."],
       [".vl-stage-controls", "Control playback or switch Visual / Classic",
         "Use Play, Step, Speed, or Shift-and-XOR vs. Powers of g here, or toggle Visual | Classic in the top bar to compare animations against static textbook tables. Click Open in Calculator to transfer these exact numbers."],
       ["#vl-caption", "Follow live step narration",
