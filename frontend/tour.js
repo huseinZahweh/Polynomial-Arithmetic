@@ -43,6 +43,8 @@ const walkthroughs = {
   home: {
     name: "Homepage walkthrough",
     steps: [
+      ["#home-cryptography", "Connect the math to encryption", "See where the same bit-by-bit addition rule appears when AES combines data with a key."],
+      ["#home-outcomes", "Preview what you’ll learn", "Follow the learning path from reading a bit string to tracing how AES transforms a byte."],
       ["#home-directory", "Choose a section", "Each link describes a different way to learn or experiment. Select one to open that part of the lab."],
       ["#home-tools", "Get help as you work", "Ask the guide opens a conversation. Tutorial tour walks through the current page. Share link copies a link to your work."],
     ],
@@ -121,7 +123,7 @@ const walkthroughs = {
 /**
  * Wire up the floating `#page-tour` walkthrough panel, keyboard Escape handler, and event listeners.
  *
- * @returns {() => void} Cleanup function closing any active walkthrough (invoked on tab switches).
+ * @returns {(view: HTMLElement) => void} Start the walkthrough for a newly opened page.
  */
 export function setupPageTour() {
   const panel = document.getElementById("page-tour");
@@ -136,10 +138,16 @@ export function setupPageTour() {
   frame.className = "tour-frame";
   frame.hidden = true;
   frame.setAttribute("aria-hidden", "true");
-  document.body.append(frame);
+  const arrow = document.createElement("span");
+  arrow.className = "tour-arrow";
+  frame.append(arrow);
+  const layer = document.createElement("div");
+  layer.className = "tour-layer";
+  layer.append(frame);
+  document.body.append(layer);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const introductions = {
-    home: "Find your starting point. The section directory explains what you can do in each part of the lab.",
+    home: "Start here to see how polynomial addition works and why it matters in cryptography.",
     calculator: "Choose a field, enter polynomials, and follow the arithmetic from inputs to a verified result.",
     lessons: "Work through seven lessons in order or choose a topic. Each section combines an explanation, worked examples, and a self-check.",
     visual: "Explore how bits represent a field element, then watch those bits change during a calculation.",
@@ -153,6 +161,7 @@ export function setupPageTour() {
   let highlight;
   let refreshId;
   let panelTransition;
+  let automaticIntro = false;
 
   function visibleSteps() {
     const view = page.dataset.labView;
@@ -227,6 +236,7 @@ export function setupPageTour() {
   const observer = new MutationObserver(refresh);
   const resize = new ResizeObserver(refresh);
   function close(restoreFocus = true) {
+    automaticIntro = false;
     panelTransition?.cancel();
     observer.disconnect();
     resize.disconnect();
@@ -237,23 +247,34 @@ export function setupPageTour() {
     if (restoreFocus) trigger.focus({ preventScroll: true });
   }
 
-  trigger.addEventListener("click", () => {
-    page = document.querySelector("[data-lab-view]:not([hidden])");
+  function start(view, manual) {
+    close(false);
+    automaticIntro = !manual;
+    page = view;
     concepts.hidden = page.dataset.labView !== "calculator";
     steps = visibleSteps();
     index = 0;
     panel.hidden = false;
-    showStep();
+    showStep(manual);
     observer.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "aria-selected"] });
     resize.observe(page);
-    heading.focus({ preventScroll: true });
-  });
+    if (manual) heading.focus({ preventScroll: true });
+  }
+  trigger.addEventListener("click", () => start(document.querySelector("[data-lab-view]:not([hidden])"), true));
+  // Choosing a page control skips the automatic invitation. Once the user selects
+  // Next, they can operate the highlighted tools without ending their walkthrough.
+  document.addEventListener("click", event => {
+    if (automaticIntro && page.contains(event.target) && event.target.closest("a[href], button, input, select, textarea, label, summary")) {
+      close(false);
+    }
+  }, true);
   previous.addEventListener("click", () => {
     if (index > 0) index--;
     showStep();
     if (previous.disabled) next.focus({ preventScroll: true });
   });
   next.addEventListener("click", () => {
+    automaticIntro = false;
     if (index === steps.length - 1) close();
     else {
       index++;
@@ -273,5 +294,5 @@ export function setupPageTour() {
       close();
     }
   });
-  return () => close(false);
+  return view => start(view, false);
 }

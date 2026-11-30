@@ -947,7 +947,7 @@ const lessonsController = setupLessons();
 const visualLabController = setupVisualLab();
 const gameController = setupGame();
 const explorationsController = setupExplorations(api, {
-  closeTour: setupPageTour(),
+  startTour: setupPageTour(),
   currentField: () => fields.get(activeDegree()),
   onLessonRoute: slug => lessonsController.selectLessonById(slug),
   onViewChange: viewName => {

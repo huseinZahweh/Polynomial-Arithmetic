@@ -246,12 +246,12 @@ function renderPointDisplay(pt, mDeg, label) {
  * `#modulus`, `#applications`, plus legacy `#aes` redirect) and attach the
  * gliding active tab pill to `.lab-nav`.
  *
- * @param {() => void} closeTour - Callback closing any active spotlight walkthrough on switch.
+ * @param {(view: HTMLElement) => void} startTour - Start the tour after rendering the selected page.
  * @param {(lessonSlug?: string) => void} [onLessonRoute] - Callback invoked on `#lessons`.
  * @param {(forcedSubTab?: string) => void} [onApplicationsRoute] - Callback invoked on `#applications`.
  * @param {(viewName: string) => void} [onViewChange] - Callback invoked on every view change.
  */
-function setupNavigation(closeTour, onLessonRoute, onApplicationsRoute, onViewChange) {
+function setupNavigation(startTour, onLessonRoute, onApplicationsRoute, onViewChange) {
   const nav = document.querySelector(".lab-nav");
   const tabs = Array.from(document.querySelectorAll("[data-lab-tab]"));
   const views = Array.from(document.querySelectorAll("[data-lab-view]"));
@@ -270,7 +270,6 @@ function setupNavigation(closeTour, onLessonRoute, onApplicationsRoute, onViewCh
     }
     const selected = views.find(view => view.dataset.labView === requested) || views[0];
     const activeViewName = selected.dataset.labView;
-    closeTour();
     for (const view of views) view.hidden = view !== selected;
     for (const tab of tabs) {
       if (tab.dataset.labTab === activeViewName) tab.setAttribute("aria-current", "page");
@@ -295,6 +294,7 @@ function setupNavigation(closeTour, onLessonRoute, onApplicationsRoute, onViewCh
       window.scrollTo(0, 0);
       selected.querySelector("h1")?.focus({ preventScroll: true });
     }
+    startTour(selected);
   }
   window.addEventListener("hashchange", () => selectView(true));
   selectView(false);
@@ -1364,14 +1364,14 @@ function setupApplications(api, reportError) {
  * Initialize view navigation and the exploration & application labs (`#modulus`, `#applications`).
  *
  * @param {(path: string, data?: object) => Promise<any>} api - Shared JSON API helper.
- * @param {{closeTour: () => void, currentField: () => object | undefined, onLessonRoute?: (slug?: string) => void, onViewChange?: (viewName: string) => void, onError?: (msg: string, title?: string) => void}} hooks - Calculator, lesson, view-change & error alert hooks.
+ * @param {{startTour: (view: HTMLElement) => void, currentField: () => object | undefined, onLessonRoute?: (slug?: string) => void, onViewChange?: (viewName: string) => void, onError?: (msg: string, title?: string) => void}} hooks - Calculator, lesson, view-change & error alert hooks.
  * @returns {{getShareState: (view: string) => {params: Record<string, string>, label: string} | null, restoreFromURL: (view: string, params: URLSearchParams) => boolean}} Exploration controllers and share-link helpers.
  */
-export function setupExplorations(api, { closeTour, currentField, onLessonRoute, onViewChange, onError }) {
+export function setupExplorations(api, { startTour, currentField, onLessonRoute, onViewChange, onError }) {
   const reportError = onError || ((msg, title) => showErrorPopup({ title, message: msg }));
   const apps = setupApplications(api, reportError);
   const modulusCtrl = setupModulus(api, currentField, reportError);
-  setupNavigation(closeTour, onLessonRoute, apps.onActivate, onViewChange);
+  setupNavigation(startTour, onLessonRoute, apps.onActivate, onViewChange);
 
   return {
     getShareState(view) {

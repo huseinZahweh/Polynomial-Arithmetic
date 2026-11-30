@@ -53,8 +53,8 @@
     <main data-lab-view="home" class="home-page">
       <header class="home-intro" id="home-intro">
         <div>
-          <h1 tabindex="-1">Finite Field Lab</h1>
-          <p>A finite field is a number system with a fixed set of values. Explore how bits represent those values, follow the math step by step, and see how the same ideas power encryption.</p>
+          <h1 tabindex="-1">Welcome to the Finite Field Lab</h1>
+          <p>This interactive lab teaches you how to add polynomials in a binary Galois field. In this finite number system, each element can be written as a string of bits. Flip a bit in the Visual lab to see which polynomial term it adds or removes.</p>
           <a class="home-start" href="#lessons/foundations">Start with the first lesson <span aria-hidden="true">→</span></a>
         </div>
         <figure class="home-example">
@@ -64,6 +64,22 @@
           <p>Each 1 keeps its term <strong>x³ + x + 1</strong></p>
         </figure>
       </header>
+      <div class="home-learning">
+        <section id="home-cryptography" aria-labelledby="home-crypto-title">
+          <h2 id="home-crypto-title">New to cryptography?</h2>
+          <p>Cryptography uses mathematics to protect information. Encryption is one example. It turns a readable message into ciphertext that the recipient can turn back into the original message with the right key.</p>
+          <p>Where do polynomials come in? The Advanced Encryption Standard (AES) treats each byte as a polynomial. In one step, it adds each byte of data to a byte from a round key. The addition happens one bit at a time. Two 1s in the same column add to 0 with no carry. This addition rule is called <strong>XOR</strong>.</p>
+        </section>
+        <section id="home-outcomes" aria-labelledby="home-outcomes-title">
+          <h2 id="home-outcomes-title">What you’ll learn in this lab</h2>
+          <ul>
+            <li>Read a bit string like <code>1011</code> as the polynomial <i>x</i><sup>3</sup> + <i>x</i> + 1.</li>
+            <li>Add two polynomials with XOR and explain why subtraction follows the same rule.</li>
+            <li>Multiply two polynomials, then reduce the product by dividing by the field’s defining polynomial and keeping the remainder.</li>
+            <li>Trace how AES uses a multiplicative inverse to transform a byte in its substitution box (S-box).</li>
+          </ul>
+        </section>
+      </div>
       <nav class="home-directory" id="home-directory" aria-labelledby="home-contents">
         <h2 id="home-contents">Explore the lab</h2>
         <div class="home-links">

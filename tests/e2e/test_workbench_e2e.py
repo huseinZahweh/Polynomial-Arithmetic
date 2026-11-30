@@ -201,7 +201,7 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
 
         # 2. Applications tab: empty initial states, Random buttons, XTS-AES + Binary ECC + GCM/GHASH.
         page.get_by_role("link", name="Applications", exact=True).click()
-        check(page.get_by_role("heading", name="Cryptographic applications")).to_be_visible()
+        check(page.get_by_role("heading", name="Cryptographic applications", level=1)).to_be_visible()
         check(page.locator("#app-hero-field")).to_have_text("GF(2128)")
         check(page.locator("#app-hero-std")).to_have_text("IEEE 1619")
         check(page.locator("#xts-t0")).to_have_attribute("placeholder", "Enter 128-bit tweak T0 (hex)")
@@ -387,7 +387,8 @@ def test_experiment_tour_tracks_the_active_view_and_result(
         check(page.locator(".tour-highlight")).to_have_count(0)
         tutorial.click()
         page.get_by_role("link", name="Calculator", exact=True).click()
-        check(page.locator("#page-tour")).to_be_hidden()
+        check(page.locator("#page-title.tour-highlight")).to_be_visible()
+        check(page.locator("#tour-progress")).to_contain_text("Calculator walkthrough · 1 /")
         browser.close()
 
 
@@ -747,7 +748,7 @@ def test_milestone6_simplified_self_contained_lessons(live_url: str) -> None:
         page.goto(live_url + "#calculator")
 
         page.get_by_role("link", name="Lessons", exact=True).click()
-        check(page.get_by_role("heading", name="Polynomial arithmetic lessons")).to_be_visible()
+        check(page.get_by_role("heading", name="Polynomial arithmetic lessons", level=1)).to_be_visible()
 
         # 1. No top playback bar, no step dots, no Calculator handoff buttons.
         check(page.locator("#lesson-controls")).to_have_count(0)

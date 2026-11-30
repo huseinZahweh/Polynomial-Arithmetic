@@ -23,18 +23,41 @@ def page(live_url):
 
 def test_opening_the_calculator_link_starts_at_the_top(page):
     assert page.evaluate("scrollY") == 0
+    expect(page.locator("#page-title.tour-highlight")).to_be_visible()
+
+
+def test_mobile_tour_starts_on_entry_reload_and_history_navigation(page, live_url):
+    page.set_viewport_size({"width": 390, "height": 840})
+    page.goto(live_url + "#lessons/inverse")
+    heading = page.locator('[data-lab-view="lessons"] h1.tour-highlight')
+    expect(heading).to_be_in_viewport()
+    expect(page.locator(".tour-arrow")).to_be_in_viewport()
+    page.get_by_role("button", name="Close walkthrough").click()
+    expect(page.locator("#page-tour")).to_be_hidden()
+    page.reload()
+    expect(heading).to_be_visible()
+    page.get_by_role("link", name="Calculator", exact=True).click()
+    expect(page.locator("#page-title.tour-highlight")).to_be_visible()
+    page.go_back()
+    expect(heading).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator(".tour-arrow")).to_be_hidden()
 
 
 def test_tours_start_at_heading_and_visit_each_visible_target_once(page, live_url):
     page.emulate_media(reduced_motion="reduce")
     for view in ["home", "calculator", "lessons", "visual", "game", "modulus", "applications"]:
         page.goto(live_url + "#" + view)
-        page.locator("#tutorial-open").click()
         expect(page.locator("h1.tour-highlight")).to_be_visible()
         seen = []
         while True:
             target = page.locator(".tour-highlight")
             expect(target).to_be_visible()
+            expect(page.locator(".tour-arrow")).to_be_visible()
+            arrow = page.locator(".tour-arrow").bounding_box()
+            box = target.bounding_box()
+            assert abs(arrow["y"] + arrow["height"] - box["y"]) <= 8
+            assert box["x"] <= arrow["x"] + arrow["width"] / 2 <= box["x"] + box["width"]
             identity = target.evaluate("el => el.id || el.tagName + '.' + el.className")
             assert identity not in seen, (view, identity)
             seen.append(identity)
@@ -45,12 +68,16 @@ def test_tours_start_at_heading_and_visit_each_visible_target_once(page, live_ur
         if view == "calculator":
             assert seen[-1] == "calculate"
         expect(page.locator(".tour-frame")).to_be_hidden()
+        expect(page.locator(".tour-arrow")).to_be_hidden()
 
 
 def test_homepage_directory_tools_and_mobile_tour(page, live_url):
     page.goto(live_url)
     home = page.locator('[data-lab-view="home"]')
     expect(home).to_be_visible()
+    expect(home.get_by_role("heading", level=1)).to_have_text("Welcome to the Finite Field Lab")
+    expect(home.get_by_role("heading", name="New to cryptography?")).to_be_visible()
+    expect(home.get_by_role("heading", name="What you’ll learn in this lab")).to_be_visible()
     for view in ["lessons", "calculator", "visual", "game", "modulus", "applications"]:
         home.locator(f'.home-links a[href="#{view}"]').click()
         expect(page.locator(f'[data-lab-view="{view}"]')).to_be_visible()
@@ -59,7 +86,7 @@ def test_homepage_directory_tools_and_mobile_tour(page, live_url):
     page.set_viewport_size({"width": 390, "height": 840})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     home.locator("#home-tour").click()
-    for target in ["h1", "#home-directory", "#home-tools"]:
+    for target in ["h1", "#home-cryptography", "#home-outcomes", "#home-directory", "#home-tools"]:
         expect(page.locator(target + ".tour-highlight")).to_be_visible()
         page.locator("#tour-next").click()
     expect(page.locator("#page-tour")).to_be_hidden()
@@ -91,6 +118,7 @@ def test_guide_formats_math_in_saved_replies(page):
     page.evaluate("""text => sessionStorage.setItem('ffl-guide-log-v1',
         JSON.stringify([{role: 'assistant', text}]))""", text)
     page.reload()
+    page.locator("#tour-close").click()
     page.locator("#guide-launcher").click()
     bubble = page.locator(".guide-bubble").last
     assert bubble.text_content() == "The elements are {0, 1, x, x+1}. So x · x = x2."
@@ -148,6 +176,7 @@ def test_huge_operand_validates_calculates_and_summarizes(page):
 
 
 def test_guide_answers_navigates_and_runs_calculations(page):
+    page.locator("#tour-close").click()
     page.locator("#guide-launcher").click()
     expect(page.locator("#guide-panel")).to_be_visible()
     expect(page.locator("#guide-log")).to_contain_text("Lab Guide")
@@ -184,6 +213,7 @@ def test_guide_answers_navigates_and_runs_calculations(page):
 
 
 def test_guide_fill_action_runs_the_sbox_and_conversation_survives_reload(page):
+    page.locator("#tour-close").click()
     page.locator("#guide-launcher").click()
     page.locator("#guide-input").fill("S-box of 53")
     page.locator("#guide-input").press("Enter")
@@ -193,6 +223,7 @@ def test_guide_fill_action_runs_the_sbox_and_conversation_survives_reload(page):
     expect(page.locator("#aes-result")).to_be_visible()
     expect(page.locator("#aes-byte")).to_have_value("53")
     page.reload()
+    page.locator("#tour-close").click()
     page.locator("#guide-launcher").click()
     expect(page.locator("#guide-log")).to_contain_text("S-box(53) = ED")
     page.locator("#guide-clear").click()

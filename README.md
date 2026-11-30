@@ -58,7 +58,7 @@ AI answers are used only when the offline knowledge base is not confident. They 
 
 ## 2. Using the Workbench & Teaching Explorations
 
-Click **Tutorial tour** on any view for a context-aware spotlight walkthrough of that tab's controls and results. From the Calculator tour, **Field concepts** opens the 4-slide guided introduction to $GF(2^m)$ arithmetic.
+Opening a page starts its walkthrough at the heading. An arrow points to each highlighted control as you select **Next** or **Back**. Use **Close** or Escape to dismiss the walkthrough, and **Tutorial tour** to replay it. From the Calculator tour, **Field concepts** opens the guided introduction to $GF(2^m)$ arithmetic.
 
 * **Lab Guide chatbot (every page, bottom-right "Ask the guide"):** A chat assistant for platform navigation and concept explanations.
   * **Understands paraphrases:** it ranks 74 curated knowledge-base entries (`data/assistant_knowledge.json`) with a synonym-aware TF-IDF scorer, so *"where can I test if a polynomial is irreducible?"*, *"why is addition XOR?"*, broad questions like *"give me what this platform offers"* or *"who made this project?"*, and even typos (*"irreducable polynomal"*) reach the right answer. When it isn't sure, it shows the closest topic or a map of the lab, never a dead end.
