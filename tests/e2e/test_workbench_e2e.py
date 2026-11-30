@@ -185,8 +185,31 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         check(page.locator("#custom-modulus")).to_have_attribute("placeholder", "Enter modulus m(x)")
         check(page.locator("#custom-modulus")).to_have_value("")
         check(page.locator("#modulus-result")).to_be_hidden()
+        # Random only fills the input; nothing runs until "Check irreducibility" is clicked.
         page.locator("#modulus-random").click()
+        check(page.locator("#custom-modulus")).not_to_have_value("")
+        check(page.locator("#modulus-result")).to_be_hidden()
+        page.get_by_role("button", name="Check irreducibility").click()
         check(page.locator("#modulus-result")).to_be_visible()
+        # Switching Input notation converts a valid value instead of flagging it...
+        page.locator("#modulus-base").select_option("hex")
+        page.locator("#custom-modulus").fill("16D41")
+        select_y = page.locator("#modulus-base").bounding_box()["y"]
+        page.locator("#modulus-base").select_option("algebraic")
+        check(page.locator("#custom-modulus")).to_have_value("x^16 + x^14 + x^13 + x^11 + x^10 + x^8 + x^6 + 1")
+        check(page.locator("#custom-modulus-feedback")).to_be_hidden()
+        page.locator("#modulus-base").select_option("binary")
+        check(page.locator("#custom-modulus")).to_have_value("10110110101000001")
+        page.locator("#modulus-base").select_option("hex")
+        check(page.locator("#custom-modulus")).to_have_value("16D41")
+        # ...and an error under the input never moves the Input notation dropdown.
+        page.locator("#custom-modulus").fill("16G41")
+        check(page.locator("#custom-modulus-feedback")).to_be_visible()
+        assert abs(page.locator("#modulus-base").bounding_box()["y"] - select_y) <= 1
+        page.locator("#modulus-base").select_option("algebraic")
+        check(page.locator("#custom-modulus")).to_have_value("16G41")
+        check(page.locator("#custom-modulus-feedback")).to_be_visible()
+        assert abs(page.locator("#modulus-base").bounding_box()["y"] - select_y) <= 1
         page.locator("#custom-modulus").fill("x⁸ + x⁴ + x³ + x + 1")
         check(page.locator("#custom-modulus")).to_have_value("x^8 + x^4 + x^3 + x + 1")
         page.get_by_role("button", name="Check irreducibility").click()
@@ -225,7 +248,11 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         check(page.locator("#xts-chain")).to_contain_text("XOR 0x87")
         page.locator("#xts-step-next").click()
         check(page.locator("#xts-chain .xts-block-row")).to_have_count(8)
+        # Random fills a new tweak and hides the old chain until Compute is clicked.
         page.locator("#xts-random").click()
+        check(page.locator("#xts-t0")).not_to_have_value("50000000000000000000000000000001")
+        check(page.locator("#xts-results")).to_be_hidden()
+        page.locator("#xts-form button[type=submit]").click()
         check(page.locator("#xts-chain .xts-block-row")).to_have_count(8)
         page.locator("#xts-reset").click()
         check(page.locator("#xts-t0")).to_have_value("")
@@ -248,6 +275,10 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         assert abs(ecc_na_box["y"] - ecc_nb_box["y"]) <= 2
         assert abs(ecc_curve_box["height"] - ecc_na_box["height"]) <= 2
         page.locator("#ecc-random").click()
+        check(page.locator("#ecc-na")).not_to_have_value("")
+        check(page.locator("#ecc-nb")).not_to_have_value("")
+        check(page.locator("#ecc-results")).to_be_hidden()
+        page.locator("#ecc-form button[type=submit]").click()
         check(page.locator("#ecc-results")).to_be_visible()
         page.locator("#ecc-switch-b163").click()
         check(page.locator("#ecc-curve-badge")).to_contain_text("NIST B-163")
@@ -292,6 +323,9 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         check(page.locator("#ghash-blocks")).to_have_value("")
         check(page.locator("#ghash-results")).to_be_hidden()
         page.locator("#ghash-random").click()
+        check(page.locator("#ghash-h")).not_to_have_value("")
+        check(page.locator("#ghash-results")).to_be_hidden()
+        page.locator("#ghash-form button[type=submit]").click()
         check(page.locator("#ghash-results")).to_be_visible()
         check(page.locator("#ghash-steps tbody tr")).to_have_count(3)
         page.locator("#ghash-tag-display button.trace-inspectable").click()
@@ -323,7 +357,17 @@ def test_explorations_and_applications_in_browser(live_url: str) -> None:
         check(page.locator("#aes-pipeline")).to_contain_text("63")
         check(page.locator("#aes-euclid")).to_be_hidden()
         page.locator("#aes-random").click()
+        check(page.locator("#aes-byte")).not_to_have_value("00")
+        check(page.locator("#aes-result")).to_be_hidden()
+        page.locator("#aes-form button[type=submit]").click()
         check(page.locator("#aes-result")).to_be_visible()
+        # Switching Input notation converts the byte (53 ↔ 01010011) instead of flagging it.
+        page.locator("#aes-byte").fill("53")
+        page.locator("#aes-base").select_option("binary")
+        check(page.locator("#aes-byte")).to_have_value("01010011")
+        check(page.locator("#aes-byte-feedback")).to_be_hidden()
+        page.locator("#aes-base").select_option("hex")
+        check(page.locator("#aes-byte")).to_have_value("53")
 
         # 3. The exploration views fit a phone without horizontal scrolling.
         page.set_viewport_size({"width": 390, "height": 840})
@@ -368,7 +412,9 @@ def test_experiment_tour_tracks_the_active_view_and_result(
         if view == "applications":
             next_step.click()
             check(page.locator("#xts-form.tour-highlight")).to_be_in_viewport()
-            page.locator(trigger_btn).click()
+            page.locator(trigger_btn).click()  # Random only fills the inputs...
+            check(page.locator(result_sel)).to_be_hidden()
+            page.locator("#xts-form button[type=submit]").click()  # ...Compute shows the result.
             check(page.locator(result_sel)).to_be_visible()
             next_step.click()
             check(page.locator(result_sel + ".tour-highlight")).to_be_in_viewport()

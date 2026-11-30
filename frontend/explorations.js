@@ -186,6 +186,52 @@ function bindExperiment(formId, results, calculate, reportError, errorTitle) {
 }
 
 /**
+ * Convert a field's text when its "Input notation" select changes, the way the Calculator
+ * converts between Hex, Binary and Polynomial: the value is parsed in the previous notation
+ * and rewritten in the new one. Empty text, or text that is not valid in the previous
+ * notation, is left as typed so its own error stays visible.
+ *
+ * The listener sits on the select itself, so it runs before `bindExperiment` re-validates
+ * the form (that listener is on the form and fires while the event bubbles).
+ *
+ * @param {HTMLInputElement} input - Field holding the value.
+ * @param {HTMLSelectElement} select - Its notation select (`"hex"`, `"binary"` or `"algebraic"`).
+ * @param {(value: bigint, base: string) => string} format - Writes a value in a notation.
+ * @returns {{sync: () => void}} Call `sync()` after setting the select from code.
+ */
+function convertOnNotationChange(input, select, format) {
+  let previous = select.value;
+  const remember = () => { previous = select.value; };
+  select.addEventListener("focus", remember);
+  select.addEventListener("pointerdown", remember);
+  select.addEventListener("change", () => {
+    const next = select.value;
+    if (next !== previous && input.value.trim()) {
+      try {
+        input.value = format(parseOperand(input.value, previous), next);
+      } catch {
+        // Not valid in the old notation: keep the text so the user sees what to fix.
+      }
+    }
+    previous = next;
+  });
+  return { sync: remember };
+}
+
+/**
+ * After a Random button fills inputs: re-run each field's formatting and validation (so old
+ * error text clears) and hide results that belong to the previous inputs. Nothing is
+ * calculated until the user clicks the form's action button.
+ *
+ * @param {string[]} resultIds - Result sections to hide.
+ * @param {...HTMLElement} fields - Inputs whose value was just replaced.
+ */
+function inputsReplaced(resultIds, ...fields) {
+  fields.forEach(field => field.dispatchEvent(new Event("input", { bubbles: true })));
+  resultIds.forEach(id => { $(id).hidden = true; });
+}
+
+/**
  * Format a hexadecimal coordinate compactly when `m > 8` and attach a Full-Value Inspector
  * Popup click handler so students can inspect the full 163-bit Hex, Binary, and Polynomial value.
  *
@@ -330,6 +376,9 @@ function setupModulus(api, currentField, reportError) {
     applyInputFormatting(modInput, modBase.value);
     modOverlay.sync();
   });
+  // Switching notation converts a valid value (e.g. hex 16D41 → x^16 + x^14 + ...) instead of flagging it.
+  const modNotation = convertOnNotationChange(modInput, modBase, (value, base) =>
+    base === "algebraic" ? polynomial(value) : base === "binary" ? value.toString(2) : value.toString(16).toUpperCase());
   modBase.addEventListener("change", () => {
     applyInputFormatting(modInput, modBase.value);
     modOverlay.sync();
@@ -373,13 +422,18 @@ function setupModulus(api, currentField, reportError) {
     );
   }, reportError, "Modulus explorer error");
 
-  function load(text, notation) {
+  function fill(text, notation) {
     modBase.value = notation;
+    modNotation.sync();
     modInput.classList.remove("is-algebraic-input");
     modInput.value = notation === "algebraic" ? normalizeAlgebraicInput(text) : text.toUpperCase();
     modOverlay.sync();
+  }
+  function load(text, notation) {
+    fill(text, notation);
     test();
   }
+  // Random only fills the input; the user clicks "Check irreducibility".
   $("modulus-random").addEventListener("click", () => {
     const targetDeg = Math.min(Math.max(currentField()?.m || 8, 2), 16);
     let val = (1n << BigInt(targetDeg)) | 1n;
@@ -393,7 +447,8 @@ function setupModulus(api, currentField, reportError) {
       : notation === "binary"
         ? val.toString(2)
         : val.toString(16).toUpperCase();
-    load(formatted, notation);
+    fill(formatted, notation);
+    inputsReplaced(["modulus-result"], modInput);
   });
   $("modulus-example").addEventListener("click", () => load("x^8 + 1", "algebraic"));
   $("modulus-current").addEventListener("click", () => {
@@ -588,10 +643,11 @@ function setupApplications(api, reportError) {
     });
   }, reportError, "XTS-AES tweak error");
 
+  // Random only fills the inputs; the user clicks "Compute tweak chain".
   $("xts-random").addEventListener("click", () => {
     xtsT0Input.value = random128BitHex();
     if (!xtsStepsInput.value.trim()) xtsStepsInput.value = "6";
-    runXts();
+    inputsReplaced(["xts-results"], xtsT0Input, xtsStepsInput);
   });
 
   $("xts-step-next").addEventListener("click", () => {
@@ -781,7 +837,7 @@ function setupApplications(api, reportError) {
   $("ecc-random").addEventListener("click", () => {
     eccNaInput.value = String(2 + Math.floor(Math.random() * 24));
     eccNbInput.value = String(2 + Math.floor(Math.random() * 24));
-    runEcc();
+    inputsReplaced(["ecc-results"], eccNaInput, eccNbInput);
   });
   $("ecc-switch-teaching").addEventListener("click", () => {
     eccCurveSelect.value = "gf2_4";
@@ -885,7 +941,7 @@ function setupApplications(api, reportError) {
   $("ghash-random").addEventListener("click", () => {
     ghashHInput.value = random128BitHex();
     ghashBlocksInput.value = [random128BitHex(), random128BitHex(), random128BitHex()].join("\n");
-    runGhash();
+    inputsReplaced(["ghash-results"], ghashHInput, ghashBlocksInput);
   });
 
   $("ghash-reset").addEventListener("click", () => {
@@ -944,6 +1000,9 @@ function setupApplications(api, reportError) {
   aesByteInput.addEventListener("input", () => {
     if (aesBaseSelect.value === "hex") applyInputFormatting(aesByteInput, "hex");
   });
+  // Switching notation converts a valid byte (e.g. 53 → 01010011) instead of flagging it.
+  const aesNotation = convertOnNotationChange(aesByteInput, aesBaseSelect, (value, base) =>
+    base === "binary" ? value.toString(2).padStart(8, "0") : value.toString(16).toUpperCase().padStart(2, "0"));
   aesBaseSelect.addEventListener("change", () => {
     if (aesBaseSelect.value === "hex") applyInputFormatting(aesByteInput, "hex");
   });
@@ -986,12 +1045,13 @@ function setupApplications(api, reportError) {
     aesByteInput.value = aesBaseSelect.value === "binary"
       ? val.toString(2).padStart(8, "0")
       : val.toString(16).toUpperCase().padStart(2, "0");
-    runAes();
+    inputsReplaced(["aes-result", "aes-affine"], aesByteInput);
   });
 
   for (const [id, byteHex] of [["aes-example", "53"], ["aes-preset-95", "95"], ["aes-zero", "00"]]) {
     $(id).addEventListener("click", () => {
       aesBaseSelect.value = "hex";
+      aesNotation.sync();
       aesByteInput.value = byteHex;
       runAes();
     });
@@ -1145,6 +1205,7 @@ function setupApplications(api, reportError) {
       const byte = normalizeByte(inputs.byte, inputBase);
       selectAppTab("aes");
       aesBaseSelect.value = inputBase;
+      aesNotation.sync();
       aesByteInput.value = byte;
       runAes();
       showFeedbackPopup("Imported " + file.name, "Loaded AES S-Box input");
@@ -1278,6 +1339,7 @@ function setupApplications(api, reportError) {
         return false;
       }
       aesBaseSelect.value = baseParam === "binary" ? "binary" : "hex";
+      aesNotation.sync();
       const byteParam = params.get("byte");
       if (byteParam) {
         aesByteInput.value = aesBaseSelect.value === "hex" ? byteParam.trim().toUpperCase() : byteParam.trim();

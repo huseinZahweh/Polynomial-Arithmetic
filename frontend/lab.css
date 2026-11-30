@@ -2520,7 +2520,8 @@ button.trace-inspectable {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(9rem, 1fr);
   gap: .85rem;
-  align-items: end;
+  /* Top-aligned: error text under one input must not push its neighbours (e.g. Input notation) down. */
+  align-items: start;
 }
 
 .compare-inputs {
