@@ -16,7 +16,7 @@ flowchart LR
     CoreAPI["Core REST API<br/>(6 endpoints in backend/api/main.py)"]
     ExpAPI["Explorations & Applications Router<br/>(7 endpoints in exploration_routes.py)"]
     GuideAPI["Lab Guide Router<br/>(2 endpoints in assistant_routes.py)"]
-    AI["Optional Claude API<br/>(only if ANTHROPIC_API_KEY is set)"]
+    AI["Optional OpenAI API<br/>(only if OPENAI_API_KEY is set)"]
     Services["Service & Dispatch Layer<br/>(backend/api/services.py)"]
     Engine["Pure-Python GF(2^m) Engine<br/>(backend/engine/*.py)"]
     Data["Static JSON Data<br/>(data/tutorial_slides.json,<br/>data/demo-operands.json,<br/>data/assistant_knowledge.json)"]

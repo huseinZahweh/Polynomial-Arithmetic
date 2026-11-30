@@ -165,7 +165,7 @@ export function setupAssistant({ api, getContext, runCalculation }) {
       <button type="button" class="guide-chip">Give me a hint</button>
       <button type="button" class="guide-chip">Quiz me</button>
     </div>
-    <small id="guide-privacy" hidden>AI replies send your question, recent chat, and lesson context to the model provider. Free-tier Gemini may use them to improve its products.</small>
+    <small id="guide-privacy" hidden>AI replies send your question, recent chat, and page or lesson context to OpenAI. The guide only answers questions about this lab.</small>
     <form class="guide-composer" id="guide-form">
       <label class="visually-hidden" for="guide-input">Ask the Lab Guide</label>
       <textarea id="guide-input" rows="1" maxlength="2000" placeholder="Ask about a page, a concept, or a calculation…" autocomplete="off"></textarea>

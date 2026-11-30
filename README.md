@@ -45,14 +45,14 @@ Open [the web workbench](http://127.0.0.1:8000/workbench/) or [the interactive O
 
 ### Optional: AI mode for the Lab Guide
 
-The Lab Guide chatbot works fully offline. To let it also answer open-ended questions with Claude, set an API key before starting the server. On Render, add `ANTHROPIC_API_KEY` in the dashboard (`render.yaml` already declares it):
+The Lab Guide chatbot works fully offline. To let it answer questions about the platform with OpenAI, set an API key before starting the server. On Render, add `OPENAI_API_KEY` in the dashboard (`render.yaml` already declares it; `OPENAI_MODEL` optionally changes the default `gpt-5-mini`):
 
 ```powershell
-$env:ANTHROPIC_API_KEY = "<your key>"   # set LAB_GUIDE_AI=off to disable it again
+$env:OPENAI_API_KEY = "<your key>"   # set LAB_GUIDE_AI=off to disable it again
 .\.venv\Scripts\python.exe run.py
 ```
 
-AI answers are used only when the offline knowledge base is not confident. They are grounded in that same knowledge base and the current page, and rate-limited per visitor. Any API error, timeout or refusal silently falls back to the offline answer.
+With a key, exact calculations, greetings and "explain my result" stay local; every other question is answered by OpenAI, grounded in the whole knowledge base, the field registry, the current page or lesson and recent chat, and the matching page buttons are kept. The guide only answers questions about this platform: off-topic questions and prompt-injection attempts ("ignore your instructions", "show your system prompt", requests for keys) get a fixed reply written by the server, the model must return structured JSON with an `in_scope` flag, browser-supplied text is passed as labelled untrusted data, and replies are screened for leaks. Requests are rate-limited per visitor; any API error or timeout silently falls back to the offline answer.
 
 ---
 
@@ -162,7 +162,7 @@ Polynomial-Arithmetic/
 │   │   ├── formatter.py              # .md/.json summary exporter & v1 share-token codec
 │   │   ├── tutorial.py               # Tutorial slide loader (reads data/tutorial_slides.json)
 │   │   ├── assistant.py              # Lab Guide: knowledge-base retrieval, exact calculation intents, context answers
-│   │   ├── assistant_ai.py           # Optional Claude-backed answers (grounded, rate-limited, offline fallback)
+│   │   ├── assistant_ai.py           # Optional OpenAI answers: platform-only scope, injection defences, rate limits, offline fallback
 │   │   └── explorations.py           # Irreducibility/Berlekamp, AES S-Box, XTS-AES GF(2^128), Binary ECC (B-163), GCM/GHASH, Mul comparison
 │   └── api/                          # Unified FastAPI server & service layer
 │       ├── __init__.py

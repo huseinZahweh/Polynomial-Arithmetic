@@ -5,8 +5,12 @@ Endpoints
     GET  /api/assistant   Welcome message, suggestions for a page, and AI-mode status
     POST /api/assistant   Answer one chat message with text, actions, and suggestions
 
-Calculations use the math engine. Tutoring can use Gemini or Claude with the
-current lesson and recent conversation, with local lesson material as a fallback.
+Calculations, greetings, "explain my result" and exact topic clicks are answered locally. When
+``OPENAI_API_KEY`` is set, every other question about the platform is answered by OpenAI,
+grounded in the full knowledge base, the current page and lesson, and recent chat, while
+the local answer's buttons are kept. Off-topic questions and prompt-injection attempts get
+a fixed reply written by the server. Without a key, or if a request fails, the offline
+answer is used.
 """
 from __future__ import annotations
 
@@ -90,39 +94,64 @@ def assistant_welcome(view: Optional[ViewName] = Query(None)) -> AssistantReply:
     return AssistantReply(**assistant.welcome(view), ai_available=assistant_ai.ai_available())
 
 
+OUT_OF_SCOPE_REPLY = (
+    "I can only help with the **Finite Field Lab**: its pages and tools, and the finite-field "
+    "math and cryptography it teaches. Try one of these questions instead."
+)
+
+
+def _client_id(request: Request) -> str:
+    """Visitor id for rate limiting (Render puts the visitor's address first in X-Forwarded-For)."""
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else "anonymous")
+
+
+def _out_of_scope(view: Optional[str], ai_on: bool) -> AssistantReply:
+    """Fixed refusal written by the server, never by the model."""
+    return AssistantReply(reply=OUT_OF_SCOPE_REPLY, actions=[], source="knowledge", topic=None,
+                          suggestions=assistant.welcome(view)["suggestions"][:3], ai_available=ai_on)
+
+
 @router.post("", response_model=AssistantReply)
 def assistant_message(req: AssistantRequest, request: Request) -> AssistantReply:
-    """Keep navigation and arithmetic local and route teaching requests to the tutor."""
+    """Answer exact requests locally; send other platform questions to OpenAI when configured."""
     context: dict[str, Any] = req.context.model_dump(exclude_none=True)
     answer = assistant.respond(req.message, context)
+    exact = answer.pop("exact", False)
     ai_on = assistant_ai.ai_available()
     lesson = req.context.lesson
     question = req.message.strip().casefold().rstrip("?!.")
+    if assistant_ai.looks_like_injection(req.message):
+        return _out_of_scope(req.context.view, ai_on)
     if re.fullmatch(r"(?:can|would|could|will) you (?:answer (?:my |some |a few )?questions (?:about|on)|help me (?:with|understand)) (?:the |these |my )?lessons?", question):
         prompt = (f"You're reading **{lesson.title}**. Which part would you like to go through?"
                   if lesson else "Which lesson or step would you like to go through?")
         return AssistantReply(reply="Yes. " + prompt,
                               source="knowledge", actions=[], suggestions=[], ai_available=ai_on)
-    navigation = re.match(r"^(where (?:is|can i find)|open |take me to |how (?:do|can) i (?:upload|open|find|start|navigate))", question)
     entry = assistant.load_knowledge().by_id(answer["topic"]) if answer["topic"] else None
-    concept = entry and entry["category"] == "concept"
-    tutoring = answer["source"] != "compute" and not navigation and (
-        lesson or concept or answer["source"] == "fallback" or question.startswith(("why ", "what is a ", "what is an ")) or
-        (req.history and question.startswith(("why", "how so", "what about", "explain", "simpler")))
-    )
-    if tutoring and ai_on:
-        client_id = request.client.host if request.client else "anonymous"
-        if concept and answer["source"] == "knowledge":
-            context["reference"] = answer["reply"]
-        text = assistant_ai.ask(
+    if ai_on and not exact:
+        if answer["source"] == "knowledge":
+            context["reference"] = answer["reply"]  # The closest guide entry grounds the AI answer.
+        result = assistant_ai.ask(
             req.message,
             history=[item.model_dump() for item in req.history],
             context=context,
-            client_id=client_id,
+            client_id=_client_id(request),
         )
-        if text:
-            answer = {**answer, "reply": text, "source": "ai", "actions": [], "suggestions": []}
-            return AssistantReply(**answer, ai_available=True)
+        if result is not None and not result.in_scope:
+            return _out_of_scope(req.context.view, ai_on)
+        if result is not None:
+            # Keep the matched entry's buttons (open the page, fill a form) under the smarter answer.
+            keep = answer["source"] == "knowledge"
+            return AssistantReply(reply=result.text, source="ai", topic=answer["topic"],
+                                  actions=answer["actions"] if keep else [],
+                                  suggestions=answer["suggestions"] if keep else [], ai_available=True)
+    # Offline path: AI mode is off, the request failed, or the answer is exact.
+    tutoring = not exact and answer["source"] != "compute" and bool(
+        lesson or (entry and entry["category"] == "concept") or answer["source"] == "fallback"
+        or question.startswith(("why ", "what is a ", "what is an "))
+        or (req.history and question.startswith(("why", "how so", "what about", "explain", "simpler")))
+    )
     if tutoring and lesson:
         previous = req.history[-1].text if req.history and req.history[-1].role == "assistant" else ""
         options = lesson.choices
@@ -145,7 +174,5 @@ def assistant_message(req: AssistantRequest, request: Request) -> AssistantReply
         else:
             reply = f"From **{lesson.title}**: {lesson.summary}"
         answer.update(reply=reply, actions=[], suggestions=[], source="knowledge")
-    if tutoring and ai_on:
-        answer["reply"] = "The AI tutor is temporarily unavailable.\n\n" + answer["reply"]
     answer.pop("confidence", None)
     return AssistantReply(**answer, ai_available=ai_on)

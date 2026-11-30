@@ -598,7 +598,9 @@ def respond(message: str, context: Optional[dict[str, Any]] = None) -> dict[str,
 
     Returns:
         Dict with ``reply`` (light Markdown), ``actions``, ``suggestions``, ``source``
-        (``knowledge`` | ``compute`` | ``fallback``), ``topic``, and ``confidence``.
+        (``knowledge`` | ``compute`` | ``fallback``), ``topic``, ``confidence``, and
+        ``exact`` (True for greetings, calculations, "explain my result" and exact topic-title
+        clicks, which never need the AI).
     """
     context = context or {}
     view = context.get("view") if context.get("view") in VIEWS else None
@@ -608,16 +610,16 @@ def respond(message: str, context: Optional[dict[str, Any]] = None) -> dict[str,
     if _GREETING.match(text):
         reply = _reply("Hi! I'm the **Lab Guide**. Ask me where something is, what a concept means, or give me a calculation to run.",
                        source="knowledge", followups=SUGGESTIONS.get(view or "calculator", []))
-        return {**reply, "confidence": 1.0}
+        return {**reply, "confidence": 1.0, "exact": True}
     if _THANKS.match(text):
         return {**_reply("Glad to help. Anything else?", source="knowledge",
-                         followups=SUGGESTIONS.get(view or "calculator", [])[:3]), "confidence": 1.0}
+                         followups=SUGGESTIONS.get(view or "calculator", [])[:3]), "confidence": 1.0, "exact": True}
     if _EXPLAIN_RESULT.search(text) and isinstance(context.get("last"), dict):
-        return {**explain_last_result(context["last"]), "confidence": 1.0}
+        return {**explain_last_result(context["last"]), "confidence": 1.0, "exact": True}
 
     calculation = answer_calculation(text, context)
     if calculation is not None:
-        return {**calculation, "confidence": 1.0}
+        return {**calculation, "confidence": 1.0, "exact": True}
 
     if _WHAT_IS_THIS.match(text):
         entry = kb.by_id("overview-platform")
@@ -633,7 +635,7 @@ def respond(message: str, context: Optional[dict[str, Any]] = None) -> dict[str,
     lowered = text.lower().rstrip("?!. ")
     for entry in kb.entries:
         if entry.data["title"].lower() == lowered:
-            return {**_from_entry(entry.data), "confidence": 1.0}
+            return {**_from_entry(entry.data), "confidence": 1.0, "exact": True}
 
     ranked = rank(text, view, kb)
     best_score, best = ranked[0]

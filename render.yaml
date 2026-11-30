@@ -9,7 +9,10 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
-      # Optional: set in the Render dashboard to let the Lab Guide answer open-ended
-      # questions with Claude. Without it the guide runs fully offline.
-      - key: ANTHROPIC_API_KEY
+      # Optional: set in the Render dashboard to let the Lab Guide answer questions about
+      # the platform with OpenAI. Without it the guide runs fully offline.
+      - key: OPENAI_API_KEY
+        sync: false
+      # Optional: OpenAI model for the Lab Guide (default gpt-5-mini).
+      - key: OPENAI_MODEL
         sync: false
