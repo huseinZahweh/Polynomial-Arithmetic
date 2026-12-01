@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finite Field Lab: Polynomial Arithmetic in GF(2^m), EECE 455 Project 3</title>
+<style>
+
+/* ===========================================
+   CSS CUSTOM PROPERTIES (THEME)
+   Dark instrument panel: amber = signal / modulus bits, teal = result / verified.
+   Change these to restyle the whole deck.
+   =========================================== */
+:root {
+    --void: #0A0D12;          /* slide background */
+    --panel: #11161E;         /* cards */
+    --panel-2: #161C26;       /* raised cards, window bars */
+    --line: #1E2733;          /* hairlines and empty bits */
+    --line-2: #2A3444;
+    --text: #E8ECF1;
+    --dim: #8A96A6;
+    --amber: #FFB547;
+    --amber-soft: rgba(255, 181, 71, 0.14);
+    --teal: #44D6C2;
+    --teal-soft: rgba(68, 214, 194, 0.13);
+    --rose: #FF7A7A;
+    --rose-soft: rgba(255, 122, 122, 0.12);
+
+    --font-display: 'Instrument Serif', serif;
+    --font-body: 'Geist', sans-serif;
+    --font-mono: 'Geist Mono', monospace;
+
+    --stage-bg: #05070A;
+    --slide-bg: #0A0D12;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES (viewport-base.css, full contents)
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+.progress { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--amber); z-index: 900; transition: width 0.4s var(--ease); box-shadow: 0 0 12px var(--amber); }
+.notes-drawer {
+    position: fixed; left: 0; right: 0; bottom: 0; max-height: 38vh; overflow: auto; z-index: 950;
+    background: rgba(10, 13, 18, 0.96); border-top: 1px solid var(--line-2); color: var(--text);
+    font: 400 17px/1.55 var(--font-body); padding: 18px 28px 22px; transform: translateY(100%); transition: transform 0.35s var(--ease);
+}
+.notes-drawer.open { transform: none; }
+.notes-drawer .meta { font: 500 13px var(--font-mono); color: var(--amber); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 8px; }
+.hint {
+    position: fixed; right: 18px; top: 14px; z-index: 960; font: 400 12px var(--font-mono); color: #5B6677;
+    opacity: 0; transition: opacity 0.4s; pointer-events: none;
+}
+.hint.show { opacity: 1; }
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 18px; left: 18px; z-index: 10001; width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid var(--line-2); background: var(--panel-2); color: var(--amber); font: 500 18px var(--font-mono); cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--amber); color: var(--void); }
+body.editing .slide [contenteditable="true"] { outline: 1px dashed rgba(255, 181, 71, 0.5); outline-offset: 4px; }
+
+.notes{display:none}
+/* The editorial canvas is composed at 1440 × 810 and presented at 16:9. */
+.slide{background:#f5f2e8;transition:opacity .24s ease,visibility .24s}
+.slide::after{display:none}.sheet{--paper:#f5f2e8;--ink:#152b29;--soft:#465a53;--rule:#aab6a9;--tint:#dfe7d6;--accent:#bc492f;--marker:#e2a33a;--display:Georgia,serif;--sans:"Helvetica Neue",Arial,sans-serif;--mono:Menlo,Consolas,monospace;position:absolute;inset:0 auto auto 0;transform:scale(1.3333333333);transform-origin:0 0;width:1440px;height:810px;overflow:hidden;background:var(--paper);color:var(--ink);font:26px/1.32 var(--sans);letter-spacing:-.018em}
+.sheet.dark{--paper:#102f2c;--ink:#faf5e7;--soft:#c2d3c4;--rule:#53736b;--tint:#254b42;--accent:#ffc166;--marker:#ffc166}
+.sheet.night{--paper:#132225;--ink:#faf6ed;--soft:#c0cdc7;--rule:#4a6261;--tint:#264348;--accent:#77dfc0;--marker:#ffc166}
+.band,.folio{position:absolute;left:64px;right:64px;display:flex;justify-content:space-between;align-items:center;font:16px/1.1 var(--mono);letter-spacing:.035em;color:var(--soft)}.band{top:32px;border-bottom:1px solid var(--rule);padding-bottom:15px}.band strong{color:var(--ink);font-weight:600}.folio{bottom:25px;border-top:1px solid var(--rule);padding-top:13px;font-size:14px}.folio .position{font-variant-numeric:tabular-nums}
+.sheet h1,.sheet h2,.sheet h3,.sheet p,.sheet figure{margin:0}.sheet h1,.sheet h2,.sheet h3{font-family:var(--display);font-weight:400;line-height:1.00;letter-spacing:-.048em;color:var(--ink)}.sheet h2{font-size:67px}.sheet h1{font-size:104px}.sheet h3{font-size:41px}.sheet p{font:26px/1.35 var(--sans);color:var(--soft);max-width:100%}.sheet em{color:var(--accent);font-family:var(--display);font-weight:normal}.sheet a{color:inherit}
+.shead{position:absolute;left:64px;right:64px;top:95px}.sub{margin-top:15px!important;font-size:24px!important}.plot{position:absolute;left:64px;right:64px;top:225px;bottom:83px}.lab{font:17px/1.35 var(--mono);color:var(--soft);letter-spacing:.045em}.micro{font:15px/1.35 var(--mono);color:var(--soft)}.bighex{font:500 95px/.98 var(--mono);letter-spacing:-.1em}.accent{color:var(--accent)}.sheet img{display:block}.fr{border:1px solid var(--rule);overflow:hidden;background:var(--tint)}.fr img{width:100%;height:100%;object-fit:cover}.caption{font:18px/1.35 var(--sans);color:var(--soft);margin-top:12px}.gridbg{background-image:linear-gradient(90deg,transparent 97%,rgba(190,207,186,.11) 97%),linear-gradient(transparent 97%,rgba(190,207,186,.11) 97%);background-size:42px 42px}
+.cover-copy{position:absolute;left:65px;top:170px;width:645px}.cover-copy h1{font-size:118px;line-height:.92}.cover-copy .deckline{margin:37px 0 0;font:34px/1.22 var(--sans);color:var(--ink);width:600px}.cover-copy .team{font:17px/1.6 var(--mono);margin-top:52px;color:var(--soft)}.lookup{position:absolute;right:65px;top:133px;width:595px}.lookup .table{display:grid;grid-template-columns:58px repeat(4,1fr);margin-top:19px}.lookup .cell{height:90px;display:grid;place-items:center;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);font:43px var(--mono);color:#c1d4bc}.lookup .cell.key{background:#ffc166;color:#102f2c;font-weight:700}.lookup .th{height:38px;text-align:center;font:18px var(--mono);color:var(--soft)}.lookup .rh{display:grid;place-items:center;font:18px var(--mono);color:var(--soft)}
+.spread{display:grid;grid-template-columns:1.6fr 1fr;gap:55px;height:100%}.explain{align-self:center}.explain h3{font-size:49px}.explain p{margin-top:18px}.explain .lab{display:block;margin-bottom:17px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px}.pair .fr{height:245px}.pair h3{margin:19px 0 8px}.pair p{font-size:23px}.terminal{background:#132c29;color:#f4f1df;display:flex;flex-direction:column;justify-content:center;padding:32px}
+.bits{display:flex;gap:9px}.bit{flex:1;border-top:2px solid var(--rule);text-align:center}.bit .pow{font:17px var(--mono);margin:13px 0}.bit .val{font:65px/100px var(--mono);background:var(--tint)}.bit.on .val{background:var(--ink);color:var(--paper)}.bit.on .pow{color:var(--accent)}.bit-eq{display:flex;align-items:center;gap:68px;margin:54px 0 30px}.bit-eq .math{font:67px var(--display);letter-spacing:-.045em}.bit-eq .arrow{font:43px var(--mono);color:var(--accent)}.sheet .labelled{display:flex;flex-direction:column;gap:11px}
+.trace{display:flex;align-items:center;justify-content:space-between;margin-top:39px}.trace-block{width:370px;border-top:2px solid var(--rule);padding-top:22px}.trace-block .bighex{display:block;margin:28px 0 25px}.op{font:58px var(--mono);color:var(--accent)}.ledger{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}.ledger div{padding:15px 0;text-align:center;border-top:1px solid var(--rule);color:var(--soft);font:36px var(--mono)}.ledger div.sel{background:var(--ink);color:var(--paper)}.ledger small{font:15px var(--mono);display:block;margin-top:8px}.resultline{font:51px var(--mono);letter-spacing:-.06em;margin-top:29px}.resultline strong{color:var(--accent)}.ruleline{border-bottom:1px solid var(--rule);margin:25px 0}
+.pipeline{display:flex;align-items:stretch;gap:0;margin-top:65px}.pipe{flex:1;position:relative;border-top:3px solid var(--ink);padding:25px 20px 0 0}.pipe+.pipe{margin-left:41px}.pipe+.pipe:before{content:"→";position:absolute;left:-36px;top:-21px;font:29px var(--mono);color:var(--accent)}.pipe h3{font-size:40px;margin:16px 0 12px}.pipe p{font-size:23px}.engine-out{margin-top:60px;border-top:1px solid var(--rule);padding-top:18px;display:flex;justify-content:space-between;font:22px var(--mono)}
+.mathrow{display:flex;align-items:center;gap:28px;margin:20px 0 32px}.mathrow strong{font:62px var(--mono);letter-spacing:-.08em}.smallproof{border-top:1px solid var(--rule);padding:16px 0;display:flex;justify-content:space-between;font:23px var(--mono)}.chartwrap{display:grid;grid-template-columns:2fr 1fr;gap:58px}.chartwrap svg{width:100%;height:410px;overflow:visible}.keyline{display:flex;gap:16px;align-items:center;margin:14px 0;font:20px var(--sans)}.keyline i{display:block;width:30px;height:7px;background:var(--accent)}.keyline.dense i{background:var(--ink)}.sheet .stat{font:90px/1 var(--mono);letter-spacing:-.08em}.source{font:15px/1.3 var(--mono);color:var(--soft);margin-top:20px}
+.audit-layout{display:grid;grid-template-columns:1fr 1.5fr;gap:76px;align-items:center}.audit-layout .stat{font-size:92px}.audit-list>div{border-top:1px solid var(--rule);padding:17px 0;display:grid;grid-template-columns:160px 1fr;gap:20px;align-items:baseline}.audit-list b{font:35px var(--mono)}.audit-list span{font:23px var(--sans)}
+.playerbody{position:absolute;left:64px;top:105px;right:64px;display:grid;grid-template-columns:370px 1fr;gap:28px;align-items:center;height:610px}.playerbody h2{font-size:66px}.playerbody .lab{margin-bottom:18px}.playerbody p{font-size:23px;margin-top:22px}.playerbody video{width:100%;display:block;aspect-ratio:16/9;background:#081111;border:1px solid var(--rule);object-fit:contain}.timeline{border-top:1px solid var(--rule);margin-top:32px}.timeline div{display:flex;gap:17px;font:18px/1.3 var(--sans);margin-top:12px}.timeline b{font:17px var(--mono);color:var(--accent)}.portraits{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}.portrait{height:290px;background:var(--tint);overflow:hidden}.portrait img{width:100%;height:100%;object-fit:cover;object-position:center 53%}.portraits h3{font:39px/1.1 var(--display);margin:17px 0 8px}.portraits p{font-size:20px}.close{position:absolute;left:64px;top:173px;width:760px}.close h2{font-size:110px}.close .link{font:26px var(--mono);color:var(--accent);margin-top:44px;display:inline-block}.rhs{position:absolute;right:70px;top:155px;width:515px}
+@media screen {
+  .slide { display:none; visibility:visible; opacity:1; transition:none }
+  .slide.active { display:block }
+}
+.film{position:relative;width:100%;aspect-ratio:16/9}.film-cover{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;overflow:hidden;border:1px solid var(--rule);background:#0d191b;cursor:pointer}.film-cover[hidden]{display:none}.film-cover img{width:100%;height:100%;object-fit:cover}.film-cover span{position:absolute;bottom:20px;left:20px;padding:12px 18px;border-radius:3px;background:#f8f3e6;color:#102f2c;font:600 19px "Helvetica Neue",sans-serif}.film-cover:focus-visible{outline:4px solid #ffc166}
+
+/* The two overviews use the same ruled cards, editorial type and sheet grid as the engine slides. */
+.opening-head {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    top: 90px;
+    display: grid;
+    grid-template-columns: 1.52fr 1fr;
+    align-items: center;
+    gap: 40px;
+}
+.opening-head h1 { font-size: 92px; }
+.opening-head .sub { margin-top: 10px !important; }
+.opening-hook { border-left: 1px solid var(--rule); padding-left: 26px; }
+.opening-hook h3 { font-size: 37px; margin: 6px 0 12px; }
+.arithmetic-body {
+    top: 268px;
+    bottom: 88px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+}
+.operation-grid, .application-cards {
+    display: grid;
+    gap: 24px 28px;
+}
+.operation-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.operation-card, .application-card {
+    min-width: 0;
+    padding-top: 13px;
+    border-top: 2px solid var(--rule);
+}
+.operation-card h3, .application-card h3 { font-size: 34px; line-height: 1.04; }
+.sheet .equation {
+    margin: 9px 0;
+    color: var(--accent);
+    font: 500 24px/1.25 var(--mono);
+    letter-spacing: -.045em;
+}
+.equation .eq-line { display: block; }
+.operation-card p, .application-card p { font-size: 21px; line-height: 1.3; }
+.arithmetic-checks {
+    align-items: baseline;
+    gap: 20px;
+    padding: 12px 0 0;
+}
+.arithmetic-checks b { color: var(--accent); font-weight: 500; }
+.applications-body {
+    top: 215px;
+    bottom: 96px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: 38px;
+    align-items: center;
+}
+.application-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 24px; }
+.application-card h3 { margin: 7px 0 0; }
+.application-card .equation { font-size: 23px; }
+.application-card .equation sub, .application-card .equation sup { font-size: .72em; line-height: 0; }
+.application-figure { min-width: 0; }
+.application-figure .fr img { width: 100%; height: auto; object-fit: contain; }
+.sheet .closing-qr {
+    display: grid;
+    justify-items: center;
+    width: max-content;
+    margin-top: 21px;
+    gap: 9px;
+}
+.qr-frame {
+    display: block;
+    padding: 3px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    background: white;
+}
+.qr-frame img { width: 215.25px; height: 215.25px; }
+.closing-qr .caption { margin-top: 0; }
+@media screen and (prefers-reduced-motion: no-preference) {
+    .slide.active .reveal { animation: sheet-reveal .24s ease both; }
+    @keyframes sheet-reveal { from { opacity: 0; } to { opacity: 1; } }
+}
+
+
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage" aria-live="polite">
+
+<section class="slide" data-plain="1" data-title="Finite Field Lab" data-section="Opening" data-presenter="Hassan Tarhini" data-time="42"><div class="sheet dark"><header class="band"><strong>Opening</strong><span>Hassan Tarhini</span></header>
+<div class="opening-head reveal">
+    <div>
+        <h1>Finite Field <em>Lab</em></h1>
+        <p class="sub">Six operations in GF(2<sup>m</sup>) across 13 fields, from GF(2²) to GF(2⁵⁷¹).</p>
+    </div>
+    <div class="opening-hook">
+        <div class="lab">AES substitution table · row 5, column 3</div>
+        <h3>Why does AES turn <em>53</em> into <em>ED</em>?</h3>
+        <div class="micro">Hassan Tarhini · Husein Zahweh<br>Hussein Abbas · Ali Zahreddine</div>
+    </div>
+</div>
+<div class="plot arithmetic-body">
+    <div class="operation-grid">
+        <article class="operation-card reveal">
+            <h3>Bit-string representation</h3>
+            <div class="equation"><span class="eq-line">0x57 = 01010111</span><span class="eq-line">= x⁶ + x⁴ + x² + x + 1</span></div>
+            <p>An arbitrary-precision integer stores one bit per coefficient in {0, 1}.</p>
+        </article>
+        <article class="operation-card reveal">
+            <h3>Addition &amp; subtraction</h3>
+            <div class="equation">{57} ⊕ {83} = {D4}</div>
+            <p>Both use carry-free XOR because 1 + 1 = 0 in GF(2). So a + b = a − b = a ⊕ b.</p>
+        </article>
+        <article class="operation-card reveal">
+            <h3>Modulo reduction</h3>
+            <div class="equation">x⁸ ≡ x⁴ + x³ + x + 1 = 0x1B</div>
+            <p>While deg ≥ m, XOR a shifted copy of the irreducible modulus m(x) to cancel the leading term. Stop at deg &lt; m.</p>
+        </article>
+        <article class="operation-card reveal">
+            <h3>Multiplication</h3>
+            <div class="equation">{57} × {83} = {C1}</div>
+            <p>Shift left to multiply by x. XOR m(x) on overflow. XOR the terms selected by the 1-bits of b in O(m²) bit operations.</p>
+        </article>
+        <article class="operation-card reveal">
+            <h3>Multiplicative inverse</h3>
+            <div class="equation">{95}⁻¹ = {8A}</div>
+            <p>Extended Euclid, Stallings Table 4.7.<br>B₃ = 1 ⇒ B₂ = b⁻¹. For b = 0, step 0 gives gcd(m(x), 0) ≠ 1.</p>
+        </article>
+        <article class="operation-card reveal">
+            <h3>Division</h3>
+            <div class="equation">{C1} ÷ {83} = {57}</div>
+            <p>First invert b, then multiply and reduce.<br>a ÷ b = a × b⁻¹ mod m(x).</p>
+        </article>
+    </div>
+    <div class="smallproof arithmetic-checks reveal">
+        <span class="lab">Live checks · AES field, m(x) = 0x11B</span>
+        <span>b × b⁻¹ = 1 <b>✓</b></span><span>q × b = a <b>✓</b></span>
+    </div>
+</div>
+<footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">01 / 16</span></footer></div><aside class="notes">Why does AES turn hex 53 into ED? Finite Field Lab lets us follow that byte. Look at 57 first. Each one in its bit string selects a power of x. Addition and subtraction use XOR because two ones cancel. Reduction cancels the leading term with a shifted modulus. Multiplication shifts, reduces and combines the terms selected by the second operand. Extended Euclid finds the inverse of a nonzero element. To divide, we invert the denominator and multiply. The two checks multiply the answers back. Let’s read 53 as a polynomial, then follow it through the S-box.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Reading a byte as a polynomial" data-section="Arithmetic engine" data-presenter="Hassan Tarhini" data-time="57"><div class="sheet "><header class="band"><strong>Arithmetic engine</strong><span>Hassan Tarhini</span></header><div class="shead"><h2>Reading a byte as a polynomial</h2><p class="sub">Each position names a power of x. A set bit keeps that term.</p></div><div class="plot" style="top:260px"><div class="bits"><div class="bit "><div class="pow">x<sup>7</sup></div><div class="val">0</div></div><div class="bit on"><div class="pow">x<sup>6</sup></div><div class="val">1</div></div><div class="bit "><div class="pow">x<sup>5</sup></div><div class="val">0</div></div><div class="bit on"><div class="pow">x<sup>4</sup></div><div class="val">1</div></div><div class="bit "><div class="pow">x<sup>3</sup></div><div class="val">0</div></div><div class="bit "><div class="pow">x<sup>2</sup></div><div class="val">0</div></div><div class="bit on"><div class="pow">x<sup>1</sup></div><div class="val">1</div></div><div class="bit on"><div class="pow">x<sup>0</sup></div><div class="val">1</div></div></div><div class="bit-eq"><div class="labelled"><span class="lab">Hexadecimal</span><span class="bighex">53</span></div><span class="arrow">→</span><div class="labelled"><span class="lab">Polynomial over GF(2)</span><span class="math">x⁶ + x⁴ + x + 1</span></div></div><div class="caption">The same encoding works for a byte or a 571-bit field element.</div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">02 / 16</span></footer></div><aside class="notes">Read the top row from left to right. The first position is the coefficient of x to the seventh. It is zero, so that term disappears. The next position is one, so keep x to the sixth. Repeat that for the remaining six positions and you get the expression below. Hexadecimal 53 and this polynomial are two ways of writing one element. That is why binary strings, hex, and polynomial input can share a parser. The brief called for a 163-bit field. We use the same representation there, changing the field modulus and the number of available positions.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Multiplication chooses partial products" data-section="Arithmetic engine" data-presenter="Hassan Tarhini" data-time="61"><div class="sheet "><header class="band"><strong>Arithmetic engine</strong><span>Hassan Tarhini</span></header><div class="shead"><h2>Multiplication chooses partial products</h2><p class="sub">A worked example in the AES field, with all values shown in hex.</p></div><div class="plot" style="top:246px"><div class="lab">57 × 83 · successive multiples of 57 by x</div><div style="margin-top:22px"><div class="ledger"><div class="sel">57<small>x^0</small></div><div class="sel">AE<small>x^1</small></div><div class="">47<small>x^2</small></div><div class="">8E<small>x^3</small></div><div class="">07<small>x^4</small></div><div class="">0E<small>x^5</small></div><div class="">1C<small>x^6</small></div><div class="sel">38<small>x^7</small></div></div></div><div class="resultline">57 ⊕ AE ⊕ 38 = <strong>C1</strong></div><div class="ruleline"></div><div class="pair"><p><b>Why these three?</b><br>83 has bits 0, 1 and 7 set.</p><p><b>Why does AE become 47?</b><br>Shift to 15C, then reduce with 11B.</p></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">03 / 16</span></footer></div><aside class="notes">The second operand tells us which entries to use. Hexadecimal 83 in binary has three ones, at positions zero, one, and seven. So take the first, second, and last highlighted entries and XOR them together. The answer is C1. To generate the row, each new value is the preceding one multiplied by x. Most of the time that’s one shift. But shifting AE leaves a ninth bit, so the engine XORs the intermediate value with the AES modulus, 11B. That produces 47 and keeps the field element eight bits wide. Both the selection and the reduction appear in the trace.</aside></section>
+
+<section class="slide" data-plain="1" data-title="How a calculation reaches the screen" data-section="Arithmetic engine" data-presenter="Hassan Tarhini" data-time="50"><div class="sheet dark"><header class="band"><strong>Arithmetic engine</strong><span>Hassan Tarhini</span></header><div class="shead"><h2>How a calculation reaches the screen</h2></div><div class="plot" style="top:190px"><div class="pipeline"><div class="pipe"><div class="lab">INPUT</div><h3>Parse</h3><p>Read hex, binary or polynomial notation.</p></div><div class="pipe"><div class="lab">FIELD</div><h3>Reduce</h3><p>Bring oversized operands into the selected field.</p></div><div class="pipe"><div class="lab">OPERATION</div><h3>Compute</h3><p>Run the chosen operation and record its steps.</p></div><div class="pipe"><div class="lab">OUTPUT</div><h3>Inspect</h3><p>Show the result, verification when available, and trace.</p></div></div><div class="engine-out"><span>Browser workbench</span><span>FastAPI → Python engine</span><span>Step view · Grid · Table</span></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">04 / 16</span></footer></div><aside class="notes">A calculation starts in the workbench. The API checks the request and parses the notation before dispatching it. Some inputs are wider than the selected field; reducing first makes their field meaning explicit. The engine then performs one of six operations: add, subtract, reduce, multiply, invert, or divide. The response includes the answer and the requested trace. One learner can inspect a single transition, another can scan the whole table, and both are looking at the same computation. Inverse and division also return a multiplication check. Husein will show what that check actually proves.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Finding the inverse of 53" data-section="Inversion &amp; verification" data-presenter="Husein Zahweh" data-time="55"><div class="sheet "><header class="band"><strong>Inversion &amp; verification</strong><span>Husein Zahweh</span></header><div class="shead"><h2>Finding the inverse of 53</h2><p class="sub">Extended Euclid tracks polynomial remainders and their coefficients.</p></div><div class="plot" style="top:247px"><div class="spread" style="grid-template-columns:.95fr 1.3fr"><div class="explain"><div class="lab">AES modulus · 11B</div><h3>Stop when the remainder reaches one.</h3><p>The accompanying coefficient gives the inverse of the input byte.</p></div><div class="terminal"><div class="lab" style="color:#adc6b9">Remainders · polynomial division in hex</div><div style="font:34px Menlo,monospace;margin:24px 0 44px">11B → 53 → 04 → 03 → 01</div><div style="border-top:1px solid #69857b;padding-top:20px;font-size:22px">Multiply back to check</div><div style="font:53px Menlo,monospace;color:#ffc166;margin-top:18px">53 × CA = 01</div></div></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">05 / 16</span></footer></div><aside class="notes">We want the field element that multiplies fifty-three back to one. Extended Euclid starts with the modulus and the input. It repeatedly divides one polynomial by the next, keeping the remainder and a coefficient that expresses that remainder in terms of the starting pair. Follow the shrinking hex remainders across the panel. Reaching one tells us the pair is relatively prime. At that point the coefficient of the input is CA. The verifier multiplies CA by 53 in the AES field. The result is one. Division reuses that same operation by multiplying the numerator by the denominator’s inverse.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Where ED comes from" data-section="Inversion &amp; verification" data-presenter="Husein Zahweh" data-time="46"><div class="sheet dark"><header class="band"><strong>Inversion &amp; verification</strong><span>Husein Zahweh</span></header><div class="shead"><h2>Where <em>ED</em> comes from</h2></div><div class="plot" style="top:217px"><div class="trace" style="margin-top:0"><div class="trace-block"><span class="lab">Input byte</span><span class="bighex">53</span></div><span class="op">→</span><div class="trace-block"><span class="lab">Field inverse</span><span class="bighex">CA</span></div><span class="op">→</span><div class="trace-block"><span class="lab">Affine transform</span><span class="bighex">ED</span></div></div><div class="fr" style="margin-top:18px;height:186px;"><img src="assets/sbox.jpg" alt="The product shows the AES S-box input byte 53, its inverse CA and output ED"></div><div class="caption">Applications · AES substitution box</div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">06 / 16</span></footer></div><aside class="notes">Now we can answer the question from our opening slide. The S-box first takes the multiplicative inverse in the AES byte field. We have just checked that inverse. AES then applies a fixed affine transformation to the eight bits, combining rotated copies with XOR and adding the constant 63 in hex. That second operation changes CA to ED. Look below: these are the three values returned by our application. For zero, AES defines the inverse step separately. The same screen lets a student change the input or open the trace that produced the middle value.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Real cryptography, on our engine" data-section="Inversion &amp; verification" data-presenter="Husein Zahweh" data-time="45"><div class="sheet "><header class="band"><strong>Inversion &amp; verification</strong><span>Husein Zahweh</span></header>
+<div class="shead reveal"><h2>Real cryptography, <em>on our engine</em></h2></div>
+<div class="plot applications-body">
+    <div class="application-cards">
+        <article class="application-card reveal">
+            <div class="micro">IEEE 1619 · Stallings Ch. 6</div>
+            <h3>XTS-AES tweaks</h3>
+            <div class="equation">T<sub>j</sub> = T₀ ⊗ α<sup>j</sup> in GF(2¹²⁸)</div>
+            <p>Each block multiplies by x; on overflow the platform shows the <strong>XOR 0x87</strong>.</p>
+        </article>
+        <article class="application-card reveal">
+            <div class="micro">FIPS 186-4 · SEC 2 · Ch. 10</div>
+            <h3>Binary ECC · NIST B-163</h3>
+            <div class="equation">y² + xy = x³ + ax² + b</div>
+            <p>Doubling, addition and ECDH, each checked <span class="accent">verified on curve ✓</span>.</p>
+        </article>
+        <article class="application-card reveal">
+            <div class="micro">NIST SP 800-38D · Ch. 12</div>
+            <h3>GCM · GHASH</h3>
+            <div class="equation">Yᵢ = (Yᵢ₋₁ ⊕ Xᵢ) · H</div>
+            <p>The authentication tag of AES-GCM, block by block in GF(2¹²⁸).</p>
+        </article>
+        <article class="application-card reveal">
+            <div class="micro">FIPS 197 · Ch. 5</div>
+            <h3>AES S-box</h3>
+            <div class="equation">53 → CA → ED</div>
+            <p>Inverse in GF(2⁸), then the affine step with 0x63.</p>
+        </article>
+    </div>
+    <figure class="application-figure reveal">
+        <div class="fr"><img src="assets/app-ecc.png" width="2000" height="1200" alt="Binary ECC on NIST B-163 with point doubling and addition verified on curve"></div>
+        <figcaption class="caption">Applications · Binary ECC B-163</figcaption>
+    </figure>
+</div>
+<footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">07 / 16</span></footer></div><aside class="notes">Milestone 6 connects the arithmetic to real standards in the Applications tab. XTS-AES, used for disk encryption, multiplies a tweak by x in GF(2^128) for each block, and the platform highlights the XOR with 0x87 when it overflows. Binary ECC on the NIST B-163 curve does point doubling, point addition and an ECDH key exchange, all using our division, multiplication and XOR, and each point is verified to lie on the curve. GCM's GHASH computes the authentication tag in GF(2^128). And the AES S-box: byte 53, its inverse is CA, and after the affine step we get ED, exactly as in FIPS 197.</aside></section>
+
+<section class="slide" data-plain="1" data-title="The cost of recording an inverse" data-section="Inversion &amp; verification" data-presenter="Husein Zahweh" data-time="52"><div class="sheet "><header class="band"><strong>Inversion &amp; verification</strong><span>Husein Zahweh</span></header><div class="shead"><h2>The cost of recording an inverse</h2><p class="sub">Mean time for a fully traced Extended Euclid run</p></div><div class="plot" style="top:241px"><div class="chartwrap"><div><svg viewBox="0 0 830 410" role="img" aria-label="Mean traced inverse time for sparse and dense operands in six fields. Largest field averaged 48.4 and 133.6 milliseconds."><text x="5" y="19" fill="#465a53" font-size="18" font-family="Menlo,monospace">Mean time (ms)</text><text x="7" y="351.0" fill="#465a53" font-size="18" font-family="Menlo,monospace">0</text><line x1="55" x2="812" y1="345.0" y2="345.0" stroke="#b3c0b3"/><text x="7" y="268.6" fill="#465a53" font-size="18" font-family="Menlo,monospace">40</text><line x1="55" x2="812" y1="262.6" y2="262.6" stroke="#b3c0b3"/><text x="7" y="186.2" fill="#465a53" font-size="18" font-family="Menlo,monospace">80</text><line x1="55" x2="812" y1="180.2" y2="180.2" stroke="#b3c0b3"/><text x="7" y="103.79999999999998" fill="#465a53" font-size="18" font-family="Menlo,monospace">120</text><line x1="55" x2="812" y1="97.79999999999998" y2="97.79999999999998" stroke="#b3c0b3"/><rect x="86" y="337.34504" width="29" height="7.654960000000017" fill="#bc492f"/><rect x="120" y="327.59506" width="29" height="17.40494000000001" fill="#152b29"/><text x="92" y="373" fill="#465a53" font-size="18" font-family="Menlo,monospace">163</text><rect x="209" y="329.3234" width="29" height="15.676600000000008" fill="#bc492f"/><rect x="243" y="295.24894" width="29" height="49.751059999999995" fill="#152b29"/><text x="215" y="373" fill="#465a53" font-size="18" font-family="Menlo,monospace">233</text><rect x="332" y="308.6513" width="29" height="36.34870000000001" fill="#bc492f"/><rect x="366" y="311.05532" width="29" height="33.944680000000005" fill="#152b29"/><text x="338" y="373" fill="#465a53" font-size="18" font-family="Menlo,monospace">239</text><rect x="455" y="315.37308" width="29" height="29.626919999999984" fill="#bc492f"/><rect x="489" y="272.28612" width="29" height="72.71388000000002" fill="#152b29"/><text x="461" y="373" fill="#465a53" font-size="18" font-family="Menlo,monospace">283</text><rect x="578" y="292.30314" width="29" height="52.696860000000015" fill="#bc492f"/><rect x="612" y="210.27187999999998" width="29" height="134.72812000000002" fill="#152b29"/><text x="584" y="373" fill="#465a53" font-size="18" font-family="Menlo,monospace">409</text><rect x="701" y="245.28364" width="29" height="99.71636000000001" fill="#bc492f"/><rect x="735" y="69.85816" width="29" height="275.14184" fill="#152b29"/><text x="707" y="373" fill="#465a53" font-size="18" font-family="Menlo,monospace">571</text><text x="561" y="404" fill="#465a53" font-size="18" font-family="Menlo,monospace">Field degree (bits)</text></svg></div><div class="explain"><div class="keyline"><i></i>Sparse inputs</div><div class="keyline dense"><i></i>Dense inputs</div><div class="ruleline"></div><h3>At 571 bits</h3><p>48.4 ms for sparse inputs<br>133.6 ms for dense inputs</p></div></div><div class="source">Project reference benchmark · 10 trials per field and input type · seed 455 · full trace</div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">08 / 16</span></footer></div><aside class="notes">The cost of an inverse depends on what we ask the engine to return. These are measured times for the fully traced algorithm. Each pair shows ten trials for sparse operands and ten for dense operands at a given field degree. Sparse means comparatively few coefficients are set. At 571 bits the dense runs averaged about 134 milliseconds, compared with about 48 for sparse runs. At 239 bits the ordering reverses slightly, which is a good reason to read these as sample measurements. The timings describe this reference run. An untraced implementation or another machine can give different values.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Checking the engine independently" data-section="Inversion &amp; verification" data-presenter="Husein Zahweh" data-time="42"><div class="sheet "><header class="band"><strong>Inversion &amp; verification</strong><span>Husein Zahweh</span></header><div class="shead"><h2>Checking the engine independently</h2></div><div class="plot" style="top:255px"><div class="audit-layout"><div><div class="lab">Independent audit</div><div class="stat" style="margin:22px 0">10,000</div><h3>cases passed</h3><p style="margin-top:18px">Six field sizes, from 163 to 571 bits.</p></div><div class="audit-list"><div><b>2,000</b><span>multiplication cases</span></div><div><b>7,500</b><span>addition, subtraction, reduction, inversion and division · 1,500 each</span></div><div><b>500</b><span>input-validation cases</span></div></div></div><div class="source">Project audit · seed 20261125 · independent reference compared with the API</div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">09 / 16</span></footer></div><aside class="notes">An identity check catches many mistakes. An independent implementation can catch a shared mistake that both the computation and its own verifier repeat. Our audit compared the API with a separate reference across six field sizes. There were two thousand multiplication cases, fifteen hundred each for five other operations, and five hundred validation cases. All ten thousand matched their expected outcome. The project also passed 665 engine and API tests. That gives us a basis for the numbers shown in the workbench. Hussein Abbas will take us into the addition lesson to show how a student can try the same arithmetic.</aside></section>
+
+<section class="slide" data-plain="1" data-title="A first lesson in four bits" data-section="The learning experience" data-presenter="Hussein Abbas" data-time="47"><div class="sheet "><header class="band"><strong>The learning experience</strong><span>Hussein Abbas</span></header><div class="shead"><h2>A first lesson in four bits</h2><p class="sub">What stays on when two bit patterns are added?</p></div><div class="plot" style="top:228px"><div class="spread"><div><div class="fr" style="height:407px;"><img src="assets/lesson.jpg" alt="Addition lesson with interactive bit switches and a self-check"></div><div class="caption">Lessons · binary addition exercise</div></div><div class="explain"><span class="lab">In the lesson</span><h3>Change a bit.<br>Predict the sum.</h3><p>The learner switches individual coefficients, compares the result, then answers a question about the rule.</p></div></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">10 / 16</span></footer></div><aside class="notes">Here’s a smaller version of the learning problem. In the top exercise a learner can change one column and predict what that change does to the sum. Two matching ones cancel. Two different bits leave a one. In the question underneath, the learner has to explain why the answer still fits in the same width. That moves the question from ‘what did the screen print?’ to ‘which rule produced it?’ There are seven lessons in the lab, but we’ll follow this one idea into a different setting.</aside></section>
+
+<section class="slide" data-plain="1" data-title="The same move opens a gate" data-section="The learning experience" data-presenter="Hussein Abbas" data-time="45"><div class="sheet night"><header class="band"><strong>The learning experience</strong><span>Hussein Abbas</span></header><div class="shead"><h2>The same move opens a gate</h2></div><div class="plot" style="top:194px"><div class="spread" style="grid-template-columns:1.65fr 1fr;align-items:center"><div><div class="fr" style="height:377px;"><img src="assets/runner.jpg" alt="Bit Runner with a robot, a target gate, and the available operations"></div><div class="caption">Field Quest · Bit Runner</div></div><div class="explain"><div class="lab">A four-bit move</div><div style="font:46px/1.6 Menlo,monospace;white-space:pre">  0001<br>⊕ 0011</div><div style="border-top:2px solid var(--rule);font:56px/1.4 Menlo,monospace;color:var(--accent);white-space:pre">  0010</div><p>Match the gate before the robot reaches it.</p></div></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">11 / 16</span></footer></div><aside class="notes">The game asks for the same reasoning under time pressure. The robot carries a four-bit value. Here it carries one, the gate requires two, and the key is three. Try the XOR in your head. Only the two rightmost bits can change. The result is two, so the robot passes. In another round, multiplying by x might be the better move. The lesson gives students time to reason through a move. The game asks them to choose one as the gate approaches. Let’s see where the Lab Guide fits into that learning experience.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Following a learner through the lab" data-section="Demo" data-presenter="Hussein Abbas" data-time="35"><div class="sheet night"><header class="band"><strong>Demo</strong><span>Hussein Abbas</span></header><div class="shead"><h2>Following a learner through the lab</h2></div><div class="plot" style="top:207px"><div class="pair"><div><div class="fr" style=""><img src="assets/guide.jpg" alt="The Lab Guide answering a question inside Lessons"></div><h3>Ask for a lesson</h3><p>The Lab Guide can take a learner straight to the relevant chapter.</p></div><div><div class="fr" style=""><img src="assets/clock.jpg" alt="The multiplication clock in the visual lab"></div><h3>Ask about a result</h3><p>Why are there only 15 positions on a four-bit multiplication clock?</p></div></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">12 / 16</span></footer></div><aside class="notes">Watch for two moments in the demo. Early on, someone knows what they want to practise but doesn’t know where to find it. The Guide supplies a shortcut to the addition lesson. Later, the learner is looking directly at a multiplication clock and asks why it has fifteen positions when four bits give sixteen values. Now the Guide has a mathematical question in context. Between those moments you’ll see the lesson, the quiz feedback and Bit Runner. We’ll let the recording take it from here.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Product demo" data-section="Demo" data-presenter="Hussein Abbas" data-time="291"><div class="sheet night"><header class="band"><strong>Demo</strong><span>Hussein Abbas</span></header><div class="playerbody"><div><div class="lab">4 min 47 s</div><h2>Product<br><em>demo</em></h2><p>A guided visit to Finite Field Lab.</p><div class="timeline"><div><b>0:31</b><span>Lessons & Lab Guide</span></div><div><b>1:17</b><span>Vault, Bit Runner & quizzes</span></div><div><b>2:44</b><span>Visual lab</span></div><div><b>3:43</b><span>Calculator & applications</span></div></div></div><div class="film"><video controls playsinline preload="metadata" poster="assets/home.jpg" src="assets/Finite-Field-Lab-Demo.mp4" aria-label="Full product demonstration narrated by Frank"></video><button class="film-cover" type="button" aria-label="Play Full product demonstration narrated by Frank"><img src="assets/home.jpg" alt=""><span>▶ &nbsp; Play film</span></button></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">13 / 16</span></footer></div><aside class="notes">Click Play and let the full 4:47 film run with sound. The duration is included in the slide timer. At the end, hand over to Ali: “You’ve seen our guided route. Ali recorded what happened when three students sat down with the lab.” If the room loses internet, the embedded film still plays from the local presentation package.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Three students tried the lab" data-section="Student testing" data-presenter="Ali Zahreddine" data-time="43"><div class="sheet "><header class="band"><strong>Student testing</strong><span>Ali Zahreddine</span></header><div class="shead"><h2>Three students tried the lab</h2><p class="sub">Recorded sessions with engineering students at AUB</p></div><div class="plot" style="top:220px"><div class="portraits"><div><div class="portrait"><img src="assets/session-1.jpg" alt="Still from Ahmad Zeinedine’s recorded session"></div><h3>Ahmad Zeinedine</h3><p>CSE E1</p></div><div><div class="portrait"><img src="assets/session-2.jpg" alt="Still from Khalil El Kaaki’s recorded session"></div><h3>Khalil El Kaaki</h3><p>CCE E4 · Secretary, Cryptography Club at AUB</p></div><div><div class="portrait"><img src="assets/session-3.jpg" alt="Still from Issa Agha’s recorded session"></div><h3>Issa Agha</h3><p>MECH E2</p></div></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">14 / 16</span></footer></div><aside class="notes">I recorded three students trying the lab. Ahmad is in CSE E1, Khalil is in fourth-year CCE and serves as secretary of the Cryptography Club at AUB, and Issa is in second-year mechanical engineering. They came to the sessions with different backgrounds. This short film brings the three recordings together. As you watch, notice what the camera lets you observe about using the product, and which questions about learning would need a different kind of test.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Student testing footage" data-section="Student testing" data-presenter="Ali Zahreddine" data-time="108"><div class="sheet night"><header class="band"><strong>Student testing</strong><span>Ali Zahreddine</span></header><div class="playerbody"><div><div class="lab">1 min 42 s</div><h2>Student<br><em>testing</em></h2><p>Three excerpts, in session order.</p><div class="timeline"><div><b>01</b><span>Ahmad Zeinedine</span></div><div><b>02</b><span>Khalil El Kaaki</span></div><div><b>03</b><span>Issa Agha</span></div></div></div><div class="film"><video controls playsinline preload="metadata" poster="assets/student-testing-cover.jpg" src="assets/student-testing.mp4" aria-label="Three recorded student testing sessions"></video><button class="film-cover" type="button" aria-label="Play Three recorded student testing sessions"><img src="assets/student-testing-cover.jpg" alt=""><span>▶ &nbsp; Play film</span></button></div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">15 / 16</span></footer></div><aside class="notes">Click Play. Give the participants the floor for the full 1:42. At the end, pause briefly, then advance. If asked about a particular comment, replay the corresponding session and describe what the participant actually said.</aside></section>
+
+<section class="slide" data-plain="1" data-title="Questions" data-section="Discussion" data-presenter="Ali Zahreddine" data-time="25"><div class="sheet dark"><header class="band"><strong>Discussion</strong><span>Ali Zahreddine</span></header><div class="close"><div class="lab" style="margin-bottom:22px">Finite Field Lab</div><h2>Questions?</h2><p style="width:610px;margin-top:32px;font-size:30px">Try another byte in the AES substitution box and trace where it goes.</p>
+<figure class="closing-qr reveal">
+    <span class="qr-frame"><img src="assets/qr-finite-field-lab.svg" width="287" height="287" alt="QR code for the Finite Field Lab website"></span>
+    <figcaption class="caption">Scan to try Finite Field Lab</figcaption>
+</figure></div><div class="lookup"><div class="lab">AES substitution table · detail</div><div class="table"><div></div><div class="th">0</div><div class="th">1</div><div class="th">2</div><div class="th">3</div><div class="rh">4</div><div class="cell ">09</div><div class="cell ">83</div><div class="cell ">2C</div><div class="cell ">1A</div><div class="rh">5</div><div class="cell ">53</div><div class="cell ">D1</div><div class="cell ">00</div><div class="cell key">ED</div><div class="rh">6</div><div class="cell ">D0</div><div class="cell ">EF</div><div class="cell ">AA</div><div class="cell ">FB</div><div class="rh">7</div><div class="cell ">51</div><div class="cell ">A3</div><div class="cell ">40</div><div class="cell ">8F</div></div><div class="caption">Read the first hex digit down the side and the second across the top.</div></div><footer class="folio"><span>Finite Field Lab &nbsp; / &nbsp; EECE 455 · Project 3</span><span class="position">16 / 16</span></footer></div><aside class="notes">Thank you. We began with a single entry in the AES table. We can now write its input as a polynomial, find its inverse, check it, and see the transformation that produces ED. Scan the QR code to open Finite Field Lab. Try another byte in the AES substitution box and follow its trace. We’re happy to take questions. I can take questions about the student sessions. Hussein can speak to the learning experience, Husein to inversion and verification, and Hassan to the arithmetic engine.</aside></section>
+</main>
+</div>
+
+<!-- Off-stage UI: progress, notes drawer, hint, edit toggle -->
+<div class="progress" id="progress"></div>
+<div class="notes-drawer" id="notesDrawer" aria-live="polite"></div>
+<div class="hint" id="hint">← → navigate · N notes · P presenter view · F fullscreen · E edit</div>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)" aria-label="Toggle edit mode">E</button>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Stage scaling, keyboard / wheel / touch navigation, chrome, counters,
+   notes drawer, presenter window (BroadcastChannel) and inline editing.
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.stage = document.getElementById('deckStage');
+        this.current = 0;
+        this.mainCount = this.slides.length;
+        this.presenterWindow = null;
+        this.setupStageScale();
+        this.setupNav();
+        this.setupPresenterLink();
+        const start = parseInt((location.hash.match(/slide-(\d+)/) || [])[1] || '1', 10) - 1;
+        this.show(isNaN(start) ? 0 : start);
+        const hint = document.getElementById('hint');
+        hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 4500);
+    }
+
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * f) / 2, y = (window.innerHeight - 1080 * f) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+        };
+        scale(); window.addEventListener('resize', scale);
+    }
+
+    /* --- Keyboard, wheel and swipe navigation --- */
+    setupNav() {
+        document.addEventListener('keydown', e => {
+            if (e.target.isContentEditable || ['INPUT','A','BUTTON'].includes(e.target.tagName)) return;
+            if (e.target.tagName === 'VIDEO' && [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            else if (e.key === 'Home') this.show(0);
+            else if (e.key === 'End') this.show(this.mainCount - 1);
+            else if (e.key === 'n' || e.key === 'N') document.getElementById('notesDrawer').classList.toggle('open');
+            else if (e.key === 'p' || e.key === 'P') this.openPresenter();
+            else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+        });
+        let lock = false;
+        window.addEventListener('wheel', e => {
+            if (lock || Math.abs(e.deltaY) < 30) return;
+            lock = true; setTimeout(() => lock = false, 750);
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+        }, { passive: true });
+        let x0 = null;
+        window.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+        window.addEventListener('touchend', e => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1));
+            x0 = null;
+        });
+    }
+
+    /* --- Show a slide, trigger its animations, sync notes and the presenter window --- */
+    show(i) {
+        i = Math.max(0, Math.min(i, this.slides.length - 1));
+        if (this.current !== i) this.slides[this.current].querySelector('video')?.pause();
+        this.current = i;
+        this.slides.forEach((s, k) => { s.classList.toggle('active', k === i); s.classList.toggle('visible', k === i); });
+        this.animateCounters(this.slides[i]);
+        document.getElementById('progress').style.width = `${Math.min(100, (i + 1) / this.mainCount * 100)}%`;
+        try { history.replaceState(null, '', `#slide-${i + 1}`); } catch { location.hash = `slide-${i + 1}`; }
+        const s = this.slides[i];
+        const notes = s.querySelector('.notes')?.textContent.trim() || '';
+        document.getElementById('notesDrawer').innerHTML =
+            `<div class="meta">${String(i + 1).padStart(2, '0')} · ${s.dataset.title} · ${s.dataset.presenter} · ${this.fmt(+s.dataset.time)}</div>${notes}`;
+        this.broadcast();
+    }
+
+    /* --- Count-up numbers (data-count) --- */
+    animateCounters(slide) {
+        slide.querySelectorAll('[data-count]').forEach(el => {
+            const end = +el.dataset.count, sep = el.dataset.sep, t0 = performance.now(), dur = 1100;
+            const step = now => {
+                const k = Math.min(1, (now - t0) / dur), v = Math.round(end * (1 - Math.pow(1 - k, 3)));
+                el.textContent = sep ? v.toLocaleString('en-US') : v;
+                if (k < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        });
+    }
+
+    fmt(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+
+    /* --- Presenter window: notes, next slide, timer and pacing (sync via BroadcastChannel) --- */
+    state() {
+        const s = this.slides[this.current], n = this.slides[this.current + 1];
+        const planned = this.slides.slice(0, this.current + 1).reduce((a, x) => a + (+x.dataset.time || 0), 0);
+        const total = this.slides.slice(0, this.mainCount).reduce((a, x) => a + (+x.dataset.time || 0), 0);
+        return { type: 'state', index: this.current, count: this.mainCount, title: s.dataset.title, presenter: s.dataset.presenter,
+                 target: +s.dataset.time || 0, plannedEnd: planned, total, notes: s.querySelector('.notes')?.textContent.trim() || '',
+                 next: n ? `${n.dataset.title} · ${n.dataset.presenter}` : 'End of deck' };
+    }
+    broadcast() {
+        if (this.presenterWindow && !this.presenterWindow.closed) this.presenterWindow.postMessage(this.state(), '*');
+    }
+    setupPresenterLink() {
+        window.addEventListener('message', e => {
+            if (!this.presenterWindow || e.source !== this.presenterWindow) return;
+            if (e.data?.type === 'nav') this.show(this.current + Math.sign(e.data.dir));
+            if (e.data?.type === 'hello') this.broadcast();
+        });
+    }
+    openPresenter() {
+        const w = window.open('', 'ffl-presenter', 'width=1100,height=760');
+        if (!w) return;
+        this.presenterWindow = w;
+        w.document.open();
+        w.document.write(PRESENTER_HTML);
+        w.document.close();
+    }
+}
+
+/* ===========================================
+   PRESENTER VIEW (opened with P): notes, timer, pacing, next slide
+   =========================================== */
+const PRESENTER_HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presenter view · Finite Field Lab</title>
+<style>
+body{margin:0;background:#0A0D12;color:#E8ECF1;font:400 20px/1.55 system-ui,'Segoe UI',sans-serif;display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+header{display:flex;gap:28px;align-items:center;padding:18px 28px;border-bottom:1px solid #2A3444;background:#11161E}
+.clock{font:600 44px ui-monospace,monospace;color:#FFB547}.slide{font:600 22px ui-monospace,monospace;color:#8A96A6}
+.pace{padding:6px 14px;border-radius:999px;font:600 16px ui-monospace,monospace}.ok{background:rgba(68,214,194,.15);color:#44D6C2}.late{background:rgba(255,122,122,.15);color:#FF7A7A}
+main{padding:24px 32px;overflow:auto}h1{font-size:30px;margin:0 0 6px}.who{color:#FFB547;font:600 18px ui-monospace,monospace;margin-bottom:16px}
+.notes{font-size:24px;line-height:1.6;max-width:1100px}footer{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-top:1px solid #2A3444;background:#11161E;color:#8A96A6}
+button{background:#161C26;color:#E8ECF1;border:1px solid #2A3444;border-radius:10px;padding:10px 18px;font-size:18px;cursor:pointer;margin-left:8px}
+button:disabled{opacity:.45;cursor:default}
+.bar{height:6px;background:#1E2733;border-radius:4px;overflow:hidden;width:260px}.bar i{display:block;height:100%;background:#FFB547;width:0}
+</style></head><body>
+<header><div class="clock" id="clock">0:00</div><div><div class="slide" id="pos">Slide –</div><div class="bar"><i id="sbar"></i></div></div><span class="pace ok" id="pace">on time</span><span style="color:#8A96A6" id="plan"></span>
+<span style="margin-left:auto"><button id="start">Start</button><button id="reset">Reset</button></span></header>
+<main><h1 id="title">Waiting for the deck…</h1><div class="who" id="who"></div><div class="notes" id="notes">Press P in the deck window, or move a slide.</div></main>
+<footer><span>Next: <b id="next" style="color:#E8ECF1"></b></span><span><button id="prev">◀ Prev</button><button id="nextBtn">Next ▶</button></span></footer>
+<script>
+const ch={postMessage:m=>window.opener?.postMessage(m,'*')};let st=null,running=false,t0=0,acc=0,slideStart=Date.now();
+const f=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const el=id=>document.getElementById(id);
+window.onmessage=e=>{if(e.source!==window.opener || e.data.type!=='state')return;if(!st||st.index!==e.data.index)slideStart=Date.now();st=e.data;
+el('title').textContent=st.title;el('who').textContent='Presenter: '+st.presenter+' · target '+f(st.target);el('notes').textContent=st.notes;
+el('prev').disabled=st.index===0;el('nextBtn').disabled=st.index===st.count-1;
+el('pos').textContent='Slide '+(st.index+1)+' / '+st.count;el('next').textContent=st.next;el('plan').textContent='plan: '+f(st.plannedEnd)+' by end of slide · total '+f(st.total);};
+ch.postMessage({type:'hello'});
+el('start').onclick=()=>{if(running){acc+=Date.now()-t0;running=false;el('start').textContent='Start';}else{t0=Date.now();running=true;el('start').textContent='Pause';}};
+el('reset').onclick=()=>{acc=0;t0=Date.now();slideStart=Date.now();};
+el('prev').onclick=()=>ch.postMessage({type:'nav',dir:-1});el('nextBtn').onclick=()=>ch.postMessage({type:'nav',dir:1});
+document.addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key))ch.postMessage({type:'nav',dir:1});if(['ArrowLeft','PageUp'].includes(e.key))ch.postMessage({type:'nav',dir:-1});});
+setInterval(()=>{const el2=(acc+(running?Date.now()-t0:0))/1000;el('clock').textContent=f(el2);
+if(st){const s=(Date.now()-slideStart)/1000;el('sbar').style.width=Math.min(100,st.target?s/st.target*100:0)+'%';
+const late=el2>st.plannedEnd+15;el('pace').textContent=late?'behind '+f(el2-st.plannedEnd):'on time';el('pace').className='pace '+(late?'late':'ok');}},250);
+<\/script></body></html>`;
+
+/* ===========================================
+   INLINE EDITING (E key or top-left hotzone)
+   Text edits auto-save to localStorage; Ctrl+S downloads the edited HTML.
+   =========================================== */
+class InlineEditor {
+    constructor() {
+        this.isActive = false;
+        this.key = 'ffl-lecture-edits-v4';
+        this.sel = '.slide h1, .slide h2, .slide h3, .slide h4, .slide h5, .slide p, .slide li, .slide td, .slide th, .slide .what, .slide .q, .slide .a';
+        this.nodes = Array.from(document.querySelectorAll(this.sel));
+        this.restore();
+        this.nodes.forEach((n, i) => n.addEventListener('input', () => this.save(i)));
+    }
+    restore() {
+        try { const d = JSON.parse(localStorage.getItem(this.key) || '{}'); Object.entries(d).forEach(([i, h]) => { if (this.nodes[i]) this.nodes[i].innerHTML = h; }); } catch (e) {}
+    }
+    save(i) {
+        try { const d = JSON.parse(localStorage.getItem(this.key) || '{}'); d[i] = this.nodes[i].innerHTML; localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {}
+    }
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        this.nodes.forEach(n => n.contentEditable = this.isActive ? 'true' : 'false');
+    }
+    download() {
+        this.nodes.forEach(n => n.removeAttribute('contenteditable'));
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        a.download = 'finite-field-lab-presentation.html'; a.click();
+    }
+}
+
+const deck = new SlidePresentation();
+const editor = new InlineEditor();
+document.querySelectorAll('.film').forEach(film => {
+    const video = film.querySelector('video');
+    const cover = film.querySelector('button');
+    cover.addEventListener('click', () => { video.play().catch(() => { cover.hidden = true; video.focus(); }); });
+    video.addEventListener('play', () => { cover.hidden = true; });
+    video.addEventListener('ended', () => { cover.hidden = false; });
+});
+
+/* --- Edit toggle: JS hover with a 400 ms grace period (CSS sibling hover breaks with pointer-events) --- */
+const hotzone = document.getElementById('editHotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+document.addEventListener('keydown', e => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); editor.download(); }
+});
+</script>
+</body>
+</html>
