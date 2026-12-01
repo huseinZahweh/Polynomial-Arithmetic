@@ -1,178 +1,124 @@
-# Finite Field Lab: Speaker Script
+# Finite Field Lab · Speaker notes
 
-EECE 455 · Project 3 · Target length **18:20** (main slides) + Q&A.
+**Running time 17:25**, including both films. The remainder of a 20-minute slot is available for questions.
 
-**Open the deck:** `presentation/index.html` in Chrome. Keys: → / Space next · ← back · **F** fullscreen · **N** notes drawer (rehearsal) · **P** presenter window (put it on your laptop screen, the deck on the projector) · **E** edit text.
+Open `presentation/index.html` in Safari. Use the arrow keys to navigate, **N** for notes, **P** for the presenter window and **F** for fullscreen. Press **Page Down** to advance when a video has keyboard focus. Both films play locally. Test the room audio before presenting.
 
-## Who speaks, and for how long
+## Speaking order
 
-| Presenter | Time |
-| :--- | ---: |
-| Hussein Abbas | 6:10 |
-| Hassan Tarhini | 4:05 |
-| Husein Zahweh | 3:35 |
-| Ali Zahreddine | 4:10 |
-| All | 0:20 |
+| Slides | Presenter | Topic | Time on stage |
+|---|---|---|---:|
+| 1–4 | Hasan Tarhini | Opening question, polynomial arithmetic and engine design | 3:30 |
+| 5–8 | Husein Zahweh | Inversion, AES, performance and verification | 3:15 |
+| 9–12 | Hussein Abbas | Learning experience and product demo, including the 4:47 film | 6:58 |
+| 13–16 | Ali Zahreddine | Student testing, including the 1:42 film, closing and Q&A | 3:42 |
 
-## Slide plan
-
-| # | Slide | Presenter | Time | Ends at |
-| ---: | :--- | :--- | ---: | ---: |
-| 1 | Finite Field Lab | Hussein Abbas | 0:20 | 0:20 |
-| 2 | Why cryptography needs a different arithmetic | Hussein Abbas | 0:45 | 1:05 |
-| 3 | The brief and what we delivered | Hussein Abbas | 0:50 | 1:55 |
-| 4 | Team and milestones | Hussein Abbas | 0:25 | 2:20 |
-| 5 | An element is a row of bits | Hussein Abbas | 0:40 | 3:00 |
-| 6 | Add equals subtract equals XOR, then reduce | Hussein Abbas | 0:45 | 3:45 |
-| 7 | Shift-and-XOR multiplication | Hassan Tarhini | 0:45 | 4:30 |
-| 8 | Worked example: 57 times 83 = C1 | Hassan Tarhini | 0:55 | 5:25 |
-| 9 | The backend: one request, seven stages | Hassan Tarhini | 0:45 | 6:10 |
-| 10 | Inverse by Extended Euclid (Table 4.7) | Husein Zahweh | 0:55 | 7:05 |
-| 11 | Division, self-verification and speed | Husein Zahweh | 0:45 | 7:50 |
-| 12 | The platform: six sections | Ali Zahreddine | 0:35 | 8:25 |
-| 13 | Every step, three ways to read it | Ali Zahreddine | 0:30 | 8:55 |
-| 14 | Live demo | Ali Zahreddine | 2:30 | 11:25 |
-| 15 | Real cryptography on our engine | Husein Zahweh | 0:45 | 12:10 |
-| 16 | Learn it: lessons and the modulus explorer | Husein Zahweh | 0:30 | 12:40 |
-| 17 | Final iteration: guide, game, any-size input | Hassan Tarhini | 0:55 | 13:35 |
-| 18 | What the literature says | Hassan Tarhini | 0:45 | 14:20 |
-| 19 | Where we stand against existing tools | Husein Zahweh | 0:40 | 15:00 |
-| 20 | How we know it is correct | Ali Zahreddine | 0:35 | 15:35 |
-| 21 | Student testing | Hussein Abbas | 1:55 | 17:30 |
-| 22 | Limitations and next steps | Hussein Abbas | 0:30 | 18:00 |
-| 23 | Thank you, questions | All | 0:20 | 18:20 |
-
-## Before you start (checklist)
-
-- [ ] Open https://finite-field-lab.onrender.com/workbench/ in a second tab **5 minutes early** (the free Render plan sleeps; the first load can take ~60 s).
-- [ ] Backup ready: `python run.py` works locally, and `deliverables/Finite-Field-Lab-Demo.mp4` opens.
-- [ ] Deck in fullscreen (**F**); presenter window (**P**) on the laptop screen; press **Start** on its timer.
-- [ ] Test slide 21 with the projector audio. The video plays from the deck’s assets folder.
-- [ ] Browser zoom at 100% for the demo tab.
-
-## Script, slide by slide
+## Slide cues
 
 ### 1. Finite Field Lab
-*Hussein Abbas · 0:20*
 
-Good morning. We are Hussein, Hassan, Husein and Ali, and this is the Finite Field Lab, our Project 3 on polynomial arithmetic in GF(2^m). The strip at the bottom is the real modulus of our main field, GF(2^163): 164 coefficients, only five of them set. In the next 16 minutes we will show the math, how we built it, a live demo, and what the research says about where it fits.
+**Hasan Tarhini** · 0:00–0:42
 
-### 2. Why cryptography needs a different arithmetic
-*Hussein Abbas · 0:45*
+Imagine looking up one byte in the AES substitution table. The input is hexadecimal fifty-three. Find row five, then column three. There it is: ED. A table gives us the answer immediately. But if someone changes the input, or asks us to justify that entry, what would we actually do? That question is why we built Finite Field Lab. Keep these two bytes in mind. By the time we return to this table, we’ll be able to explain exactly what happened between them.
 
-Why do we need a special arithmetic? Two problems. First, overflow: 200 plus 100 is 300, which no longer fits in a byte. Second, and worse, normal modular math loses information: modulo 256, 2 times 128 is zero, so 2 has no inverse, and a cipher step without an inverse cannot be decrypted. Finite fields fix both. In GF(2^8) every result stays 8 bits, every non-zero element has an inverse, and addition is just XOR, with no carries. That is exactly why AES, XTS, GCM and binary elliptic curves use these fields.
+### 2. Reading a byte as a polynomial
 
-### 3. The brief and what we delivered
-*Hussein Abbas · 0:50*
+**Hasan Tarhini** · 0:42–1:39
 
-Here is the project brief on the left and what we delivered on the right. The brief asked for GF(2^163); it is our default field, and we support 13 fields in total. It asked for six operations; all six are there, and each shows its steps. It asked that the design extend to 233, 239, 283, 409 and 571 bits; those fields are built in, and adding another is one registry entry. And binary and hex input; we added polynomial notation, live validation and operands of any size. The numbers on the right summarise the scale: 15 API endpoints, 665 engine and API tests, a 10,000-case independent audit, and a literature review with 86 verified sources.
+Read the top row from left to right. The first position is the coefficient of x to the seventh. It is zero, so that term disappears. The next position is one, so keep x to the sixth. Repeat that for the remaining six positions and you get the expression below. Hexadecimal 53 and this polynomial are two ways of writing one element. That is why binary strings, hex, and polynomial input can share a parser. The brief called for a 163-bit field. We use the same representation there, changing the field modulus and the number of available positions.
 
-### 4. Team and milestones
-*Hussein Abbas · 0:25*
+### 3. Multiplication chooses partial products
 
-We split the work into milestones. I did Milestone 1: the field registry, the converters, and addition, subtraction and reduction. Hassan did Milestone 2, the Shift-and-XOR multiplication and the backend, and later the final iteration: the Lab Guide, the game and any-size input. Husein did Milestone 3, inverse and division with verification, and Milestone 6, the step popups, the lessons and the applications. Ali did Milestones 4 and 5: the web workbench, the visualizers and the integration testing. Each of us presents the part we built.
+**Hasan Tarhini** · 1:39–2:40
 
-### 5. An element is a row of bits
-*Hussein Abbas · 0:40*
+The second operand tells us which entries to use. Hexadecimal 83 in binary has three ones, at positions zero, one, and seven. So take the first, second, and last highlighted entries and XOR them together. The answer is C1. To generate the row, each new value is the preceding one multiplied by x. Most of the time that’s one shift. But shifting AE leaves a ninth bit, so the engine XORs the intermediate value with the AES modulus, 11B. That produces 47 and keeps the field element eight bits wide. Both the selection and the reduction appear in the trace.
 
-Here is how we store a field element. A polynomial over GF(2) has coefficients that are only 0 or 1, so we store it as a row of bits: bit i says whether x to the i is present. The byte 0x57 is 0 1 0 1 0 1 1 1, which is x^6 + x^4 + x^2 + x + 1. In code, every polynomial is just a Python integer used as a bitmask. To build a field we reduce modulo an irreducible polynomial m(x), the polynomial version of a prime. Because it cannot be factored, every non-zero element has an inverse. For AES it is 0x11B.
+### 4. How a calculation reaches the screen
 
-### 6. Add equals subtract equals XOR, then reduce
-*Hussein Abbas · 0:45*
+**Hasan Tarhini** · 2:40–3:30
 
-Addition is the easiest operation. Because 1 plus 1 is 0 in GF(2), adding two elements is a bitwise XOR: 57 XOR 83 is D4. There are no carries, and subtraction is exactly the same operation. When a result is too long, we reduce it: XOR a shifted copy of m(x) until the degree drops below m. For example x^8 becomes x^4 + x^3 + x + 1, which is 1B. On the right is our registry of 13 fields: the textbook fields 2 to 8, including AES, and the six NIST and SEC fields. Their moduli have only three or five terms, which is what keeps reduction cheap.
+A calculation starts in the workbench. The API checks the request and parses the notation before dispatching it. Some inputs are wider than the selected field; reducing first makes their field meaning explicit. The engine then performs one of six operations: add, subtract, reduce, multiply, invert, or divide. The response includes the answer and the requested trace. One learner can inspect a single transition, another can scan the whole table, and both are looking at the same computation. Inverse and division also return a multiplication check. Husein will show what that check actually proves.
 
-### 7. Shift-and-XOR multiplication
-*Hassan Tarhini · 0:45*
+### 5. Finding the inverse of 53
 
-Milestone 2 is multiplication. The idea: a times b is the XOR of a times x^i for every 1-bit of b. Multiplying by x is just a left shift, and if the top bit m overflows, we XOR m(x) to bring it back into the field. The code is this short loop: if the current bit of b is 1, add the partial product into the result, then shift t and reduce if needed. The cost is O(m^2) bit operations. We keep two tables like the textbook: Table 1 records every shift and reduction, Table 2 the partial products we add. There are two code paths: a fast one, and a traced one that feeds the step views.
+**Husein Zahweh** · 3:30–4:25
 
-### 8. Worked example: 57 times 83 = C1
-*Hassan Tarhini · 0:55*
+We want the field element that multiplies fifty-three back to one. Extended Euclid starts with the modulus and the input. It repeatedly divides one polynomial by the next, keeping the remainder and a coefficient that expresses that remainder in terms of the starting pair. Follow the shrinking hex remainders across the panel. Reaching one tells us the pair is relatively prime. At that point the coefficient of the input is CA. The verifier multiplies CA by 53 in the AES field. The result is one. Division reuses that same operation by multiplying the numerator by the denominator’s inverse.
 
-Here is the textbook example, 57 times 83 in the AES field, computed by our engine. b is 83, so its bits 0, 1 and 7 are set. Each row shifts t left once. At i equals 2 and 4 the shift overflows, so we XOR m(x): those are the amber rows. The teal rows are where the bit of b is 1, so we add t into the running sum: 57, then F9, then at bit 7 we add 38 and get C1. So 57 times 83 is C1, which is x^7 + x^6 + 1. It used 3 partial products and 2 reductions, and it matches Stallings Chapter 4 exactly. The platform shows this same table live.
+### 6. Where ED comes from
 
-### 9. The backend: one request, seven stages
-*Hassan Tarhini · 0:45*
+**Husein Zahweh** · 4:25–5:11
 
-The backend is FastAPI. The browser sends one request to /api/calculate, and the server runs seven stages: Pydantic validates the field, the operation and the input size; the parser reads hex, binary or polynomial and reports the exact position of any error; inputs that are too long are reduced first; we dispatch to one of the six operations; we time it; for inverse and division we verify the answer by multiplying back; and we return JSON with all three notations, every step and a share token. In total there are 15 endpoints. And errors explain themselves: asking for the inverse of zero returns a 400 together with the Euclid table that shows why.
+Now we can answer the question from our opening slide. The S-box first takes the multiplicative inverse in the AES byte field. We have just checked that inverse. AES then applies a fixed affine transformation to the eight bits, combining rotated copies with XOR and adding the constant 63 in hex. That second operation changes CA to ED. Look below: these are the three values returned by our application. For zero, AES defines the inverse step separately. The same screen lets a student change the input or open the trace that produced the middle value.
 
-### 10. Inverse by Extended Euclid (Table 4.7)
-*Husein Zahweh · 0:55*
+### 7. The cost of recording an inverse
 
-Milestone 3 is the inverse, using the Extended Euclidean Algorithm in the same Table 4.7 layout as Stallings. We start with A equal to the modulus, 11B, and B equal to our input, 95. Each step divides, gets a quotient Q, and updates both rows. The rows always keep the Bezout identity: A times m(x) plus B times b(x) equals the current remainder. When B3 reaches 1, B2 is the inverse. Here it takes 3 iterations: the inverse of 95 is 8A. Every inverse is then verified live: 95 times 8A mod m(x) gives 1. And zero has no inverse; we catch that at step 0 and show the table instead of a crash.
+**Husein Zahweh** · 5:11–6:03
 
-### 11. Division, self-verification and speed
-*Husein Zahweh · 0:45*
+The cost of an inverse depends on what we ask the engine to return. These are measured times for the fully traced algorithm. Each pair shows ten trials for sparse operands and ten for dense operands at a given field degree. Sparse means comparatively few coefficients are set. At 571 bits the dense runs averaged about 134 milliseconds, compared with about 48 for sparse runs. At 239 bits the ordering reverses slightly, which is a good reason to read these as sample measurements. The timings describe this reference run. An untraced implementation or another machine can give different values.
 
-Division reuses both algorithms: a divided by b is a times the inverse of b. Stage 1 uses Table 4.7 to find the inverse, and stage 2 multiplies with Shift-and-XOR. For example C1 divided by 83 gives back 57, the inverse of our earlier example. Every answer is verified automatically: for an inverse we check b times b-inverse equals 1, for division we check quotient times b equals a, and the user sees a green badge. On the right is our benchmark: even at 571 bits, with dense operands, an inverse takes about 70 milliseconds in pure Python, so it feels instant.
+### 8. Checking the engine independently
 
-### 12. The platform: six sections
-*Ali Zahreddine · 0:35*
+**Husein Zahweh** · 6:03–6:45
 
-Milestones 4 and 5 turned the engine into a platform. There are six sections. The Calculator handles all 13 fields and traces every step. Lessons is a seven-lesson study guide, starting from the definition of a Galois field. The Visual lab lets you tap bits and watch small fields animate. Field Quest is a learning game. The Modulus explorer tests whether a polynomial is irreducible and shows the proof. And Applications runs real cryptography on our engine. On every page there is also the Lab Guide, a chat assistant. Let me show you it live.
+An identity check catches many mistakes. An independent implementation can catch a shared mistake that both the computation and its own verifier repeat. Our audit compared the API with a separate reference across six field sizes. There were two thousand multiplication cases, fifteen hundred each for five other operations, and five hundred validation cases. All ten thousand matched their expected outcome. The project also passed 665 engine and API tests. That gives us a basis for the numbers shown in the workbench. Hussein Abbas will take us into the addition lesson to show how a student can try the same arithmetic.
 
-### 13. Every step, three ways to read it
-*Ali Zahreddine · 0:30*
+### 9. A first lesson in four bits
 
-The heart of the platform is that every calculation shows its work, in three ways. Step view, on the left, puts the previous step next to the current one and colours what changed: shifted, reduced, added. The All steps grid lists every step as a card. And the Classic table, on the right, is the textbook layout: Table 1 for the shifts and Table 2 for the partial products. Milestone 6 added popups that explain how each value was calculated, and an inspector for very long values in the 571-bit fields.
+**Hussein Abbas** · 6:45–7:32
 
-### 14. Live demo
-*Ali Zahreddine · 2:30*
+Here’s a smaller version of the learning problem. In the top exercise a learner can change one column and predict what that change does to the sum. Two matching ones cancel. Two different bits leave a one. In the question underneath, the learner has to explain why the answer still fits in the same width. That moves the question from ‘what did the screen print?’ to ‘which rule produced it?’ There are seven lessons in the lab, but we’ll follow this one idea into a different setting.
 
-Open the Calculator in a second tab. Select Chapter 4 and step through 57 × 83 = C1. Select Chapter 5, choose Classic table and point to the final row for the inverse of 95, which is 8A. Switch to GF(2^163), choose Random operands and run Multiply. In Applications, open the AES S-box example for byte 53 and point to CA and ED. Open Field Quest, select Bit Runner and start a run. Read the first gate target and press 1 to XOR the key. Finish by asking the Guide “57 times 83 in GF(2^8)” and opening the Calculator from its answer. Use the local server if the hosted site is unavailable.
+### 10. The same move opens a gate
 
-### 15. Real cryptography on our engine
-*Husein Zahweh · 0:45*
+**Hussein Abbas** · 7:32–8:17
 
-Milestone 6 connects the arithmetic to real standards in the Applications tab. XTS-AES, used for disk encryption, multiplies a tweak by x in GF(2^128) for each block, and the platform highlights the XOR with 0x87 when it overflows. Binary ECC on the NIST B-163 curve does point doubling, point addition and an ECDH key exchange, all using our division, multiplication and XOR, and each point is verified to lie on the curve. GCM's GHASH computes the authentication tag in GF(2^128). And the AES S-box: byte 53, its inverse is CA, and after the affine step we get ED, exactly as in FIPS 197.
+The game asks for the same reasoning under time pressure. The robot carries a four-bit value. Here it carries one, the gate requires two, and the key is three. Try the XOR in your head. Only the two rightmost bits can change. The result is two, so the robot passes. In another round, multiplying by x might be the better move. The lesson gives students time to reason through a move. The game asks them to choose one as the gate approaches. Let’s see where the Lab Guide fits into that learning experience.
 
-### 16. Learn it: lessons and the modulus explorer
-*Husein Zahweh · 0:30*
+### 11. Following a learner through the lab
 
-We wanted students to learn the material, not only get answers. The Lessons section has seven lessons. Lesson 1.1 starts with the formal definition of a Galois field, then XOR, reduction, Shift-and-XOR, Euclid, division and the standards, each with self-check questions. The Modulus explorer answers: can this polynomial build a field? For x^8 + 1 it says no, and shows the proof: it factors as x + 1 times a degree-7 polynomial. Random fills the inputs. Press Check irreducibility to run the check. Changing notation preserves the value. And the Visual lab lets you tap bits and watch the algorithms animate in small fields.
+**Hussein Abbas** · 8:17–8:52
 
-### 17. Final iteration: guide, game, any-size input
-*Hassan Tarhini · 0:55*
+Watch for two moments in the demo. Early on, someone knows what they want to practise but doesn’t know where to find it. The Guide supplies a shortcut to the addition lesson. Later, the learner is looking directly at a multiplication clock and asks why it has fifteen positions when four bits give sixteen values. Now the Guide has a mathematical question in context. Between those moments you’ll see the lesson, the quiz feedback and Bit Runner. We’ll let the recording take it from here.
 
-Ask the Guide for an exact product and the arithmetic engine computes it. Ask a follow-up about the current page and the online Guide can use OpenAI, page context and recent messages. Local explanations are available when AI is unavailable. Field Quest has three modes. Bit Vault scores a puzzle against its shortest solution. Lightning Round gives you a minute to answer questions. In Bit Runner, the robot carries a four-bit value and you change it to match an approaching gate. Its modulus is x⁴ + x + 1. The Calculator also accepts operands up to 4,194,304 bits and summarizes long reductions.
+### 12. Product demo
 
-### 18. What the literature says
-*Hassan Tarhini · 0:45*
+**Hussein Abbas** · 8:52–13:43
 
-We wrote a full literature review: an integrative review of 86 sources, every one verified by DOI or by opening it. Four findings matter for us. One: the algorithms are mature; every fast method in software, hardware or even quantum circuits is a regrouping of the same shift, XOR and reduce. Two: binary fields are still essential. AES, XTS and GCM use them, and in 2025 NIST selected HQC, a post-quantum scheme built on binary polynomials. Three: NIST deprecated binary elliptic curves in 2023, for interoperability, not because they were broken, so we teach binary ECC as legacy. Four: students learn by doing, and AI tutors help only with guardrails, which shaped our guide and our game.
+Click Play and let the full 4:47 film run with sound. The duration is included in the slide timer. At the end, hand over to Ali: “You’ve seen our guided route. Ali recorded what happened when three students sat down with the lab.” If the room loses internet, the embedded film still plays from the local presentation package.
 
-### 19. Where we stand against existing tools
-*Husein Zahweh · 0:40*
+### 13. Three students tried the lab
 
-How do we compare with existing tools? MATLAB stops at GF(2^16) and gives results only. Web calculators like MiniWebtool and the University of New Brunswick calculator stop at 6 or 8 bits. SageMath and the galois Python library handle any size, but you have to write code, and they do not explain anything. The closest published tool, AESvisual, covers only AES, and its own evaluation recorded students saying it did not explain the multiplication and addition over GF(2^8). Among the tools we reviewed, ours is the only one that combines cryptographic sizes with step-by-step explanation and a learning layer.
+**Ali Zahreddine** · 13:43–14:26
 
-### 20. How we know it is correct
-*Ali Zahreddine · 0:35*
+I recorded three students trying the lab. Ahmad is in CSE E1, Khalil is in fourth-year CCE and serves as secretary of the Cryptography Club at AUB, and Issa is in second-year mechanical engineering. They came to the sessions with different backgrounds. This short film brings the three recordings together. As you watch, notice what the camera lets you observe about using the product, and which questions about learning would need a different kind of test.
 
-All 665 engine and API tests passed. The independent audit also passed all 10,000 cases, comprising 8,564 randomized examples, 936 edge cases and 500 HTTP checks. We checked 91 cases on the hosted API, including the Chapter 4 product and the Chapter 5 inverse. In the workbench, each successful inverse and division also shows a multiplication check.
+### 14. Student testing footage
 
-### 21. Student testing
-*Hussein Abbas · 1:55, including the 1:42 video*
+**Ali Zahreddine** · 14:26–16:14
 
-Three students tried the lab. We recorded one clip with each of them. Play the full clip with audio, then advance. These sessions show students using the lab. Measuring learning gains would require a separate study.
+Click Play. Give the participants the floor for the full 1:42. At the end, pause briefly, then advance. If asked about a particular comment, replay the corresponding session and describe what the participant actually said.
 
-### 22. Limitations and next steps
-*Hussein Abbas · 0:30*
+### 15. How we would measure learning
 
-We want to be honest about limits. Our code is educational, so it is not constant-time: it skips zero bits and branches on overflow, which leaks timing, and must never protect real secrets. We have not yet measured learning outcomes with students. And binary ECC is now legacy, which we say on the platform. Next steps follow directly: a pre-test and post-test study with EECE 455 students, a post-quantum demo of HQC-style arithmetic, and a constant-time mode shown side by side with the traced one, so students can see why production code looks different.
+**Ali Zahreddine** · 16:14–17:00
 
-### 23. Thank you, questions
-*All · 0:20*
+These sessions gave us examples of students using the lab. We didn’t collect a baseline score or a comparable task afterwards, so we can’t infer a learning gain from them. Here’s how I’d test that next. Give each participant a four-bit XOR problem before the lesson. Ask for a prediction and a reason, then let them practise. Finish with a fresh gate puzzle that uses different bits. Score both explanations with the same rule and record whether help was needed. That would distinguish getting a familiar answer from applying the idea in a new situation.
 
-To sum up: we built every required operation for GF(2^163) and the other standard fields, made every step visible, tied it to real standards, and checked it thoroughly. Thank you. We are happy to take questions. (If questions come, press the right arrow for the backup answers.)
+### 16. Questions
 
-### 24. Backup: likely questions (1) (backup)
-*Whoever is asked · only if asked*
+**Ali Zahreddine** · 17:00–17:25
 
-Backup answers. Addition: coefficients mod 2, 1+1=0. Irreducible: otherwise zero divisors, e.g. x^8+1 = (x+1)(x^7+...+1), so no inverses. Correctness: self-verification, 665 engine and API tests, 10,000-case audit, textbook vectors. Complexity: O(m^2) bit operations; about 70 ms for a 571-bit inverse in pure Python.
+Thank you. We began with a single entry in the AES table. We can now write its input as a polynomial, find its inverse, check it, and see the transformation that produces ED. The link opens the workbench so you can try another byte. We’re happy to take questions. I can take questions about the student sessions. Hussein can speak to the learning experience, Husein to inversion and verification, and Hasan to the arithmetic engine.
 
-### 25. Backup: likely questions (2) (backup)
-*Whoever is asked · only if asked*
+### 17. Field scope and design limits
 
-Backup answers. Deprecation: SP 800-186 deprecated binary curves for interoperability; binary fields remain in AES, XTS, GCM and HQC. Safety: not constant-time, educational only. The Guide uses the engine for exact math and OpenAI for contextual explanations. Check generated advice against the workbench. Python ints: arbitrary precision, native XOR and shift.
+**Husein Zahweh** · backup only
+
+Use only in Q&A. The default field in the assignment is GF(2¹⁶³). The six operations are add, subtract, reduce, multiply, inverse and divide. Binary field demonstrations also include AES, XTS, GHASH and binary elliptic curves. The branch decisions and teaching traces make this implementation unsuitable for protecting secrets. The Guide’s generated explanations can make mistakes. Check a numerical claim against the exact computation.
+
+### 18. Evidence behind the figures
+
+**Husein Zahweh** · backup only
+
+Supporting material in the repository: docs/milestones/MILESTONE3_EXPLAINED.md contains the full benchmark table, benchmarks/benchmark_gf2m.py reproduces it, and tools/independent_audit.py implements the audit. See deliverables/Polynomial-Arithmetic-Report.pdf for the project-level results and student sessions. The literature review is in Related_Findings/related_findings_and_literature_review.md.
