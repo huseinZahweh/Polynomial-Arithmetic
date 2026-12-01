@@ -110,15 +110,3 @@ These sessions gave us examples of students using the lab. We didn’t collect a
 **Ali Zahreddine** · 17:00–17:25
 
 Thank you. We began with a single entry in the AES table. We can now write its input as a polynomial, find its inverse, check it, and see the transformation that produces ED. The link opens the workbench so you can try another byte. We’re happy to take questions. I can take questions about the student sessions. Hussein can speak to the learning experience, Husein to inversion and verification, and Hasan to the arithmetic engine.
-
-### 17. Field scope and design limits
-
-**Husein Zahweh** · backup only
-
-Use only in Q&A. The default field in the assignment is GF(2¹⁶³). The six operations are add, subtract, reduce, multiply, inverse and divide. Binary field demonstrations also include AES, XTS, GHASH and binary elliptic curves. The branch decisions and teaching traces make this implementation unsuitable for protecting secrets. The Guide’s generated explanations can make mistakes. Check a numerical claim against the exact computation.
-
-### 18. Evidence behind the figures
-
-**Husein Zahweh** · backup only
-
-Supporting material in the repository: docs/milestones/MILESTONE3_EXPLAINED.md contains the full benchmark table, benchmarks/benchmark_gf2m.py reproduces it, and tools/independent_audit.py implements the audit. See deliverables/Polynomial-Arithmetic-Report.pdf for the project-level results and student sessions. The literature review is in Related_Findings/related_findings_and_literature_review.md.
