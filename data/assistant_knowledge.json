@@ -1488,7 +1488,7 @@
         "milestones",
         "credits"
       ],
-      "answer": "The project was built by an EECE 455 team in milestones:\n- **Hussein Abbas** (M1): the field registry, notation converters, add/subtract/reduce, random operands, file upload and export.\n- **Hassan Tarhini** (M2): Shift-and-XOR multiplication and the FastAPI backend. In the final iteration he also added this Lab Guide, any-size inputs, the Field Quest game and the UI polish.\n- **Husein Zahweh** (M3, M6): long division, Extended Euclid inverse, division, verification, benchmarks, the Lessons page and Applications.\n- **Ali Zahreddine** (M4-M5): the web workbench, trace visualizers, tours, explorations and the browser tests.",
+      "answer": "The project was built by an EECE 455 team in milestones:\n- **Hussein Abbas** (M1): the field registry, notation converters, add/subtract/reduce, random operands, file upload and export.\n- **Hassan Tarhini** (M2): Shift-and-XOR multiplication and the FastAPI backend, plus this Lab Guide, any-size inputs, the Field Quest game, GUI and UI/UX design and the Visual lab multiplication clock.\n- **Husein Zahweh** (M3, M6): long division, Extended Euclid inverse, division, verification, benchmarks, the Lessons page and Applications.\n- **Ali Zahreddine** (M4-M5): the web workbench, trace visualizers, tours, explorations and the browser tests.",
       "actions": [],
       "followups": [
         "How is the platform built?",

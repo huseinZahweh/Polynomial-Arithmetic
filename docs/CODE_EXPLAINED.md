@@ -94,13 +94,13 @@ Live algebraic proof builders:
 ### `backend/engine/tutorial.py` — Hussein Abbas (Milestone 1)
 * **`load_tutorial()`:** Reads `data/tutorial_slides.json` relative to the package root regardless of working directory.
 
-### `backend/engine/assistant.py` — Hassan Tarhini (Final iteration)
+### `backend/engine/assistant.py` — Hassan Tarhini
 Offline Lab Guide engine:
 * **`load_knowledge()` / `tokenize()` / `_correct()` / `rank(message, view)`:** Indexes `data/assistant_knowledge.json` (keywords, title, answer). Tokens are lowercased, lightly stemmed, mapped through a synonym table (`mod` becomes `reduce`, `s-box` becomes `sbox`, `elliptic` becomes `ecc`, ...) and filtered for stop words. Scores are IDF-weighted, with keyword > title > body, plus phrase bonuses and navigation/concept cue boosts, then scaled by how much of the question the entry covers. Misspelled words are corrected to the closest indexed word (`difflib`, cutoff 0.82), and `GF(2)` and `GF(2^m)` are recognized as single concepts. The knowledge base covers every view, the platform overview, the project, team and tech stack, all 7 lessons, the game, and about 30 concepts.
 * **`answer_calculation(message, context)`:** Recognizes add/subtract/multiply/divide/inverse/reduce, irreducibility checks and S-box requests. Operands may be written `{57}`, `0x57`, `57`, `0b...` or `(x^7 + x + 1)`; the field comes from `GF(2^8)`, `m=8` or the calculator. It runs the real engine, so results are always exact, and returns a `calculate`/`fill` action.
 * **`respond(message, context)` / `explain_last_result(last)` / `welcome(view)`:** The answer pipeline (greeting, explain my result, calculation, *what can I do here*, retrieval, fallback) and page-specific `SUGGESTIONS`.
 
-### `backend/engine/assistant_ai.py` — Hassan Tarhini (Final iteration)
+### `backend/engine/assistant_ai.py` — Hassan Tarhini
 Optional OpenAI answers for every non-exact platform question. `ai_available()` requires `OPENAI_API_KEY` and `LAB_GUIDE_AI != off`; no other provider is used. `looks_like_injection()` refuses obvious prompt-injection and secret-extraction attempts locally. `ask()` sends a fixed system prompt (scope, security rules, the field registry and the whole knowledge base as the platform reference) plus one user message where the page context, recent conversation and question are wrapped as labelled untrusted data. It calls the Chat Completions API (`OPENAI_MODEL`, default `gpt-5-mini`, with `gpt-4.1-mini` as a fallback if the model name is rejected) with a strict JSON schema `{in_scope, answer}`, a 30 s timeout and sliding-window rate limits. It returns `AIReply(in_scope, text)`: out-of-scope replies are replaced by a fixed server message, and answers that leak key-like strings or the hidden instructions are blocked. Any error returns `None`, so the offline reply stands.
 
 ### `backend/engine/explorations.py` — Ali Zahreddine (Milestone 4 & Integration) & Husein Zahweh (Milestone 6 Applications)
@@ -129,7 +129,7 @@ Defines Pydantic v2 enums (`Operation` with aliases `sub`/`mod`/`mul`/`inv`/`div
 ### `backend/api/exploration_routes.py` — Ali Zahreddine (Milestone 4 & Integration) & Husein Zahweh (Milestone 6 Applications)
 Defines Pydantic request models (`ModulusRequest`, `SBoxRequest`, `XTSTweakRequest`, `BinaryECCRequest`, `GCMGHashRequest`, `MultiplicationRequest`), strict input validation helper `_parse_input` (HTTP 400 on error), and the seven `/api/explorations/*` FastAPI endpoints delegating to `backend.engine.explorations`.
 
-### `backend/api/assistant_routes.py` — Hassan Tarhini (Final iteration)
+### `backend/api/assistant_routes.py` — Hassan Tarhini
 `GET /api/assistant` (welcome + suggestions + `ai_available`) and `POST /api/assistant` (validated `message`, `context` with an optional `last` result summary, and up to 20 `history` items). Offline answers come first, and AI is consulted only for `fallback` replies.
 
 ### `backend/api/main.py` — Hassan Tarhini (M2) & Ali Zahreddine (Integration)
@@ -193,13 +193,13 @@ Authored by **Ali Zahreddine (Milestones 4 & 5)** with **Milestone 6** refinemen
 * **`runCalculationFromGuide` / `setupAssistant({...})`:** Lets Lab Guide actions fill and run the Calculator, and gives the guide the page context (view, field, notation, latest result summary).
 * **`makeShareURL` / `readShareURL` / `handleUploadFile` / `init`:** Hex-compressed share links (operands over 4,096 bits are shared in reduced form), drag-and-drop upload modal (`#upload-modal`), textbook presets, and parallel startup initialization.
 
-### `frontend/assistant.js` & `frontend/assistant.css` — Hassan Tarhini (Final iteration)
+### `frontend/assistant.js` & `frontend/assistant.css` — Hassan Tarhini
 The Lab Guide panel: launcher button, accessible dialog (`role=log` conversation, Esc to close, focus return), suggestion chips, typing indicator, and sessionStorage persistence. `renderMarkdown` escapes everything first and then renders paragraphs, lists, `code`, **bold** and exponents. `runAction` performs `navigate` (hash route, Applications tab or lesson, then `highlight` pulses the target control), `calculate`, `fill` (set fields, `requestSubmit`) and `open` (upload dialog, page tour). On phones the panel is a bottom sheet that steps aside after an action.
 
-### `frontend/game.js` & `frontend/game.css` — Hassan Tarhini (Final iteration)
+### `frontend/game.js` & `frontend/game.css` — Hassan Tarhini
 **Field Quest** (`#game`). `gmul` / `ginv` / `affine` implement GF(2^4) (m(x) = x^4 + x + 1) and AES GF(2^8) in the browser. `applyMove` performs a move and returns its explanation; for `× x` it shows the overflow and the XOR with m(x). `solve` runs a breadth-first search over the field's elements to find each level's par and the hint's best next move. `setupVault` renders the level list (unlock order, stars) and the board (bit tiles with matching bits outlined, move cards, undo/reset/hint, win/lose cards, step log). `setupLightning` runs the 60-second quiz: 9 question generators with plausible distractors, streak multipliers, practice mode and a mistake review. Progress lives in localStorage, keys 1-4/U/H play, and leaving the view ends a timed round.
 
-### `frontend/refinements.css` — Hassan Tarhini (Final iteration)
+### `frontend/refinements.css` — Hassan Tarhini
 Styles for the any-size operand textareas, validation status and hints, and the condensed reduction summary. It also holds the small-screen fixes: a single swipeable section rail (the active tab is scrolled into view by `explorations.js`) and a 2 × 2 Applications tab grid with wrapping labels. It also renders math badges (verification, ECC/XTS/GHASH moduli) as text rather than flex items, so exponents stay attached to their base.
 
 ---
