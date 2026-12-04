@@ -172,6 +172,13 @@ def _parse_operand(text: str, base: str, name: str) -> int:
         raise CalculationError(f"operand {name}: {exc}") from exc
 
 
+def _require_b(b: Optional[int], op: Operation) -> int:
+    """Return operand ``b`` or raise :class:`CalculationError` (explicit check, survives ``python -O``)."""
+    if b is None:
+        raise CalculationError(f"operation '{op.value}' requires operand b")
+    return b
+
+
 def _dispatch(
     op: Operation,
     a: int,
@@ -199,13 +206,13 @@ def _dispatch(
         CalculationError: If ``op`` is unrecognized.
     """
     if op is Operation.add:
-        assert b is not None
+        b = _require_b(b, op)
         result = additive.add(a, b, mod_poly, m)
         trace = additive.xor_trace(a, b, m) if want_trace else None
         return result, trace, None
 
     if op is Operation.subtract:
-        assert b is not None
+        b = _require_b(b, op)
         result = additive.subtract(a, b, mod_poly, m)
         trace = additive.xor_trace(a, b, m) if want_trace else None
         return result, trace, None
@@ -215,7 +222,7 @@ def _dispatch(
         return result, None, None
 
     if op is Operation.multiply:
-        assert b is not None
+        b = _require_b(b, op)
         if want_trace:
             result, mtrace = multiply_traced(a, b, mod_poly, m)
             return result, mtrace.dict(), None
@@ -232,7 +239,7 @@ def _dispatch(
         return result, (eea_trace if want_trace else None), ver
 
     if op is Operation.divide:
-        assert b is not None
+        b = _require_b(b, op)
         if want_trace:
             result, div_trace = GF2M_DIVIDE(a, b, mod_poly, m)
         else:

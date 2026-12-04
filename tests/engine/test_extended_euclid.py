@@ -46,7 +46,7 @@ class TestExtendedEuclidTextbook:
             (2, 0x0D, 0x01, 0x02, 0x1D, 0x0D, 0x1B, 0x02),
             (3, 0x0E, 0x0D, 0x1B, 0x02, 0x47, 0x80, 0x01),
         ]
-        for row, (step, q_exp, a1, a2, a3, b1, b2, b3) in zip(rows, expected_rows):
+        for row, (step, q_exp, a1, a2, a3, b1, b2, b3) in zip(rows, expected_rows, strict=True):
             assert row["step"] == step
             assert row["Q"] == q_exp
             assert row["A1"] == a1

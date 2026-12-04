@@ -139,6 +139,7 @@ class KnowledgeBase:
     vocabulary: tuple[str, ...] = ()
 
     def by_id(self, entry_id: str) -> Optional[dict[str, Any]]:
+        """Return the knowledge entry with this ``id``, or ``None``."""
         for entry in self.entries:
             if entry.data["id"] == entry_id:
                 return entry.data

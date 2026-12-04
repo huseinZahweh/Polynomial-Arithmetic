@@ -950,7 +950,7 @@ def benchmark_multiplication(
     Complexity:
         Time ``O(trials * sum(m^2))`` bit operations; space ``O(trials + max(m))``.
     """
-    rng = Random(seed)
+    rng = Random(seed)  # noqa: S311 - reproducible benchmark operands, not secrets
     rows: list[dict[str, Any]] = []
     for m in degrees:
         # Force bit (m - 1) to 1 so both operands are full-width degree-(m - 1) elements.

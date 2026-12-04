@@ -50,6 +50,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.engine import fields, formatter, parser, randomops, tutorial
 from .assistant_routes import router as assistant_router
 from .exploration_routes import router as explorations_router
+from .security import SecurityHeadersMiddleware, cors_settings
 from .schemas import (
     CalculateRequest,
     CalculateResponse,
@@ -73,14 +74,10 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# Allow cross-origin requests for local classroom demos and decoupled tooling.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Cross-origin browser access is limited to the deployed site and localhost (see security.py);
+# every response carries the browser security headers (CSP, nosniff, frame denial, HSTS on HTTPS).
+app.add_middleware(CORSMiddleware, **cors_settings())
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 @app.get("/", include_in_schema=False)

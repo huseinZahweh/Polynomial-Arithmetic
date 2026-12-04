@@ -10,7 +10,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-dev.txt
-      - run: python -m pytest tests/engine tests/api -q --junitxml=audit-results/project-tests.xml
+      - name: Lint (pyflakes, bugbear, bandit security rules)
+        run: python -m ruff check .
+      - name: Dependency vulnerability audit
+        run: python -m pip_audit -r requirements.txt --progress-spinner off
+      - run: python -m pytest tests/engine tests/api tests/security tests/quality -q --junitxml=audit-results/project-tests.xml
       - run: python tools/independent_audit.py --repo . --deps . --out audit-results
       - run: python tools/supplemental_checks.py --repo . --deps . --out audit-results
       - run: python -c "import json; r=json.load(open('audit-results/results.json')); assert r['total']==10000 and r['failed']==0, r"

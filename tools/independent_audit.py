@@ -109,7 +109,7 @@ for fi,(m,t) in enumerate(TAPS.items()):
                 if j%13==0: a=1<<rng.randrange(width)
                 if j%17==0: b=a
             base=['hex','bin','algebraic'][j%3]
-            def encode(v):
+            def encode(v, base=base):
                 if base=='hex': return '0x'+format(v,'X')
                 if base=='bin': return '0b'+format(v,'b')
                 return ' + '.join('1' if i==0 else 'x' if i==1 else f'x^{i}' for i in range(v.bit_length()) if (v>>i)&1) or '0'
@@ -128,7 +128,7 @@ for fi,(m,t) in enumerate(TAPS.items()):
                 observed=int(response.result.hex,16)
                 ok=observed==expected and int(response.result.bin,2)==expected
                 if response.verification: ok=ok and response.verification.passed
-            except CalculationError as e:
+            except CalculationError:
                 observed='domain_error'; ok=undefined
             except Exception as e: observed=f'{type(e).__name__}: {e}'; ok=False
             record({'id':len(rows)+1,'m':m,'operation':op,'kind':kind,'request':payload,'a_hex':hex(a),'b_hex':hex(b),'expected':hex(expected) if isinstance(expected,int) else expected,'observed':hex(observed) if isinstance(observed,int) else observed},ok)

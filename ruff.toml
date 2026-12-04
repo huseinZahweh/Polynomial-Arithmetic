@@ -1,0 +1,18 @@
+# Lint configuration (run: python -m ruff check .). Enforced in CI and by tests/quality.
+target-version = "py312"
+line-length = 140
+extend-exclude = ["presentation", "presentation-v2", "Related_Findings", "deliverables", "Guidelines", "Plan", "benchmarks"]
+
+[lint]
+# E4/E7/E9 + F: pycodestyle errors and pyflakes; B: bugbear (likely bugs); S: bandit security rules.
+select = ["E4", "E7", "E9", "F", "B", "S"]
+
+[lint.flake8-bugbear]
+# FastAPI declares parameters with these calls in defaults by design.
+extend-immutable-calls = ["fastapi.Query", "fastapi.Body", "fastapi.Depends", "fastapi.File", "fastapi.Form"]
+
+[lint.per-file-ignores]
+# Tests use assert, fixed-seed (non-cryptographic) random data and dummy tokens on purpose.
+"tests/**" = ["S101", "S105", "S311"]
+# The independent audit scripts are compact one-file tools that set sys.path before importing the app.
+"tools/**" = ["S101", "S311", "E401", "E402", "E701", "E702"]

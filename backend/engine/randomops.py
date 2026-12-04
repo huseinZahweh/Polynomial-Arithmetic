@@ -55,7 +55,8 @@ def GENERATE_RANDOM_POLY(
     get_field(m)
     if seed is not None and type(seed) is not int:
         raise ValueError("seed must be an integer")
-    rng = secrets.SystemRandom() if seed is None else random.Random(seed)
+    # Unseeded requests use the OS CSPRNG; a seed asks for a reproducible classroom example.
+    rng = secrets.SystemRandom() if seed is None else random.Random(seed)  # noqa: S311
 
     if sparsity == "dense":
         return rng.randrange(1, 1 << m)

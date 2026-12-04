@@ -22,6 +22,8 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from backend.engine import assistant, assistant_ai
 
+from .security import client_ip
+
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
 ViewName = Literal["home", "calculator", "lessons", "visual", "game", "modulus", "applications"]
@@ -40,6 +42,8 @@ class LastResult(BaseModel):
 
 
 class LessonContext(BaseModel):
+    """The lesson the student has open: its title, summary and an excerpt for grounding answers."""
+
     title: str = Field(max_length=200)
     summary: str = Field(max_length=1600)
     excerpt: str = Field(default="", max_length=5000)
@@ -61,11 +65,15 @@ class AssistantContext(BaseModel):
 
 
 class HistoryItem(BaseModel):
+    """One earlier chat turn sent back by the browser (``role`` and length-capped ``text``)."""
+
     role: Literal["user", "assistant"]
     text: str = Field(max_length=4000)
 
 
 class AssistantRequest(BaseModel):
+    """Body of ``POST /api/assistant``: the question, recent history and page context, all size-limited."""
+
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     context: AssistantContext = Field(default_factory=AssistantContext)
     history: List[HistoryItem] = Field(default_factory=list, max_length=20)
@@ -80,6 +88,8 @@ class AssistantAction(BaseModel):
 
 
 class AssistantReply(BaseModel):
+    """The guide's answer, optional action buttons and follow-up suggestions, and where the answer came from."""
+
     reply: str
     actions: List[AssistantAction]
     suggestions: List[str]
@@ -101,9 +111,8 @@ OUT_OF_SCOPE_REPLY = (
 
 
 def _client_id(request: Request) -> str:
-    """Visitor id for rate limiting (Render puts the visitor's address first in X-Forwarded-For)."""
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    return forwarded or (request.client.host if request.client else "anonymous")
+    """Visitor id for rate limiting (``CF-Connecting-IP`` on Render; see :func:`security.client_ip`)."""
+    return client_ip(request)
 
 
 def _out_of_scope(view: Optional[str], ai_on: bool) -> AssistantReply:

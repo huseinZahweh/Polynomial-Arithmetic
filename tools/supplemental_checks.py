@@ -1,5 +1,5 @@
 """Focused regressions separate from the 10,000-case campaign."""
-import sys,json,time,statistics
+import sys,json
 from pathlib import Path
 import argparse
 cli=argparse.ArgumentParser()
@@ -12,7 +12,6 @@ sys.path[:0]=[str(Path(args.deps).resolve()),str(Path(args.repo).resolve())]
 from fastapi.testclient import TestClient
 from backend.api.main import app
 from backend.engine.explorations import gcm_ghash
-from backend.engine.extended_euclid import EXTENDED_EUCLID_GF2M
 from backend.api.services import calculate
 from backend.api.schemas import CalculateRequest
 

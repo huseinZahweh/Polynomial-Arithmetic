@@ -193,6 +193,7 @@ def fake_openai(monkeypatch):
     monkeypatch.delenv("LAB_GUIDE_AI", raising=False)
     monkeypatch.setattr(assistant_ai, "_global_calls", type(assistant_ai._global_calls)())
     monkeypatch.setattr(assistant_ai, "_client_calls", {})
+    monkeypatch.setattr(assistant_ai, "_daily_calls", type(assistant_ai._global_calls)())
     return SimpleNamespace(calls=calls, state=state)
 
 

@@ -47,12 +47,23 @@ _TIMEOUT_SECONDS = 30.0
 _MAX_HISTORY_TURNS = 8
 _MAX_ANSWER_CHARS = 2500
 
-# Global and per-client request budgets (sliding one-minute windows).
+# Global and per-client request budgets (sliding one-minute windows), plus a daily cap on
+# AI calls so the OpenAI bill stays bounded (``LAB_GUIDE_DAILY_LIMIT``, default 1500).
 _GLOBAL_PER_MINUTE = 30
 _CLIENT_PER_MINUTE = 8
+_DAY_SECONDS = 86_400
 _lock = threading.Lock()
 _global_calls: deque[float] = deque()
 _client_calls: dict[str, deque[float]] = {}
+_daily_calls: deque[float] = deque()
+
+
+def _daily_limit() -> int:
+    """Daily AI-call budget from ``LAB_GUIDE_DAILY_LIMIT`` (default 1500, minimum 0)."""
+    try:
+        return max(0, int(os.environ.get("LAB_GUIDE_DAILY_LIMIT", "1500")))
+    except ValueError:
+        return 1500
 
 
 class AIReply(NamedTuple):
@@ -81,10 +92,14 @@ def _allow(client_id: str) -> bool:
         calls = _client_calls.setdefault(client_id, deque())
         while calls and now - calls[0] > 60:
             calls.popleft()
-        if len(_global_calls) >= _GLOBAL_PER_MINUTE or len(calls) >= _CLIENT_PER_MINUTE:
+        while _daily_calls and now - _daily_calls[0] > _DAY_SECONDS:
+            _daily_calls.popleft()
+        if (len(_global_calls) >= _GLOBAL_PER_MINUTE or len(calls) >= _CLIENT_PER_MINUTE
+                or len(_daily_calls) >= _daily_limit()):
             return False
         _global_calls.append(now)
         calls.append(now)
+        _daily_calls.append(now)
         if len(_client_calls) > 5000:  # Bound memory on long-running public servers.
             _client_calls.clear()
         return True
@@ -250,7 +265,7 @@ def _post(payload: dict[str, Any]) -> dict[str, Any]:
         "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"].strip(),
         "Content-Type": "application/json",
     })
-    with urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
+    with urlopen(request, timeout=_TIMEOUT_SECONDS) as response:  # noqa: S310 - fixed https API_URL constant
         return json.load(response)
 
 

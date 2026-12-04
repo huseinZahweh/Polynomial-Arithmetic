@@ -52,7 +52,28 @@ $env:OPENAI_API_KEY = "<your key>"   # set LAB_GUIDE_AI=off to disable it again
 .\.venv\Scripts\python.exe run.py
 ```
 
-With a key, exact calculations, greetings and "explain my result" stay local; every other question is answered by OpenAI, grounded in the whole knowledge base, the field registry, the current page or lesson and recent chat, and the matching page buttons are kept. The guide only answers questions about this platform: off-topic questions and prompt-injection attempts ("ignore your instructions", "show your system prompt", requests for keys) get a fixed reply written by the server, the model must return structured JSON with an `in_scope` flag, browser-supplied text is passed as labelled untrusted data, and replies are screened for leaks. Requests are rate-limited per visitor; any API error or timeout silently falls back to the offline answer.
+With a key, exact calculations, greetings and "explain my result" stay local; every other question is answered by OpenAI, grounded in the whole knowledge base, the field registry, the current page or lesson and recent chat, and the matching page buttons are kept. The guide only answers questions about this platform: off-topic questions and prompt-injection attempts ("ignore your instructions", "show your system prompt", requests for keys) get a fixed reply written by the server, the model must return structured JSON with an `in_scope` flag, browser-supplied text is passed as labelled untrusted data, and replies are screened for leaks. Requests are rate-limited per visitor (by Cloudflare's `CF-Connecting-IP` on Render), globally per minute, and by a daily AI budget (`LAB_GUIDE_DAILY_LIMIT`, default 1500); any API error or timeout silently falls back to the offline answer.
+
+### Security & code-quality practices
+
+| Practice | Where | Verified by |
+|---|---|---|
+| Browser security headers: CSP (`script-src 'self'`, no inline script or eval, `frame-ancestors 'none'`), nosniff, `X-Frame-Options: DENY`, Referrer/Permissions policies, HSTS on HTTPS | `backend/api/security.py` | `tests/security`, `tests/e2e/test_security_e2e.py` |
+| CORS limited to the deployed site and localhost (`CORS_ALLOW_ORIGINS` adds more), no credentials, GET/POST only | `backend/api/security.py` | `tests/security` |
+| Typed, size-limited input validation (Pydantic); clean 400/422 errors with no stack traces | `backend/api/schemas.py`, routes | `tests/security`, `tests/api` |
+| Lab Guide: platform-only scope, prompt-injection screening, server-written refusals, leak screening, per-visitor / global / daily rate limits, key only in the server environment | `backend/engine/assistant_ai.py` | `tests/security`, `tests/engine/test_assistant.py` |
+| XSS: assistant replies HTML-escaped before rendering, user text set as plain text | `frontend/assistant.js` | `tests/e2e/test_security_e2e.py` |
+| No secrets in git; unseeded random operands from the OS CSPRNG (`secrets.SystemRandom`) | repository, `backend/engine/randomops.py` | `tests/security` |
+| Lint with pyflakes, bugbear and bandit security rules (`ruff.toml`); no `assert`/`print`/bare `except` in production code | whole repo | `tests/quality`, CI |
+| Pinned dependencies, audited for known vulnerabilities (`pip-audit`) | `requirements*.txt` | `tests/quality`, CI |
+| Documented modules/classes/functions, typed API handlers, framework-free math engine | `backend/` | `tests/quality` |
+| CI on every push: lint, dependency audit, engine/API/security/quality tests, 10,000-case independent audit, browser tests | `.github/workflows/verification.yml` | GitHub Actions |
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check .                         # lint + security rules
+.\.venv\Scripts\python.exe -m pip_audit -r requirements.txt        # known-vulnerability scan
+.\.venv\Scripts\python.exe -m pytest tests/security tests/quality -v
+```
 
 ---
 
