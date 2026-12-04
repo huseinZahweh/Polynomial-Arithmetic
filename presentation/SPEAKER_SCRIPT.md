@@ -1,139 +1,145 @@
 # Finite Field Lab · Speaker notes
 
-**Running time 17:54**, including both films. The remainder of a 20-minute slot is available for questions.
+**Running time 17:59**, including both films. The remainder of a 20-minute slot is available for questions.
 
 Open `presentation/index.html` in Chrome or Safari. Use the arrow keys to navigate, **N** for notes, **P** for the presenter window and **F** for fullscreen. Press **Page Down** to advance when a video has keyboard focus. Both films play locally. Test the room audio before presenting.
 
-Every slide shows its number in the bottom right corner. On the Contents slide (2), click a row to jump to that part. Slides B1 and B2 come after Questions and are only for Q&A: press **End** to reach the last main slide, then the right arrow.
+Every slide shows its number in the bottom right corner. On the Contents slide, click a row to jump to that part. Slides B1 and B2 come after Questions and are only for Q&A: press **End** to reach the last main slide, then the right arrow.
 
 ## Speaking order
 
 | Slides | Presenter | Topic | Time on stage |
 |---|---|---|---:|
-| 1–6 | Hasan Tarhini | Opening, contents, platform overview, polynomial arithmetic and the Calculator | 3:45 |
-| 7–11 | Husein Zahweh | Inversion, AES S-box, cryptographic applications, Modulus explorer, verification | 3:15 |
-| 12–16 | Hussein Abbas | Lessons, Visual lab, Bit Runner and the product demo, including the 4:47 film | 7:21 |
-| 17–20 | Ali Zahreddine | Student testing, including the 1:42 film, closing and Q&A | 3:33 |
+| 1–7 | Hasan Tarhini | Opening, team, contents, platform overview, polynomial arithmetic and the Calculator | 3:50 |
+| 8–12 | Husein Zahweh | Inversion, AES S-box, cryptographic applications, Modulus explorer, verification | 3:15 |
+| 13–17 | Hussein Abbas | Lessons, Visual lab, Bit Runner and the product demo, including the 4:47 film | 7:21 |
+| 18–21 | Ali Zahreddine | Student testing, including the 1:42 film, closing and Q&A | 3:33 |
 
 ## Slide cues
 
 ### 1. Finite Field Lab
 
-**Hasan Tarhini** · 0:00–0:35
+**Hasan Tarhini** · 0:00–0:30
 
 Imagine looking up one byte in the AES substitution table. The input is hexadecimal fifty-three. Find row five, then column three. There it is: ED. A table gives us the answer immediately. But if someone changes the input, or asks us to justify that entry, what would we actually do? That question is why we built Finite Field Lab. Keep these two bytes in mind. By the time we return to this table, we’ll be able to explain exactly what happened between them.
 
-### 2. Contents
+### 2. The team
 
-**Hasan Tarhini** · 0:35–1:00
+**Hasan Tarhini** · 0:30–0:45
+
+We are four EECE 455 students. I’m Hasan, and I’ll open with the platform and its arithmetic. Husein covers inversion and the cryptographic applications, Hussein Abbas the learning experience and our demo, and Ali closes with student testing.
+
+### 3. Contents
+
+**Hasan Tarhini** · 0:45–1:05
 
 Here is our route. I’ll start with the platform itself and the arithmetic underneath it, ending in the Calculator. Husein covers inversion and the cryptographic applications built on it. Hussein Abbas shows the learning experience and our demo, and Ali closes with what happened when students tried the lab. Slide numbers are in the bottom right corner, so you can point us back to any slide during questions.
 
-### 3. One platform, seven workspaces
+### 4. One platform, seven workspaces
 
-**Hasan Tarhini** · 1:00–1:40
+**Hasan Tarhini** · 1:05–1:45
 
 Before the mathematics, here is what we built. Finite Field Lab is one web platform with seven workspaces. A new learner starts on Home and follows seven guided lessons. The Calculator does the real arithmetic, from a four-element field up to 571 bits, and shows every step. The Visual lab turns the same operations into pictures, and Field Quest has three games. The Modulus explorer checks whether a polynomial can define a field, and Applications runs real cryptography on our engine. From any page, the Lab Guide answers questions about the platform. All of it sits on one Python engine. Let’s look at what that engine does.
 
-### 4. Reading a byte as a polynomial
+### 5. Reading a byte as a polynomial
 
-**Hasan Tarhini** · 1:40–2:15
+**Hasan Tarhini** · 1:45–2:20
 
 Read the top row from left to right. Each position is the coefficient of one power of x. A one keeps that term, a zero drops it. So hexadecimal 53 and x to the sixth plus x to the fourth plus x plus one are two ways of writing one element. That is why hex, binary and polynomial input can share one parser, and the same encoding scales to the 163-bit field in the brief.
 
-### 5. Multiplication chooses partial products
+### 6. Multiplication chooses partial products
 
-**Hasan Tarhini** · 2:15–3:00
+**Hasan Tarhini** · 2:20–3:05
 
 To multiply 57 by 83, write out 57 times x, x squared, and so on. 83 has ones at positions zero, one and seven, so we XOR those three entries and get C1. Each entry is the previous one shifted left. When a shift leaves a ninth bit, as with AE, the engine XORs in the AES modulus 11B, which gives 47. Let me show you where a student sees this happen.
 
-### 6. The Calculator shows every step
+### 7. The Calculator shows every step
 
-**Hasan Tarhini** · 3:00–3:45
+**Hasan Tarhini** · 3:05–3:50
 
 This is where that arithmetic happens. Here is the same 57 times 83, in step view. Step three is the interesting one: the shift overflows x to the eighth, so the engine XORs in the modulus, and the panel marks that step in orange. You can play the steps as an animation, jump to the first changed bit, or switch to the full grid or the classic textbook table. Inputs can be hex, binary or a polynomial and are checked as you type. On the right is a 163-bit product, the field the brief asked for, with the same views. Any result can be copied, exported or shared as a link. Husein will now take the hardest operation: the inverse.
 
-### 7. Finding the inverse of 53
+### 8. Finding the inverse of 53
 
-**Husein Zahweh** · 3:45–4:25
+**Husein Zahweh** · 3:50–4:30
 
 We want the element that multiplies 53 back to one. Extended Euclid starts with the modulus and the input and keeps dividing, tracking each remainder and a coefficient. Follow the shrinking remainders across the panel. When the remainder reaches one, the coefficient is the inverse: CA. The lab then multiplies CA by 53 and gets one, so the answer checks itself.
 
-### 8. Where ED comes from
+### 9. Where ED comes from
 
-**Husein Zahweh** · 4:25–5:00
+**Husein Zahweh** · 4:30–5:05
 
 Now we can answer our opening question. The AES S-box first takes the inverse in the AES field, which we have just checked: CA. AES then applies a fixed affine transformation to the eight bits, which turns CA into ED. Below are the three values from our Applications tab. The S-box is one of four applications in the lab.
 
-### 9. Real cryptography, on our engine
+### 10. Real cryptography, on our engine
 
-**Husein Zahweh** · 5:00–5:55
+**Husein Zahweh** · 5:05–6:00
 
 The S-box is one of four applications, and the other three work in much bigger fields. On the left is XTS-AES, the disk-encryption mode. Every block’s tweak is the previous tweak multiplied by x. When the top bit falls off, the lab highlights the XOR with 87 hex. In the middle is GHASH, the authentication part of AES-GCM. It folds each 128-bit block into a running value and multiplies by the hash key H. On the right are binary elliptic curves on the NIST B-163 curve: point doubling and addition, with the field operation of each formula labelled and the result verified on the curve. All of them call the same multiply, inverse and reduce you have just seen.
 
-### 10. Is this polynomial a valid modulus?
+### 11. Is this polynomial a valid modulus?
 
-**Husein Zahweh** · 5:55–6:30
+**Husein Zahweh** · 6:00–6:35
 
 Everything so far assumes the modulus is irreducible. The Modulus explorer checks that. Here we tried x to the eighth plus one. It is reducible: x plus one, times the polynomial with all eight lower terms, gives exactly x to the eighth plus one. Modulo this polynomial, two nonzero elements would multiply to zero, so it cannot define a field. The explorer shows the factors and the GCD checks it ran. For the AES polynomial, 11B, every check returns one, so it is irreducible.
 
-### 11. Checking the engine independently
+### 12. Checking the engine independently
 
-**Husein Zahweh** · 6:30–7:00
+**Husein Zahweh** · 6:35–7:05
 
 How do we know these numbers are right? We compared the API with a separate reference implementation across six field sizes, from 163 to 571 bits. All ten thousand cases matched, and the project also passes its engine and API tests. Hussein Abbas will now show how a student learns the same arithmetic.
 
-### 12. A first lesson in four bits
+### 13. A first lesson in four bits
 
-**Hussein Abbas** · 7:00–7:35
+**Hussein Abbas** · 7:05–7:40
 
 Here’s the learning side. In this exercise a learner flips one column and predicts the sum. Two matching ones cancel; two different bits leave a one. The question underneath asks why the answer still fits in the same width. That moves the student from ‘what did the screen print?’ to ‘which rule produced it?’ There are seven lessons like this. Next, the Visual lab turns the same rule into a picture.
 
-### 13. The Visual lab draws the arithmetic
+### 14. The Visual lab draws the arithmetic
 
-**Hussein Abbas** · 7:35–8:20
+**Hussein Abbas** · 7:40–8:25
 
 The Visual lab draws what the lesson describes. Bottom right is addition: B plus 6, column by column. Matching ones cancel, so the answer is D. Multiplication is harder to see, so we use a clock. GF(2⁴) has fifteen nonzero elements, and each one sits at an hour. One step clockwise multiplies by the generator. To multiply 8 by 9, find 8 at hour three and 9 at hour four, then move forward: three plus four is seven hours, and hour seven holds 7. Multiplication becomes adding hours. Students can type any A and B, or click an hour. Next, the same moves become a game.
 
-### 14. The same move opens a gate
+### 15. The same move opens a gate
 
-**Hussein Abbas** · 8:20–9:00
+**Hussein Abbas** · 8:25–9:05
 
 The game asks for the same reasoning under time pressure. The robot carries a four-bit value. Here it carries one, the gate requires two, and the key is three. Try the XOR in your head. Only the two rightmost bits can change. The result is two, so the robot passes. In another round, multiplying by x might be the better move. The lesson gives students time to reason through a move. The game asks them to choose one as the gate approaches. Let’s see where the Lab Guide fits into that learning experience.
 
-### 15. Following a learner through the lab
+### 16. Following a learner through the lab
 
-**Hussein Abbas** · 9:00–9:30
+**Hussein Abbas** · 9:05–9:35
 
 Watch for two moments in the demo. Early on, someone knows what they want to practise but doesn’t know where to find it. The Guide supplies a shortcut to the addition lesson. Later, the learner is looking directly at a multiplication clock and asks why it has fifteen positions when four bits give sixteen values. Now the Guide has a mathematical question in context. Between those moments you’ll see the lesson, the quiz feedback and Bit Runner. We’ll let the recording take it from here.
 
-### 16. Product demo
+### 17. Product demo
 
-**Hussein Abbas** · 9:30–14:21
+**Hussein Abbas** · 9:35–14:26
 
 Click Play and let the full 4:47 film run with sound. The duration is included in the slide timer. At the end, hand over to Ali: “You’ve seen our guided route. Ali recorded what happened when three students sat down with the lab.” If the room loses internet, the embedded film still plays from the local presentation package.
 
-### 17. Three students tried the lab
+### 18. Three students tried the lab
 
-**Ali Zahreddine** · 14:21–15:01
+**Ali Zahreddine** · 14:26–15:06
 
 I recorded three students trying the lab. Ahmad is in CSE E1, Khalil is in fourth-year CCE and serves as secretary of the Cryptography Club at AUB, and Issa is in second-year mechanical engineering. They came to the sessions with different backgrounds. This short film brings the three recordings together. As you watch, notice what the camera lets you observe about using the product, and which questions about learning would need a different kind of test.
 
-### 18. Student testing footage
+### 19. Student testing footage
 
-**Ali Zahreddine** · 15:01–16:49
+**Ali Zahreddine** · 15:06–16:54
 
 Click Play. Give the participants the floor for the full 1:42. At the end, pause briefly, then advance. If asked about a particular comment, replay the corresponding session and describe what the participant actually said.
 
-### 19. How we would measure learning
+### 20. How we would measure learning
 
-**Ali Zahreddine** · 16:49–17:29
+**Ali Zahreddine** · 16:54–17:34
 
 These sessions gave us examples of students using the lab. We didn’t collect a baseline score or a comparable task afterwards, so we can’t infer a learning gain from them. Here’s how I’d test that next. Give each participant a four-bit XOR problem before the lesson. Ask for a prediction and a reason, then let them practise. Finish with a fresh gate puzzle that uses different bits. Score both explanations with the same rule and record whether help was needed. That would distinguish getting a familiar answer from applying the idea in a new situation.
 
-### 20. Questions
+### 21. Questions
 
-**Ali Zahreddine** · 17:29–17:54
+**Ali Zahreddine** · 17:34–17:59
 
 Thank you. We began with a single entry in the AES table. We can now write its input as a polynomial, find its inverse, check it, and see the transformation that produces ED. Scan the QR code or use the link to open the workbench and try another byte. We’re happy to take questions. I can take questions about the student sessions. Hussein can speak to the learning experience, Husein to inversion and verification, and Hasan to the arithmetic engine.
 
