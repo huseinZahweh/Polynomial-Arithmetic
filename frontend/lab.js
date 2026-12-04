@@ -59,6 +59,7 @@ let revision = 0;
 let slides = [];
 let slideIndex = 0;
 let uploadPairs = [];
+const savedPlaceholders = { a: "", b: "" };
 
 // Gliding active selection bars across notation and operation controls.
 const notationIndicator = attachSlidingIndicator(document.querySelector(".segments.notation"), '[aria-pressed="true"]');
@@ -388,7 +389,7 @@ function renderOperands() {
       $("operand-b-modulus").hidden = true;
     }
 
-    input.placeholder = key === "a" ? "Enter A(x)" : "Enter B(x)";
+    input.placeholder = savedPlaceholders[key] || (key === "a" ? "Enter A(x)" : "Enter B(x)");
     input.removeAttribute("aria-invalid");
     const meta = $(key + "-meta");
     meta.replaceChildren();
@@ -440,6 +441,7 @@ function renderNotation() {
  */
 function changeNotation(nextBase) {
   if (nextBase === base) return;
+  const prevBase = base;
   const current = {};
   for (const key of operands) {
     if (!operandInput(key).value.trim()) continue;
@@ -457,6 +459,15 @@ function changeNotation(nextBase) {
   base = nextBase;
   for (const [key, value] of Object.entries(current)) {
     operandInput(key).value = formatOperand(value, base, activeDegree());
+  }
+  for (const key of operands) {
+    if (!savedPlaceholders[key]) continue;
+    try {
+      const parsed = parseOperand(savedPlaceholders[key], prevBase);
+      savedPlaceholders[key] = formatOperand(parsed, base, activeDegree());
+    } catch {
+      savedPlaceholders[key] = "";
+    }
   }
   showError();
   renderNotation();
@@ -700,6 +711,8 @@ function presetButton(preset) {
     mathElement("small", inverse ? "{95}^-1 = {8A}" : "{57} × {83} = {C1}")
   );
   button.addEventListener("click", () => {
+    savedPlaceholders.a = "";
+    savedPlaceholders.b = "";
     $("field").value = preset.m;
     selectOperation(preset.operation);
     for (const key of operands) {
@@ -739,6 +752,8 @@ function renderSlide() {
  * @param {number} index - Zero-based index into `uploadPairs`.
  */
 function loadPair(index) {
+  savedPlaceholders.a = "";
+  savedPlaceholders.b = "";
   const pair = uploadPairs[index];
   clearCalculation();
   for (const key of operands) {
@@ -754,7 +769,13 @@ function loadPair(index) {
 
 // --- Event wiring ------------------------------------------------------------
 $("calculator-form").addEventListener("submit", event => { event.preventDefault(); calculate({ reveal: true }); });
-$("field").addEventListener("change", () => { clearCalculation(); renderField(); renderOperands(); });
+$("field").addEventListener("change", () => {
+  savedPlaceholders.a = "";
+  savedPlaceholders.b = "";
+  clearCalculation();
+  renderField();
+  renderOperands();
+});
 for (const input of document.querySelectorAll("input[name=operation]")) {
   input.addEventListener("input", () => {
     clearCalculation();
@@ -763,8 +784,9 @@ for (const input of document.querySelectorAll("input[name=operation]")) {
   });
 }
 let renderTimer = 0;
-for (const input of [$("poly-a"), $("poly-b")]) {
+for (const [key, input] of [["a", $("poly-a")], ["b", $("poly-b")]]) {
   input.addEventListener("input", () => {
+    if (input.value.trim()) savedPlaceholders[key] = "";
     applyInputFormatting(input, base);
     clearCalculation();
     autosize(input);
@@ -794,7 +816,17 @@ $("share").addEventListener("click", () => {
   } catch (error) { showError(error.message, { title: "Share link error" }); }
 });
 $("copy-result").addEventListener("click", () => copyText(display(result.result, base), "Result copied to clipboard", $("result-notice")));
-$("back-to-inputs").addEventListener("click", () => operandInput("a").focus());
+$("back-to-inputs").addEventListener("click", () => {
+  for (const key of operands) {
+    if (key === "b" && unary()) continue;
+    const raw = operandInput(key).value.trim();
+    if (raw) savedPlaceholders[key] = raw;
+    operandInput(key).value = "";
+  }
+  clearCalculation();
+  renderOperands();
+  operandInput("a").focus();
+});
 $("export").addEventListener("click", async () => {
   const format = $("export-format").value;
   const filename = "gf2m-calculation." + format;
@@ -814,6 +846,8 @@ $("random").addEventListener("click", async () => {
   try {
     const pair = await api("random-polynomials", { m: activeDegree(), density: $("density").value });
     if (savedRevision !== revision) return;
+    savedPlaceholders.a = "";
+    savedPlaceholders.b = "";
     clearCalculation();
     for (const key of operands) {
       operandInput(key).value = formatOperand(BigInt("0x" + pair[key].hex), base, activeDegree());
@@ -1004,6 +1038,7 @@ const guide = setupAssistant({
 });
 $("home-guide").addEventListener("click", () => guide.open());
 $("home-tour").addEventListener("click", () => $("tutorial-open").click());
+$("home-share")?.addEventListener("click", () => $("share").click());
 
 $("concepts-open").addEventListener("click", () => {
   if (slides.length) {

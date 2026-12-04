@@ -2761,7 +2761,7 @@ body:has(#tutorial-open.tour-highlight) .page-tour {
   inset: 0;
   overflow-x: clip;
   pointer-events: none;
-  z-index: 39;
+  z-index: 45;
 }
 
 .tour-frame {
@@ -2803,7 +2803,8 @@ body:has(#tutorial-open.tour-highlight) .page-tour {
   transition: none;
 }
 
-#tutorial-open .tour-arrow {
+#tutorial-open .tour-arrow,
+.tour-frame.is-masthead-target .tour-arrow {
   top: 100%;
   bottom: auto;
   left: 50%;

@@ -43,10 +43,12 @@ const walkthroughs = {
   home: {
     name: "Homepage walkthrough",
     steps: [
+      ["#share", "Share link", "Use Share link in the top bar to copy a direct link to the page you are on. In the Calculator, Lessons, Visual lab, Modulus explorer, and Applications, the link carries your active field, sub-tab, and inputs."],
       ["#home-cryptography", "Connect the math to encryption", "See where the same bit-by-bit addition rule appears when AES combines data with a key."],
       ["#home-outcomes", "Preview what you’ll learn", "Follow the learning path from reading a bit string to tracing how AES transforms a byte."],
       ["#home-directory", "Choose a section", "Each link describes a different way to learn or experiment. Select one to open that part of the lab."],
-      ["#home-tools", "Get help as you work", "Ask the guide opens a conversation. Tutorial tour walks through the current page. Share link copies a link to your work."],
+      ["#home-tools", "Get help as you work", "Ask the guide opens a conversation, Tutorial tour walks through the current page, and Share link copies a link to your work."],
+      ["#home-guide", "Ask the guide", "Click Ask the guide here, or use the floating Ask the guide button in the bottom-right corner on any page (Guide button in the top bar on phones), to ask questions, open tools, or run calculations."],
     ],
   },
   calculator: {
@@ -175,13 +177,14 @@ export function setupPageTour() {
         aes: ["aes-result", "Follow the input through inversion and the affine transformation to its substituted byte."],
         ghash: ["ghash-results", "Read down the block chain to see each XOR, multiplication, and running GHASH value."],
       }[tab];
-      entries.push(["#" + tab + "-form", "Set up the experiment", "Enter the inputs or load an example, then run the experiment to see the results."],
-        ["#" + result, "Read the results", explanation]);
+      entries.push(["#" + tab + "-form", "Set up the experiment", "Enter the inputs, randomize, or click Upload to import a .txt or .json file, then run the experiment."],
+        ["#" + result, "Read, copy, or export the results", explanation + " Use Copy result or Export (Markdown or JSON) in the result header."]);
     } else if (view === "game") {
       entries.push([".fq-quiz", "Play the Lightning Round", "Choose timed play or practice. Answer questions, get feedback, and review your mistakes."],
         [".fq-runner", "Run with Bit Runner", "Press ⊕ key (1) or × x (2) to make the robot's bits match the gate before it arrives. Every move shows its math below the track."]);
     }
-    const controls = entries.map(([selector, label, detail]) => ({ target: page.querySelector(selector), label, detail }))
+    const resolveTarget = selector => page.querySelector(selector) || (selector.startsWith("#") ? document.querySelector(selector) : null);
+    const controls = entries.map(([selector, label, detail]) => ({ target: resolveTarget(selector), label, detail }))
       .filter(({ target }) => target?.getClientRects().length);
     return [{ target: trigger, label: title.textContent, detail: introductions[view] }, ...controls];
   }
@@ -194,6 +197,7 @@ export function setupPageTour() {
   }
 
   function positionFrame() {
+    frame.classList.toggle("is-masthead-target", highlight !== trigger && Boolean(highlight?.closest(".masthead")));
     if (highlight === trigger) {
       if (frame.parentElement !== trigger) {
         frame.removeAttribute("style");
@@ -220,7 +224,7 @@ export function setupPageTour() {
       const details = target.closest("details");
       if (details) details.open = true;
       const behavior = reducedMotion.matches ? "instant" : "smooth";
-      if (target === trigger) window.scrollTo({ top: 0, behavior });
+      if (target === trigger || target.closest(".masthead")) window.scrollTo({ top: 0, behavior });
       else target.scrollIntoView({ block: "start", behavior });
     }
     positionFrame();

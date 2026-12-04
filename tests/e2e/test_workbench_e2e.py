@@ -537,6 +537,12 @@ def test_full_untruncated_result_and_copy_on_large_fields(live_url: str) -> None
         assert page.evaluate("navigator.clipboard.readText()") == full_163
         page.get_by_role("button", name="Back to inputs", exact=True).click()
         check(page.locator("#poly-a")).to_be_focused()
+        check(page.locator("#result")).to_be_hidden()
+        check(page.locator("#trace-panel")).to_be_hidden()
+        check(page.locator("#poly-a")).to_have_value("")
+        check(page.locator("#poly-b")).to_have_value("")
+        check(page.locator("#poly-a")).to_have_attribute("placeholder", "57")
+        check(page.locator("#poly-b")).to_have_attribute("placeholder", "83")
 
         full_571 = "4" + "0" * 141 + "1"
         page.locator("#field").select_option("571")
@@ -1092,16 +1098,21 @@ def test_visual_lab_toggle_export_import_ghash_keys_and_sup_overlays(live_url: s
         check(page.locator("#app-tab-aes")).to_have_attribute("aria-selected", "true")
         check(page.locator("#app-panel-aes")).to_be_visible()
 
-        # Blank Export JSON triggers #error-popup.
-        page.locator("#aes-export-json").click()
-        check(page.locator("#error-popup")).to_be_visible()
-        page.locator("#error-popup-ok").click()
-
-        # Populate AES S-Box {53}, Export JSON, Share link, and Import JSON across sub-tabs.
+        # Populate AES S-Box {53}, Copy result, Export (Markdown & JSON), Share link, and Upload modal (.txt & .json).
         page.locator("#aes-example").click()
         check(page.locator("#aes-pipeline")).to_contain_text("ED")
+        page.locator("#aes-copy-result").click()
+        assert page.evaluate("navigator.clipboard.readText()") == "ED"
+
+        page.locator("#aes-export-format").select_option("md")
+        with page.expect_download() as aes_md_dl:
+            page.locator("#aes-export").click()
+        assert aes_md_dl.value.suggested_filename == "gf2m-aes-sbox.md"
+        assert "S-Box Output:** `ED`" in aes_md_dl.value.path().read_text(encoding="utf-8")
+
+        page.locator("#aes-export-format").select_option("json")
         with page.expect_download() as aes_dl:
-            page.locator("#aes-export-json").click()
+            page.locator("#aes-export").click()
         assert aes_dl.value.suggested_filename == "gf2m-aes-sbox.json"
         exported_aes = json.loads(aes_dl.value.path().read_text(encoding="utf-8"))
         assert exported_aes["application"] == "aes"
@@ -1117,16 +1128,45 @@ def test_visual_lab_toggle_export_import_ghash_keys_and_sup_overlays(live_url: s
         check(aes_tab.locator("#aes-pipeline")).to_contain_text("ED")
         aes_tab.close()
 
-        # Import JSON for Binary ECC from the AES panel switches sub-tab automatically and computes!
+        # Open Applications Upload modal, verify sample preview & download, and upload .json & .txt files.
+        page.locator("#aes-upload").click()
+        app_modal = page.locator("#app-upload-modal")
+        check(app_modal).to_be_visible()
+        with page.expect_download() as sample_txt_dl:
+            page.locator("#app-download-sample-txt").click()
+        assert sample_txt_dl.value.suggested_filename == "gf2m-aes-sample.txt"
+
         ecc_payload = json.dumps({"application": "ecc", "inputs": {"curve": "gf2_4", "n_a": 4, "n_b": 7}}).encode("utf-8")
-        page.locator("#aes-import-file").set_input_files(
+        page.locator("#app-file").set_input_files(
             {"name": "ecc-test.json", "mimeType": "application/json", "buffer": ecc_payload}
         )
+        check(app_modal).to_be_hidden()
         check(page.locator("#app-tab-ecc")).to_have_attribute("aria-selected", "true")
         check(page.locator("#ecc-curve-badge")).to_contain_text("Teaching Curve")
-        check(page.locator("#feedback-popup")).to_contain_text("Imported ecc-test.json")
+        check(page.locator("#feedback-popup")).to_contain_text("ecc-test.json")
 
-        # 6. GHASH Save key & Share key (key-only URL populates H and leaves blocks ready).
+        # Verify ECC Copy result and Markdown Export.
+        page.locator("#ecc-copy-result").click()
+        assert page.evaluate("navigator.clipboard.readText()").startswith("(")
+        page.locator("#ecc-export-format").select_option("md")
+        with page.expect_download() as ecc_md_dl:
+            page.locator("#ecc-export").click()
+        assert ecc_md_dl.value.suggested_filename == "gf2m-binary-ecc.md"
+
+        # Upload a .txt file for XTS-AES via the Upload modal.
+        page.locator("#app-tab-xts").click()
+        page.locator("#xts-upload").click()
+        check(app_modal).to_be_visible()
+        page.locator("#app-file").set_input_files(
+            {"name": "xts.txt", "mimeType": "text/plain", "buffer": b"application: xts\nt0_hex: 50000000000000000000000000000001\nsteps: 3\n"}
+        )
+        check(app_modal).to_be_hidden()
+        check(page.locator("#app-tab-xts")).to_have_attribute("aria-selected", "true")
+        check(page.locator("#xts-chain .xts-block-row")).to_have_count(4)
+        page.locator("#xts-copy-result").click()
+        assert "T_3 =" in page.evaluate("navigator.clipboard.readText()")
+
+        # 6. GHASH Save key & Share key (key-only URL populates H and leaves blocks ready) + Copy result & Export.
         page.locator("#app-tab-ghash").click()
         test_h = "66E94BD4EF8A2C3B884CFA59CA342B2E"
         page.locator("#ghash-h").fill(test_h)
@@ -1136,6 +1176,19 @@ def test_visual_lab_toggle_export_import_ghash_keys_and_sup_overlays(live_url: s
         saved_key = json.loads(key_dl.value.path().read_text(encoding="utf-8"))
         assert saved_key["algorithm"] == "GCM-GHASH"
         assert saved_key["h_hex"] == test_h
+
+        page.locator("#ghash-blocks").fill("0388DACE60B6A392F328C2B971B2FE78\n00000000000000000000000000000080")
+        page.locator("#ghash-form button[type=submit]").click()
+        check(page.locator("#ghash-results")).to_be_visible()
+        expected_tag = page.locator("#ghash-tag-display button.trace-inspectable").get_attribute("data-full-value")
+        page.locator("#ghash-copy-result").click()
+        assert page.evaluate("navigator.clipboard.readText()") == expected_tag
+        page.locator("#ghash-export-format").select_option("md")
+        with page.expect_download() as ghash_md_dl:
+            page.locator("#ghash-export").click()
+        assert ghash_md_dl.value.suggested_filename == "gf2m-gcm-ghash.md"
+        page.locator("#ghash-reset").click()
+        page.locator("#ghash-h").fill(test_h)
 
         page.locator("#ghash-share-key").click()
         key_url = page.evaluate("navigator.clipboard.readText()")

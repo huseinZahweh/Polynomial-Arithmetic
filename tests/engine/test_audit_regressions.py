@@ -53,7 +53,7 @@ _TOP = MAX_INPUT_BITS - 1
     ("hex", "8" + "0" * (_TOP // 4)),
     ("bin", "1" + "0" * _TOP),
     ("algebraic", f"x^{_TOP}"),
-])
+], ids=["hex", "bin", "algebraic"])
 def test_upload_accepts_exact_bit_boundary(base, text):
     pair = parse_operand_file(json.dumps({"a": text, "base": base}), "ok.json")[0]
     assert parse_value(pair["a"], pair["base"]) == 1 << _TOP
@@ -63,7 +63,7 @@ def test_upload_accepts_exact_bit_boundary(base, text):
     ("hex", "1" + "0" * (MAX_INPUT_BITS // 4)),
     ("bin", "1" + "0" * MAX_INPUT_BITS),
     ("algebraic", f"x^{MAX_INPUT_BITS}"),
-])
+], ids=["hex", "bin", "algebraic"])
 def test_upload_rejects_over_bit_boundary(base, text):
     with pytest.raises(OperandFileError) as error:
         parse_operand_file(json.dumps({"a": text, "base": base}), "bad.json")

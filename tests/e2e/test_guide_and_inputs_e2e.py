@@ -120,7 +120,11 @@ def test_tours_outline_the_tutorial_button_and_visit_each_visible_target_once(pa
             arrow = page.locator(".tour-arrow").bounding_box()
             box = target.bounding_box()
             if seen:
-                assert abs(arrow["y"] + arrow["height"] - box["y"]) <= 8
+                in_masthead = target.evaluate("el => Boolean(el.closest('.masthead'))")
+                if in_masthead:
+                    assert abs(arrow["y"] - (box["y"] + box["height"])) <= 8
+                else:
+                    assert abs(arrow["y"] + arrow["height"] - box["y"]) <= 8
             else:
                 frame = page.locator(".tour-frame").bounding_box()
                 for key, margin in [("x", -4), ("y", -4), ("width", 8), ("height", 8)]:
@@ -155,7 +159,7 @@ def test_homepage_directory_tools_and_mobile_tour(page, live_url):
     page.set_viewport_size({"width": 390, "height": 840})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     home.locator("#home-tour").click()
-    for target in ["#tutorial-open", "#home-cryptography", "#home-outcomes", "#home-directory", "#home-tools"]:
+    for target in ["#tutorial-open", "#share", "#home-cryptography", "#home-outcomes", "#home-directory", "#home-tools", "#home-guide"]:
         expect(page.locator(target + ".tour-highlight")).to_be_visible()
         page.locator("#tour-next").click()
     expect(page.locator("#page-tour")).to_be_hidden()

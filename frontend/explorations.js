@@ -491,21 +491,41 @@ function setupModulus(api, currentField, reportError) {
 }
 
 /**
- * Trigger a browser download of a formatted JSON object and show a confirmation toast.
+ * Trigger a browser download for a generated text/JSON/Markdown file and show a confirmation toast.
  *
- * @param {string} filename - Suggested download filename (e.g. `"gf2m-xts-aes.json"`).
- * @param {object} payload - Serializable JSON object.
- * @param {string} [detail="Saved JSON file"] - Toast detail line.
+ * @param {string} filename - Suggested download filename (e.g. `"gf2m-xts-aes.md"`).
+ * @param {string} content - UTF-8 file text.
+ * @param {string} mimeType - MIME type for the Blob.
+ * @param {string} [toastTitle] - Confirmation toast heading.
+ * @param {string} [toastDetail] - Toast detail line.
+ * @param {"success" | "info" | "warning"} [variant="success"] - Toast accent variant.
  */
-function downloadJsonFile(filename, payload, detail = "Saved JSON file") {
-  const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+function downloadTextFile(filename, content, mimeType, toastTitle = "Exported successfully", toastDetail = "Downloaded " + filename, variant = "success") {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = element("a");
   link.href = url;
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showFeedbackPopup("Exported " + filename, detail);
+  showFeedbackPopup(toastTitle, toastDetail, variant);
+}
+
+/**
+ * Trigger a browser download of a formatted JSON object and show a confirmation toast.
+ *
+ * @param {string} filename - Suggested download filename (e.g. `"gf2m-xts-aes.json"`).
+ * @param {object} payload - Serializable JSON object.
+ * @param {string} [detail="Downloaded " + filename] - Toast detail line.
+ */
+function downloadJsonFile(filename, payload, detail = "Downloaded " + filename) {
+  downloadTextFile(
+    filename,
+    JSON.stringify(payload, null, 2) + "\n",
+    "application/json",
+    "Exported successfully",
+    detail,
+  );
 }
 
 /**
@@ -1057,174 +1077,433 @@ function setupApplications(api, reportError) {
     });
   }
 
-  // --- Shared Export JSON / Import JSON across all 4 Applications sub-tabs ---
+  // --- Shared Upload Modal (.txt / .json), Copy Result & Export (Markdown / JSON) across all 4 Applications ---
+  const APP_UPLOAD_SAMPLES = {
+    xts: {
+      title: "Upload XTS-AES file",
+      subtitle: "Import initial tweak T0 and block count from a .txt or .json file.",
+      txtName: "gf2m-xts-sample.txt",
+      jsonName: "gf2m-xts-sample.json",
+      txtDesc: "Use application: xts, t0_hex, and steps (1 to 16).",
+      txt: "# XTS-AES GF(2^128) tweak chain\napplication: xts\nt0_hex: 50000000000000000000000000000001\nsteps: 6\n",
+      json: { application: "xts", inputs: { t0_hex: "50000000000000000000000000000001", steps: 6 } },
+    },
+    ecc: {
+      title: "Upload Binary ECC file",
+      subtitle: "Import curve selection and Alice/Bob private keys from a .txt or .json file.",
+      txtName: "gf2m-ecc-sample.txt",
+      jsonName: "gf2m-ecc-sample.json",
+      txtDesc: "Use application: ecc, curve (gf2_4 or nist_b163), n_a, and n_b.",
+      txt: "# Binary ECC & ECDH\napplication: ecc\ncurve: nist_b163\nn_a: 5\nn_b: 9\n",
+      json: { application: "ecc", inputs: { curve: "nist_b163", n_a: 5, n_b: 9 } },
+    },
+    ghash: {
+      title: "Upload GCM / GHASH file",
+      subtitle: "Import hash subkey H and 1 to 8 blocks (or a saved ghash-key-H.json) from .txt or .json.",
+      txtName: "gf2m-ghash-sample.txt",
+      jsonName: "gf2m-ghash-sample.json",
+      txtDesc: "Use application: ghash, h_hex, and one or more block: lines.",
+      txt: "# GCM / GHASH GF(2^128)\napplication: ghash\nh_hex: 66E94BD4EF8A2C3B884CFA59CA342B2E\nblock: 0388DACE60B6A392F328C2B971B2FE78\nblock: 00000000000000000000000000000080\n",
+      json: {
+        application: "ghash",
+        inputs: {
+          h_hex: "66E94BD4EF8A2C3B884CFA59CA342B2E",
+          blocks_hex: ["0388DACE60B6A392F328C2B971B2FE78", "00000000000000000000000000000080"],
+        },
+      },
+    },
+    aes: {
+      title: "Upload AES S-Box file",
+      subtitle: "Import an 8-bit byte and notation from a .txt or .json file.",
+      txtName: "gf2m-aes-sample.txt",
+      jsonName: "gf2m-aes-sample.json",
+      txtDesc: "Use application: aes, byte, and input_base (hex or binary).",
+      txt: "# AES S-Box GF(2^8)\napplication: aes\nbyte: 53\ninput_base: hex\n",
+      json: { application: "aes", inputs: { byte: "53", input_base: "hex" } },
+    },
+  };
+
   /**
-   * Build and download a structured JSON snapshot for one Applications sub-tab.
+   * Copy the primary computed result of one Applications sub-tab to the clipboard.
    * @param {"xts" | "ecc" | "ghash" | "aes"} appKey - Sub-tab identifier.
    */
-  function exportAppJson(appKey) {
-    try {
-      if (appKey === "xts") {
-        const t0Hex = normalize128BitHex(xtsT0Input.value, "Initial 128-bit tweak T0");
-        const steps = Number(xtsStepsInput.value);
-        if (!Number.isInteger(steps) || steps < 1 || steps > 16) {
-          throw new Error("Enter a valid number of blocks (1 to 16) before exporting.");
-        }
-        downloadJsonFile(
-          "gf2m-xts-aes.json",
-          { application: "xts", inputs: { t0_hex: t0Hex, steps }, result: lastResults.xts },
-          "Saved XTS-AES inputs and result",
-        );
-        return;
-      }
-      if (appKey === "ecc") {
-        const nA = Number(eccNaInput.value);
-        const nB = Number(eccNbInput.value);
-        if (!Number.isInteger(nA) || nA < 2 || nA > 25 || !Number.isInteger(nB) || nB < 2 || nB > 25) {
-          throw new Error("Enter valid Alice and Bob private keys (2 to 25) before exporting.");
-        }
-        downloadJsonFile(
-          "gf2m-binary-ecc.json",
-          { application: "ecc", inputs: { curve: eccCurveSelect.value, n_a: nA, n_b: nB }, result: lastResults.ecc },
-          "Saved Binary ECC scenario and result",
-        );
-        return;
-      }
-      if (appKey === "ghash") {
-        const hHex = normalize128BitHex(ghashHInput.value, "Hash subkey H");
-        const rawBlocks = readGhashBlocks();
-        if (!rawBlocks.length || rawBlocks.length > 8) {
-          throw new Error("Enter 1 to 8 128-bit hex blocks before exporting.");
-        }
-        const blocks = rawBlocks.map((blk, i) => normalize128BitHex(blk, "Block X_" + (i + 1)));
-        downloadJsonFile(
-          "gf2m-gcm-ghash.json",
-          { application: "ghash", inputs: { h_hex: hHex, blocks_hex: blocks }, result: lastResults.ghash },
-          "Saved GCM / GHASH inputs and result",
-        );
-        return;
-      }
-      const rawByte = aesByteInput.value.trim();
-      const baseVal = aesBaseSelect.value;
-      const byte = normalizeByte(rawByte, baseVal);
-      downloadJsonFile(
-        "gf2m-aes-sbox.json",
-        {
-          application: "aes",
-          inputs: { byte, input_base: baseVal },
-          result: lastResults.aes,
-        },
-        "Saved AES S-Box input and result",
-      );
-    } catch (error) {
-      reportError(error.message, "Export JSON error");
+  async function copyAppResult(appKey) {
+    const data = lastResults[appKey];
+    if (!data) {
+      reportError("Compute a result first before copying.", "Copy result");
+      return;
+    }
+    let text = "";
+    let detail = "";
+    if (appKey === "xts") {
+      text = data.blocks.map(b => "T_" + b.block_index + " = " + b.tweak_hex).join("\n");
+      detail = "Copied " + data.blocks.length + " XTS-AES block tweaks";
+    } else if (appKey === "ecc") {
+      const k = data.ecdh?.shared_a;
+      text = !k || k.is_infinity || !k.x || !k.y
+        ? "O (Point at infinity)"
+        : "(" + k.x.hex.toUpperCase() + ", " + k.y.hex.toUpperCase() + ")";
+      detail = "Copied ECDH shared secret K";
+    } else if (appKey === "ghash") {
+      text = data.tag_hex;
+      detail = "Copied 128-bit GHASH value";
+    } else {
+      text = data.output.hex.toUpperCase();
+      detail = "Copied AES S-Box output (" + text + ")";
+    }
+    const copied = await copyToClipboard(text);
+    if (copied) {
+      showFeedbackPopup("Copied to clipboard", detail);
+    } else {
+      window.prompt("Copy this value", text);
     }
   }
 
   /**
-   * Read, validate, and load an imported Applications JSON file (including `ghash-key-H.json`).
-   * @param {File | undefined} file - Selected JSON file.
+   * Format a computed Applications result into a structured Markdown report.
+   * @param {"xts" | "ecc" | "ghash" | "aes"} appKey - Sub-tab identifier.
+   * @param {object} inputs - Normalized inputs object.
+   * @param {object} data - Server response payload.
+   * @returns {string} Markdown document text.
    */
-  async function importAppJson(file) {
-    if (!file) return;
+  function buildAppMarkdown(appKey, inputs, data) {
+    if (appKey === "xts") {
+      const lines = [
+        "# Finite Field Lab: XTS-AES GF(2^128) Report",
+        "",
+        `- **Standard:** IEEE 1619-2007 (Stallings Ch. 6)`,
+        `- **Modulus:** \`${data.modulus_poly}\` (reduction mask \`0x${data.reduction_mask_hex}\`)`,
+        `- **Initial Tweak T0:** \`${inputs.t0_hex}\``,
+        `- **Steps:** ${inputs.steps}`,
+        "",
+        "| Block j | Tweak (hex) | Overflow (XOR 0x87) |",
+        "| --- | --- | --- |",
+        ...data.blocks.map(b => `| ${b.block_index} | \`${b.tweak_hex}\` | ${b.reduced_xor_87 ? "Yes" : "No"} |`),
+        "",
+      ];
+      return lines.join("\n");
+    }
+    if (appKey === "ecc") {
+      const fmtPt = pt => (!pt || pt.is_infinity || !pt.x || !pt.y) ? "O (Point at infinity)" : `(\`${pt.x.hex.toUpperCase()}\`, \`${pt.y.hex.toUpperCase()}\`)`;
+      const lines = [
+        `# Finite Field Lab: Binary ECC (${data.curve.name}) Report`,
+        "",
+        `- **Standard:** ${data.curve.standard || "Teaching example"} (Stallings Ch. 10)`,
+        `- **Equation:** \`${data.curve.equation}\` mod \`${data.curve.modulus_poly}\``,
+        `- **Alice Private Key n_A:** ${inputs.n_a}`,
+        `- **Bob Private Key n_B:** ${inputs.n_b}`,
+        `- **Base Point G:** ${fmtPt(data.curve.base_point_g)}`,
+        `- **Point Doubling 2G:** ${fmtPt(data.doubling?.result)}`,
+        `- **Point Addition 3G = G + 2G:** ${fmtPt(data.addition?.result)}`,
+        `- **Alice Public Key P_A:** ${fmtPt(data.ecdh?.public_a)}`,
+        `- **Bob Public Key P_B:** ${fmtPt(data.ecdh?.public_b)}`,
+        `- **ECDH Shared Secret K:** ${fmtPt(data.ecdh?.shared_a)}`,
+        `- **Shared Secret Matches & On Curve:** ${data.ecdh?.shared_secret_matches && data.ecdh?.all_points_on_curve ? "Verified" : "Failed"}`,
+        "",
+      ];
+      return lines.join("\n");
+    }
+    if (appKey === "ghash") {
+      const lines = [
+        "# Finite Field Lab: GCM / GHASH (GF(2^128)) Report",
+        "",
+        "- **Standard:** NIST SP 800-38D (Stallings Ch. 12)",
+        `- **Modulus:** \`${data.modulus_poly}\``,
+        `- **Hash Subkey H:** \`${data.h_hex}\``,
+        `- **GHASH Value (Y_${data.block_count}):** \`${data.tag_hex}\``,
+        "",
+        "| Block i | X_i (hex) | Y_{i-1} XOR X_i (hex) | Y_i (hex) |",
+        "| --- | --- | --- | --- |",
+        ...data.steps.map(st => `| ${st.block_index} | \`${st.x_i_hex}\` | \`${st.xor_input_hex}\` | \`${st.y_i_hex}\` |`),
+        "",
+      ];
+      return lines.join("\n");
+    }
+    const lines = [
+      "# Finite Field Lab: AES S-Box (GF(2^8)) Report",
+      "",
+      "- **Standard:** FIPS 197 §5.1.1 (Stallings Ch. 5)",
+      "- **Modulus:** `x^8 + x^4 + x^3 + x + 1` (`0x11B`)",
+      `- **Input Byte:** \`${data.input.hex.toUpperCase()}\` (\`${data.input.bin}\`)`,
+      `- **Inverse Stage:** \`${data.inverse.hex.toUpperCase()}\` (\`${data.inverse.bin}\`)`,
+      `- **S-Box Output:** \`${data.output.hex.toUpperCase()}\` (\`${data.output.bin}\`)`,
+      "",
+      "| Step | Added (hex) | Added (binary) | Running XOR (hex) |",
+      "| --- | --- | --- | --- |",
+      ...data.affine_rows.map(r => `| ${r.label} | \`${r.value.hex.toUpperCase()}\` | \`${r.value.bin}\` | \`${r.running.hex.toUpperCase()}\` |`),
+      "",
+    ];
+    return lines.join("\n");
+  }
+
+  /**
+   * Export one Applications sub-tab result in either Markdown (`.md`) or JSON (`.json`).
+   * @param {"xts" | "ecc" | "ghash" | "aes"} appKey - Sub-tab identifier.
+   */
+  function exportAppResult(appKey) {
     try {
-      if (!file.name.toLowerCase().endsWith(".json")) throw new Error("Choose a .json application file.");
-      let parsed;
-      try {
-        parsed = JSON.parse(await file.text());
-      } catch {
-        throw new Error("Invalid JSON file. Check syntax and try again.");
-      }
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("JSON root must be an object with application inputs.");
-      }
+      const data = lastResults[appKey];
+      if (!data) throw new Error("Compute a result first before exporting.");
+      const format = $(appKey + "-export-format")?.value === "json" ? "json" : "md";
+      const fileSlug = { xts: "gf2m-xts-aes", ecc: "gf2m-binary-ecc", ghash: "gf2m-gcm-ghash", aes: "gf2m-aes-sbox" }[appKey];
 
-      // Support importing a saved GHASH key-only file (ghash-key-H.json).
-      if (parsed.algorithm === "GCM-GHASH" && typeof parsed.h_hex === "string" && !parsed.application) {
-        const hHex = normalize128BitHex(parsed.h_hex, "Hash subkey H");
-        selectAppTab("ghash");
-        ghashHInput.value = hHex;
-        showFeedbackPopup("Imported " + file.name, "Loaded 128-bit GHASH key H");
-        return;
-      }
-
-      const appKey = String(parsed.application || "").toLowerCase();
-      const inputs = parsed.inputs;
-      if (!["xts", "ecc", "ghash", "aes"].includes(appKey) || !inputs || typeof inputs !== "object") {
-        throw new Error('JSON must specify "application" ("xts", "ecc", "ghash", or "aes") and an "inputs" object.');
-      }
-
+      let inputs;
       if (appKey === "xts") {
-        const t0Hex = normalize128BitHex(inputs.t0_hex, "Initial tweak T0");
-        const steps = inputs.steps === undefined ? 6 : inputs.steps;
-        if (!Number.isInteger(steps) || steps < 1 || steps > 16) {
-          throw new Error("XTS-AES steps must be an integer between 1 and 16.");
-        }
-        selectAppTab("xts");
-        xtsT0Input.value = t0Hex;
-        xtsStepsInput.value = String(steps);
-        runXts();
-        showFeedbackPopup("Imported " + file.name, "Loaded XTS-AES scenario");
-        return;
+        inputs = { t0_hex: normalize128BitHex(xtsT0Input.value, "Initial 128-bit tweak T0"), steps: Number(xtsStepsInput.value) };
+      } else if (appKey === "ecc") {
+        inputs = { curve: eccCurveSelect.value, n_a: Number(eccNaInput.value), n_b: Number(eccNbInput.value) };
+      } else if (appKey === "ghash") {
+        inputs = {
+          h_hex: normalize128BitHex(ghashHInput.value, "Hash subkey H"),
+          blocks_hex: readGhashBlocks().map((blk, i) => normalize128BitHex(blk, "Block X_" + (i + 1))),
+        };
+      } else {
+        const baseVal = aesBaseSelect.value;
+        inputs = { byte: normalizeByte(aesByteInput.value.trim(), baseVal), input_base: baseVal };
       }
 
-      if (appKey === "ecc") {
-        const curve = String(inputs.curve || "nist_b163");
-        if (curve !== "gf2_4" && curve !== "nist_b163") {
-          throw new Error('Binary ECC curve must be "gf2_4" or "nist_b163".');
-        }
-        const nA = inputs.n_a;
-        const nB = inputs.n_b;
-        if (!Number.isInteger(nA) || nA < 2 || nA > 25 || !Number.isInteger(nB) || nB < 2 || nB > 25) {
-          throw new Error("Binary ECC private keys n_a and n_b must be integers from 2 to 25.");
-        }
-        selectAppTab("ecc");
-        eccCurveSelect.value = curve;
-        eccNaInput.value = String(nA);
-        eccNbInput.value = String(nB);
-        runEcc();
-        showFeedbackPopup("Imported " + file.name, "Loaded Binary ECC scenario");
-        return;
+      if (format === "json") {
+        downloadJsonFile(fileSlug + ".json", { application: appKey, inputs, result: data });
+      } else {
+        downloadTextFile(fileSlug + ".md", buildAppMarkdown(appKey, inputs, data), "text/markdown");
       }
-
-      if (appKey === "ghash") {
-        const hHex = normalize128BitHex(inputs.h_hex, "Hash subkey H");
-        if (!Array.isArray(inputs.blocks_hex) || inputs.blocks_hex.length < 1 || inputs.blocks_hex.length > 8) {
-          throw new Error("GHASH JSON must contain 1 to 8 hex strings in inputs.blocks_hex.");
-        }
-        const blocks = inputs.blocks_hex.map((blk, i) => normalize128BitHex(blk, "Block X_" + (i + 1)));
-        selectAppTab("ghash");
-        ghashHInput.value = hHex;
-        ghashBlocksInput.value = blocks.join("\n");
-        runGhash();
-        showFeedbackPopup("Imported " + file.name, "Loaded GCM / GHASH inputs");
-        return;
-      }
-
-      const inputBase = inputs.input_base ?? "hex";
-      const byte = normalizeByte(inputs.byte, inputBase);
-      selectAppTab("aes");
-      aesBaseSelect.value = inputBase;
-      aesNotation.sync();
-      aesByteInput.value = byte;
-      runAes();
-      showFeedbackPopup("Imported " + file.name, "Loaded AES S-Box input");
     } catch (error) {
-      reportError(error.message, "Import JSON error");
+      reportError(error.message, "Export error");
     }
   }
 
-  for (const appKey of ["xts", "ecc", "ghash", "aes"]) {
-    $(appKey + "-export-json").addEventListener("click", () => exportAppJson(appKey));
-    const fileInput = $(appKey + "-import-file");
-    $(appKey + "-import-json").addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", async () => {
-      try {
-        await importAppJson(fileInput.files?.[0]);
-      } finally {
-        fileInput.value = "";
+  /**
+   * Validate and apply parsed application inputs, switching to the matching sub-tab and running it.
+   * @param {string} rawAppKey - Application key (`xts`, `ecc`, `ghash`, or `aes`).
+   * @param {object} inputs - Parsed input map.
+   * @param {string} filename - Uploaded filename for toast feedback.
+   */
+  function applyImportedAppData(rawAppKey, inputs, filename) {
+    const appKey = String(rawAppKey || "").toLowerCase();
+    if (!["xts", "ecc", "ghash", "aes"].includes(appKey) || !inputs || typeof inputs !== "object") {
+      throw new Error('File must specify an application ("xts", "ecc", "ghash", or "aes") and valid inputs.');
+    }
+
+    if (appKey === "xts") {
+      const t0Hex = normalize128BitHex(inputs.t0_hex, "Initial tweak T0");
+      const steps = inputs.steps === undefined ? 6 : Number(inputs.steps);
+      if (!Number.isInteger(steps) || steps < 1 || steps > 16) {
+        throw new Error("XTS-AES steps must be an integer between 1 and 16.");
       }
-    });
+      selectAppTab("xts");
+      xtsT0Input.value = t0Hex;
+      xtsStepsInput.value = String(steps);
+      runXts();
+      showFeedbackPopup("File uploaded", "Loaded XTS-AES scenario from " + filename);
+      return;
+    }
+
+    if (appKey === "ecc") {
+      const curve = String(inputs.curve || "nist_b163");
+      if (curve !== "gf2_4" && curve !== "nist_b163") {
+        throw new Error('Binary ECC curve must be "gf2_4" or "nist_b163".');
+      }
+      const nA = Number(inputs.n_a);
+      const nB = Number(inputs.n_b);
+      if (!Number.isInteger(nA) || nA < 2 || nA > 25 || !Number.isInteger(nB) || nB < 2 || nB > 25) {
+        throw new Error("Binary ECC private keys n_a and n_b must be integers from 2 to 25.");
+      }
+      selectAppTab("ecc");
+      eccCurveSelect.value = curve;
+      eccNaInput.value = String(nA);
+      eccNbInput.value = String(nB);
+      runEcc();
+      showFeedbackPopup("File uploaded", "Loaded Binary ECC scenario from " + filename);
+      return;
+    }
+
+    if (appKey === "ghash") {
+      const hHex = normalize128BitHex(inputs.h_hex, "Hash subkey H");
+      if (!Array.isArray(inputs.blocks_hex) || inputs.blocks_hex.length < 1 || inputs.blocks_hex.length > 8) {
+        throw new Error("GHASH file must contain 1 to 8 hex blocks.");
+      }
+      const blocks = inputs.blocks_hex.map((blk, i) => normalize128BitHex(blk, "Block X_" + (i + 1)));
+      selectAppTab("ghash");
+      ghashHInput.value = hHex;
+      ghashBlocksInput.value = blocks.join("\n");
+      runGhash();
+      showFeedbackPopup("File uploaded", "Loaded GCM / GHASH inputs from " + filename);
+      return;
+    }
+
+    const inputBase = String(inputs.input_base ?? "hex").toLowerCase();
+    if (inputBase !== "hex" && inputBase !== "binary") {
+      throw new Error('AES S-Box input_base must be "hex" or "binary".');
+    }
+    const byte = normalizeByte(inputs.byte, inputBase);
+    selectAppTab("aes");
+    aesBaseSelect.value = inputBase;
+    aesNotation.sync();
+    aesByteInput.value = byte;
+    runAes();
+    showFeedbackPopup("File uploaded", "Loaded AES S-Box input from " + filename);
+  }
+
+  /**
+   * Parse a key-value `.txt` file for any Applications sub-tab.
+   * @param {string} text - Raw `.txt` content.
+   * @param {"xts" | "ecc" | "ghash" | "aes"} fallbackApp - Default active sub-tab when `application:` is omitted.
+   * @returns {{appKey: string, inputs: object}} Parsed application key and inputs.
+   */
+  function parseAppTxt(text, fallbackApp) {
+    const entries = {};
+    const blocks = [];
+    for (const rawLine of String(text ?? "").split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith("#")) continue;
+      const sep = line.indexOf(":");
+      if (sep <= 0) throw new Error("Expected `key: value` lines in .txt file.");
+      const key = line.slice(0, sep).trim().toLowerCase();
+      const val = line.slice(sep + 1).trim();
+      if (key === "block" || key === "x") {
+        if (val) blocks.push(val);
+      } else if (key === "blocks" || key === "blocks_hex") {
+        blocks.push(...val.split(",").map(s => s.trim()).filter(Boolean));
+      } else {
+        entries[key] = val;
+      }
+    }
+    let appKey = (entries.application || entries.app || "").toLowerCase();
+    if (!appKey) {
+      if ("t0_hex" in entries || "t0" in entries) appKey = "xts";
+      else if ("curve" in entries || "n_a" in entries || "na" in entries) appKey = "ecc";
+      else if ("h_hex" in entries || "h" in entries || blocks.length) appKey = "ghash";
+      else if ("byte" in entries) appKey = "aes";
+      else appKey = fallbackApp;
+    }
+    if (appKey === "xts") {
+      return { appKey, inputs: { t0_hex: entries.t0_hex ?? entries.t0 ?? "", steps: entries.steps ?? 6 } };
+    }
+    if (appKey === "ecc") {
+      return {
+        appKey,
+        inputs: {
+          curve: entries.curve || "nist_b163",
+          n_a: entries.n_a ?? entries.na ?? "",
+          n_b: entries.n_b ?? entries.nb ?? "",
+        },
+      };
+    }
+    if (appKey === "ghash") {
+      return { appKey, inputs: { h_hex: entries.h_hex ?? entries.h ?? "", blocks_hex: blocks } };
+    }
+    if (appKey === "aes") {
+      return { appKey, inputs: { byte: entries.byte ?? "", input_base: entries.input_base ?? entries.base ?? "hex" } };
+    }
+    throw new Error('Unknown application "' + appKey + '" in .txt file.');
+  }
+
+  /**
+   * Read, validate, and apply an uploaded `.txt` or `.json` file inside `#app-upload-modal`.
+   * @param {File | undefined} file - User-selected or dropped file.
+   */
+  async function handleAppUploadFile(file) {
+    if (!file) return;
+    const modal = $("app-upload-modal");
+    const lowerName = (file.name || "").toLowerCase();
+    try {
+      if (!lowerName.endsWith(".txt") && !lowerName.endsWith(".json")) {
+        throw new Error("Unsupported file format. Choose a .txt or .json application file.");
+      }
+      const rawText = await file.text();
+      if (lowerName.endsWith(".txt")) {
+        const { appKey, inputs } = parseAppTxt(rawText, activeApp);
+        applyImportedAppData(appKey, inputs, file.name);
+      } else {
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch {
+          throw new Error("Invalid JSON file. Check syntax and try again.");
+        }
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("JSON root must be an object with application inputs.");
+        }
+        // Support importing a saved GHASH key-only file (ghash-key-H.json).
+        if (parsed.algorithm === "GCM-GHASH" && typeof parsed.h_hex === "string" && !parsed.application) {
+          const hHex = normalize128BitHex(parsed.h_hex, "Hash subkey H");
+          selectAppTab("ghash");
+          ghashHInput.value = hHex;
+          if (modal?.open) modal.close();
+          showFeedbackPopup("File uploaded", "Loaded 128-bit GHASH key H from " + file.name);
+          return;
+        }
+        applyImportedAppData(parsed.application, parsed.inputs, file.name);
+      }
+      if (modal?.open) modal.close();
+    } catch (error) {
+      if (modal?.open) modal.close();
+      reportError(error.message, "File upload error");
+    } finally {
+      if ($("app-file")) $("app-file").value = "";
+    }
+  }
+
+  /**
+   * Update `#app-upload-modal` previews for the active sub-tab and open it.
+   */
+  function openAppUploadModal() {
+    const sample = APP_UPLOAD_SAMPLES[activeApp] || APP_UPLOAD_SAMPLES.xts;
+    $("app-upload-modal-title").textContent = sample.title;
+    $("app-upload-modal-subtitle").textContent = sample.subtitle;
+    $("app-sample-txt-desc").textContent = sample.txtDesc;
+    $("app-sample-txt-preview").textContent = sample.txt.trim();
+    $("app-sample-json-preview").textContent = JSON.stringify(sample.json, null, 2);
+    const modal = $("app-upload-modal");
+    if (modal && !modal.open) modal.showModal();
+  }
+
+  const appUploadModal = $("app-upload-modal");
+  const appDropzone = $("app-upload-dropzone");
+  const appFileInput = $("app-file");
+
+  $("app-upload-modal-close")?.addEventListener("click", () => appUploadModal?.close());
+  appUploadModal?.addEventListener("click", event => {
+    if (event.target === appUploadModal) appUploadModal.close();
+  });
+  appDropzone?.addEventListener("click", () => appFileInput?.click());
+  appDropzone?.addEventListener("keydown", event => {
+    if (event.target !== appDropzone) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      appFileInput?.click();
+    }
+  });
+  appDropzone?.addEventListener("dragenter", event => {
+    event.preventDefault();
+    appDropzone.classList.add("is-dragover");
+  });
+  appDropzone?.addEventListener("dragover", event => {
+    event.preventDefault();
+    appDropzone.classList.add("is-dragover");
+  });
+  appDropzone?.addEventListener("dragleave", event => {
+    if (!appDropzone.contains(event.relatedTarget)) appDropzone.classList.remove("is-dragover");
+  });
+  appDropzone?.addEventListener("drop", event => {
+    event.preventDefault();
+    appDropzone.classList.remove("is-dragover");
+    handleAppUploadFile(event.dataTransfer?.files?.[0]);
+  });
+  appFileInput?.addEventListener("change", () => handleAppUploadFile(appFileInput.files?.[0]));
+  $("app-download-sample-txt")?.addEventListener("click", () => {
+    const sample = APP_UPLOAD_SAMPLES[activeApp] || APP_UPLOAD_SAMPLES.xts;
+    downloadTextFile(sample.txtName, sample.txt, "text/plain", "Sample downloaded", "Saved " + sample.txtName, "info");
+  });
+  $("app-download-sample-json")?.addEventListener("click", () => {
+    const sample = APP_UPLOAD_SAMPLES[activeApp] || APP_UPLOAD_SAMPLES.xts;
+    downloadTextFile(sample.jsonName, JSON.stringify(sample.json, null, 2) + "\n", "application/json", "Sample downloaded", "Saved " + sample.jsonName, "info");
+  });
+
+  for (const appKey of ["xts", "ecc", "ghash", "aes"]) {
+    $(appKey + "-upload")?.addEventListener("click", openAppUploadModal);
+    $(appKey + "-copy-result")?.addEventListener("click", () => copyAppResult(appKey));
+    $(appKey + "-export")?.addEventListener("click", () => exportAppResult(appKey));
   }
 
   /**
