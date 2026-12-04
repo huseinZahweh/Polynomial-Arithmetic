@@ -156,7 +156,7 @@ $$
 * **[docs/CODE_EXPLAINED.md](./docs/CODE_EXPLAINED.md):** File-by-file, function-by-function technical guide across `backend/`, `frontend/`, `benchmarks/`, and `run.py`.
 * **Milestone Explanations:** [Milestone 1](./docs/milestones/MILESTONE1_EXPLAINED.md) · [Milestone 2](./docs/milestones/MILESTONE2_EXPLAINED.md) · [Milestone 3](./docs/milestones/MILESTONE3_EXPLAINED.md) · [Milestones 4 & 5](./docs/milestones/MILESTONE4_5_EXPLAINED.md) · [Milestone 6](./docs/milestones/MILESTONE6_EXPLAINED.md).
 * **Planning & Research:** [Project Plan](./Plan/README.md) · [Literature Review & Related Findings](./Related_Findings/related_findings_and_literature_review.md).
-* **Course Deliverables:** [Project Report](./deliverables/Polynomial-Arithmetic-Report.pdf) · [Demo Video](./deliverables/Finite-Field-Lab-Demo.mp4).
+* **Course Deliverables:** [Project Report](./deliverables/Finite-Field-Lab-Full-Report.pdf) · [Demo Video](./deliverables/Finite-Field-Lab-Demo.mp4).
 
 ---
 
