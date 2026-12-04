@@ -58,7 +58,8 @@ def test_hostile_guide_reply_is_rendered_as_text(browser, live_url):
     box = page.locator("#guide-panel textarea, #guide-panel input[type=text]").first
     box.fill('<img src=x onerror="window.__mine=1">')
     box.press("Enter")
-    page.wait_for_function("document.querySelectorAll('#guide-panel .guide-msg-assistant').length >= 2")
+    # (wait_for_function polls with eval, which the CSP correctly blocks; wait on the element instead)
+    page.locator("#guide-panel .guide-msg-assistant").nth(1).wait_for()
     page.wait_for_timeout(400)
     assert page.evaluate("window.__xss") is None
     assert page.evaluate("window.__mine") is None

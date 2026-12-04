@@ -59,7 +59,11 @@ def test_default_arrow_visible_after_returning_to_scrolled_page(page, live_url, 
         page.locator("#tutorial-open").click()
         page.get_by_role("button", name="Close walkthrough").click()
         page.evaluate("window.scrollTo({top: document.body.scrollHeight, behavior: 'instant'})")
-        page.wait_for_function("scrollY > 300")
+        for _ in range(100):  # poll from Python: wait_for_function needs eval, which the CSP blocks
+            if page.evaluate("scrollY") > 300:
+                break
+            page.wait_for_timeout(50)
+        assert page.evaluate("scrollY") > 300
         if navigation == "reload":
             page.reload()
         else:
