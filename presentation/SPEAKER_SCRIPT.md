@@ -4,7 +4,7 @@
 
 Open `presentation/index.html` in Chrome or Safari. Use the arrow keys to navigate, **N** for notes, **P** for the presenter window and **F** for fullscreen. Press **Page Down** to advance when a video has keyboard focus. Both films play locally. Test the room audio before presenting.
 
-Every slide shows its number in the bottom right corner. On the Contents slide, click a row to jump to that part. Slides B1 and B2 come after Questions and are only for Q&A: press **End** to reach the last main slide, then the right arrow.
+Every slide shows its number in the bottom right corner. On the Contents slide, click a row to jump to that part. Slides B1–B4 come after Questions and are only for Q&A: press **End** to reach the last main slide, then the right arrow.
 
 ## Speaking order
 
