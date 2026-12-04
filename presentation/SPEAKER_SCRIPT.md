@@ -1,10 +1,10 @@
 # Finite Field Lab · Speaker notes
 
-**Running time 17:59**, including both films. The remainder of a 20-minute slot is available for questions.
+**Running time 17:08**, including the student-testing film. The remainder of a 20-minute slot is available for questions.
 
-Open `presentation/index.html` in Chrome or Safari. Use the arrow keys to navigate, **N** for notes, **P** for the presenter window and **F** for fullscreen. Press **Page Down** to advance when a video has keyboard focus. Both films play locally. Test the room audio before presenting.
+Open `presentation/index.html` in Chrome or Safari. Use the arrow keys to navigate, **N** for notes, **P** for the presenter window and **F** for fullscreen. Press **Page Down** to advance when a video has keyboard focus. The student-testing film plays locally; the product demo is given live on the platform. Test the room audio before presenting.
 
-Every slide shows its number in the bottom right corner. On the Contents slide, click a row to jump to that part. Slides B1–B2 come after Questions and are only for Q&A: press **End** to reach the last main slide, then the right arrow.
+Every slide shows its number in the bottom right corner. On the Contents slide, click a row to jump to that part. 
 
 ## Speaking order
 
@@ -12,8 +12,8 @@ Every slide shows its number in the bottom right corner. On the Contents slide, 
 |---|---|---|---:|
 | 1–7 | Hassan Tarhini | Opening, team, contents, platform overview, polynomial arithmetic and the Calculator | 3:30 |
 | 8–13 | Husein Zahweh | AES S-box, applications, Modulus explorer, Lab Guide, inverse timing and the independent audit | 3:40 |
-| 14–20 | Hussein Abbas | Lessons, Visual lab, Field Quest games and the product demo, including the 4:47 film | 7:56 |
-| 21–23 | Ali Zahreddine | Student testing, including the 1:42 film, closing and Q&A | 2:53 |
+| 14–19 | Hussein Abbas | Lessons, Visual lab and the Field Quest games | 3:05 |
+| 20–23 | Ali Zahreddine | Live product demo, student testing including the 1:42 film, closing and Q&A | 6:53 |
 
 ## Slide cues
 
@@ -129,42 +129,28 @@ The game asks for the same reasoning under time pressure. The robot carries a fo
 
 **Hussein Abbas** · 9:55–10:15
 
-Watch for two moments in the demo. Early on, someone knows what they want to practise but doesn’t know where to find it. The Guide supplies a shortcut to the addition lesson. Later, the learner is looking directly at a multiplication clock and asks why it has fifteen positions when four bits give sixteen values. Now the Guide has a mathematical question in context. Between those moments you’ll see the lesson, the quiz feedback and Bit Runner. We’ll let the recording take it from here.
+Watch for two moments in the demo. Early on, someone knows what they want to practise but doesn’t know where to find it. The Guide supplies a shortcut to the addition lesson. Later, the learner is looking directly at a multiplication clock and asks why it has fifteen positions when four bits give sixteen values. Now the Guide has a mathematical question in context. Ali will now show these moments live.
 
 ### 20. Product demo
 
-**Hussein Abbas** · 10:15–15:06
+**Ali Zahreddine** · 10:15–14:15
 
-Click Play and let the full 4:47 film run with sound. The duration is included in the slide timer. At the end, hand over to Ali: “You’ve seen our guided route. Ali recorded what happened when three students sat down with the lab.” If the room loses internet, the embedded film still plays from the local presentation package.
+Open the live platform and follow the four stops on the slide. First, ask the Lab Guide for the addition lesson and try one exercise. Second, open Field Quest and play a Bit Vault level and a Bit Runner gate. Third, show the multiplication clock in the Visual lab and ask the Guide why it has fifteen hours. Finally, run 57 × 83 in the Calculator and open one application. Then move on: “That is the platform. Next, what happened when three students sat down with it.”
 
 ### 21. Three students tried the lab
 
-**Ali Zahreddine** · 15:06–15:46
+**Ali Zahreddine** · 14:15–14:55
 
-I recorded three students trying the lab. Ahmad is in CSE E1, Khalil is in fourth-year CCE and serves as secretary of the Cryptography Club at AUB, and Issa is in second-year mechanical engineering. They came to the sessions with different backgrounds. This short film brings the three recordings together. As you watch, notice what the camera lets you observe about using the product, and which questions about learning would need a different kind of test.
+After building it, I recorded three students trying the lab. Ahmad is in CSE E1, Khalil is in fourth-year CCE and serves as secretary of the Cryptography Club at AUB, and Issa is in second-year mechanical engineering. They came to the sessions with different backgrounds. This short film brings the three recordings together. As you watch, notice what the camera lets you observe about using the product, and which questions about learning would need a different kind of test.
 
 ### 22. Student testing footage
 
-**Ali Zahreddine** · 15:46–17:34
+**Ali Zahreddine** · 14:55–16:43
 
 Click Play. Give the participants the floor for the full 1:42. At the end, pause briefly, then advance. If asked about a particular comment, replay the corresponding session and describe what the participant actually said.
 
 ### 23. Questions
 
-**Ali Zahreddine** · 17:34–17:59
+**Ali Zahreddine** · 16:43–17:08
 
 Thank you. We began with a single entry in the AES table. We can now write its input as a polynomial, find its inverse, check it, and see the transformation that produces ED. Scan the QR code or use the link to open the workbench and try another byte. We’re happy to take questions. I can take questions about the student sessions. Hussein can speak to the learning experience, Husein to inversion and verification, and Hassan to the arithmetic engine.
-
-## Backup slides (Q&A only)
-
-### B1. Finding the inverse of 53
-
-**Husein Zahweh**
-
-Backup for questions about Extended Euclid. We want the element that multiplies 53 back to one. Extended Euclid starts with the modulus and the input and keeps dividing, tracking each remainder and a coefficient. Follow the shrinking remainders across the panel. When the remainder reaches one, the coefficient is the inverse: CA. The lab then multiplies CA by 53 and gets one, so the answer checks itself.
-
-### B2. How a calculation reaches the screen
-
-**Hassan Tarhini**
-
-Backup for questions about the architecture. A calculation starts in the workbench. The API checks the request and parses the notation before dispatching it. Some inputs are wider than the selected field; reducing first makes their field meaning explicit. The engine then performs one of six operations: add, subtract, reduce, multiply, invert, or divide. The response includes the answer and the requested trace. One learner can inspect a single transition, another can scan the whole table, and both are looking at the same computation. Inverse and division also return a multiplication check. Husein will show what that check actually proves.
