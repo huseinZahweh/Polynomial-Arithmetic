@@ -1272,7 +1272,7 @@
       "actions": [
         {
           "type": "navigate",
-          "label": "Open the Powers of g clock",
+          "label": "Open the multiplication clock",
           "view": "visual"
         }
       ],
@@ -1767,7 +1767,7 @@
       "actions": [
         {
           "type": "navigate",
-          "label": "See the Powers of g clock",
+          "label": "See the multiplication clock",
           "view": "visual"
         }
       ],
