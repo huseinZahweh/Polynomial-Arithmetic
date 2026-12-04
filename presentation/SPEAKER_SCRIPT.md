@@ -10,7 +10,7 @@ Every slide shows its number in the bottom right corner. On the Contents slide, 
 
 | Slides | Presenter | Topic | Time on stage |
 |---|---|---|---:|
-| 1–7 | Hasan Tarhini | Opening, team, contents, platform overview, polynomial arithmetic and the Calculator | 3:40 |
+| 1–7 | Hassan Tarhini | Opening, team, contents, platform overview, polynomial arithmetic and the Calculator | 3:40 |
 | 8–11 | Husein Zahweh | AES S-box, cryptographic applications, Modulus explorer and the Lab Guide | 2:50 |
 | 12–18 | Hussein Abbas | Lessons, Visual lab, Field Quest games and the product demo, including the 4:47 film | 7:56 |
 | 19–22 | Ali Zahreddine | Student testing, including the 1:42 film, closing and Q&A | 3:33 |
@@ -19,43 +19,43 @@ Every slide shows its number in the bottom right corner. On the Contents slide, 
 
 ### 1. Finite Field Lab
 
-**Hasan Tarhini** · 0:00–0:30
+**Hassan Tarhini** · 0:00–0:30
 
 Imagine looking up one byte in the AES substitution table. The input is hexadecimal fifty-three. Find row five, then column three. There it is: ED. A table gives us the answer immediately. But if someone changes the input, or asks us to justify that entry, what would we actually do? That question is why we built Finite Field Lab. Keep these two bytes in mind. By the time we return to this table, we’ll be able to explain exactly what happened between them.
 
 ### 2. The team
 
-**Hasan Tarhini** · 0:30–0:45
+**Hassan Tarhini** · 0:30–0:45
 
-We are four EECE 455 students. I’m Hasan, and I’ll open with the platform and its arithmetic. Husein the S-box, the applications and the Lab Guide, Hussein Abbas the learning experience and our demo, and Ali closes with student testing.
+We are four EECE 455 students. I’m Hassan, and I’ll open with the platform and its arithmetic. Husein the S-box, the applications and the Lab Guide, Hussein Abbas the learning experience and our demo, and Ali closes with student testing.
 
 ### 3. Contents
 
-**Hasan Tarhini** · 0:45–1:05
+**Hassan Tarhini** · 0:45–1:05
 
 Here is our route. I’ll start with the platform itself and the arithmetic underneath it, ending in the Calculator. Husein covers the AES S-box, the cryptographic applications and our Lab Guide. Hussein Abbas shows the learning experience and our demo, and Ali closes with what happened when students tried the lab. Slide numbers are in the bottom right corner, so you can point us back to any slide during questions.
 
 ### 4. One platform, seven workspaces
 
-**Hasan Tarhini** · 1:05–1:45
+**Hassan Tarhini** · 1:05–1:45
 
 Before the mathematics, here is what we built. Finite Field Lab is one web platform with seven workspaces. A new learner starts on Home and follows seven guided lessons. The Calculator does the real arithmetic, from a four-element field up to 571 bits, and shows every step. The Visual lab turns the same operations into pictures, and Field Quest has three games. The Modulus explorer checks whether a polynomial can define a field, and Applications runs real cryptography on our engine. From any page, the Lab Guide answers questions about the platform. All of it sits on one Python engine. Let’s look at what that engine does.
 
 ### 5. Reading a byte as a polynomial
 
-**Hasan Tarhini** · 1:45–2:15
+**Hassan Tarhini** · 1:45–2:15
 
 Read the top row from left to right. Each position is the coefficient of one power of x. A one keeps that term, a zero drops it. So hexadecimal 53 and x to the sixth plus x to the fourth plus x plus one are two ways of writing one element. That is why hex, binary and polynomial input can share one parser, and the same encoding scales to the 163-bit field in the brief.
 
 ### 6. Multiplication chooses partial products
 
-**Hasan Tarhini** · 2:15–2:55
+**Hassan Tarhini** · 2:15–2:55
 
 To multiply 57 by 83, write out 57 times x, x squared, and so on. 83 has ones at positions zero, one and seven, so we XOR those three entries and get C1. Each entry is the previous one shifted left. When a shift leaves a ninth bit, as with AE, the engine XORs in the AES modulus 11B, which gives 47. Let me show you where a student sees this happen.
 
 ### 7. The Calculator shows every step
 
-**Hasan Tarhini** · 2:55–3:40
+**Hassan Tarhini** · 2:55–3:40
 
 This is where that arithmetic happens. Here is the same 57 times 83, in step view. Step three is the interesting one: the shift overflows x to the eighth, so the engine XORs in the modulus, and the panel marks that step in orange. You can play the steps as an animation, jump to the first changed bit, or switch to the full grid or the classic textbook table. Inputs can be hex, binary or a polynomial and are checked as you type. On the right is a 163-bit product, the field the brief asked for, with the same views. Any result can be copied, exported or shared as a link. Husein will now show where this arithmetic is used, starting with the AES S-box.
 
@@ -147,7 +147,7 @@ These sessions gave us examples of students using the lab. We didn’t collect a
 
 **Ali Zahreddine** · 17:34–17:59
 
-Thank you. We began with a single entry in the AES table. We can now write its input as a polynomial, find its inverse, check it, and see the transformation that produces ED. Scan the QR code or use the link to open the workbench and try another byte. We’re happy to take questions. I can take questions about the student sessions. Hussein can speak to the learning experience, Husein to inversion and verification, and Hasan to the arithmetic engine.
+Thank you. We began with a single entry in the AES table. We can now write its input as a polynomial, find its inverse, check it, and see the transformation that produces ED. Scan the QR code or use the link to open the workbench and try another byte. We’re happy to take questions. I can take questions about the student sessions. Hussein can speak to the learning experience, Husein to inversion and verification, and Hassan to the arithmetic engine.
 
 ## Backup slides (Q&A only)
 
@@ -165,7 +165,7 @@ Backup for questions about correctness. How do we know these numbers are right? 
 
 ### B3. How a calculation reaches the screen
 
-**Hasan Tarhini**
+**Hassan Tarhini**
 
 Backup for questions about the architecture. A calculation starts in the workbench. The API checks the request and parses the notation before dispatching it. Some inputs are wider than the selected field; reducing first makes their field meaning explicit. The engine then performs one of six operations: add, subtract, reduce, multiply, invert, or divide. The response includes the answer and the requested trace. One learner can inspect a single transition, another can scan the whole table, and both are looking at the same computation. Inverse and division also return a multiplication check. Husein will show what that check actually proves.
 
