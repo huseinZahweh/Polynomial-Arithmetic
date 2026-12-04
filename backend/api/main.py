@@ -5,7 +5,7 @@ Original Authors
 * Hassan Tarhini — Milestone 2 (Core 6-endpoint FastAPI backend & CORS setup).
 * Ali Zahreddine — Milestone 4 & Integration (Exploration router mount and
   ``/workbench/`` static frontend hosting).
-* Husein Zahweh — Milestone 6 (Applications: XTS-AES & Binary ECC routes).
+* Husein Zahweh — Milestone 3 (Applications: XTS-AES & Binary ECC routes).
 
 Endpoints Served
 ----------------

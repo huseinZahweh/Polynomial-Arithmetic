@@ -1,7 +1,7 @@
 /**
  * @fileoverview Self-contained 7-lesson GF(2^m) visual curriculum for the Finite Field Lab.
  *
- * Original Author: Ali Zahreddine - Milestone 6 (Waves 1-4).
+ * Original Author: Ali Zahreddine - Refinements (Waves 1-4).
  *
  * Grounded directly in:
  *   - William Stallings, Cryptography and Network Security, Chapter 4 (Finite Fields:

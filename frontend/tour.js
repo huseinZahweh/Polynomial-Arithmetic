@@ -2,7 +2,7 @@
  * @fileoverview Interactive per-view spotlight walkthroughs for the Finite Field Lab
  * with true HTML `<sup>`/`<sub>` math typography in tooltips.
  *
- * Original Author: Ali Zahreddine - Milestone 4, Integration & Milestone 6 (Waves 1-4).
+ * Original Author: Ali Zahreddine - Milestone 4, Integration & Refinements (Waves 1-4).
  *
  * Walkthroughs follow visible controls in page order.
  */

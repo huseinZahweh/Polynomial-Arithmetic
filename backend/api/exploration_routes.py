@@ -3,7 +3,7 @@
 Original Authors
 ----------------
 * Ali Zahreddine — Milestone 4 & Integration (Modulus Explorer & Multiplication Comparison).
-* Husein Zahweh — Milestone 6 (Applications: XTS-AES GF(2^128), Binary ECC NIST B-163, & GCM/GHASH GF(2^128)).
+* Husein Zahweh — Milestone 3 (Applications: XTS-AES GF(2^128), Binary ECC NIST B-163, & GCM/GHASH GF(2^128)).
 
 Purpose & Course References
 ---------------------------

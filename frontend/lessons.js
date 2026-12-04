@@ -5,7 +5,7 @@
  * aligned XOR columns, shift registers, interactive sandboxes, and self-check quizzes),
  * and linear `Previous section` / `Next section` footer navigation across the full curriculum.
  *
- * Original Author: Ali Zahreddine - Milestone 6 (Waves 1-4).
+ * Original Author: Ali Zahreddine - Refinements (Waves 1-4).
  */
 
 import { LESSONS } from "./lesson-data.js";

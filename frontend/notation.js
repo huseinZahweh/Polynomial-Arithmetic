@@ -3,7 +3,7 @@
  * input formatting, safe math typography (`<sup>`/`<sub>`), gliding navigation indicator,
  * top-center floating error alert, Full-Value Inspector popup, and step derivation popup.
  *
- * Original Author: Ali Zahreddine - Milestone 4, Integration & Milestone 6 (Waves 1-4).
+ * Original Author: Ali Zahreddine - Milestone 4, Integration & Refinements (Waves 1-4).
  *
  * Uses JavaScript arbitrary-precision `BigInt` so live input validation, base
  * conversion, polynomial preview, bit-builder toggling, and interactive step derivations

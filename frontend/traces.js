@@ -5,7 +5,7 @@
  * cells, and step-specific BigInt derivation popups for Extended Euclid (`Q`, `T1`, `T2`, `T3`)
  * and Shift-and-XOR (`<< 1` / `⊕ m(x)`).
  *
- * Original Author: Ali Zahreddine - Milestone 4, Integration & Milestone 6 (Waves 1-4).
+ * Original Author: Ali Zahreddine - Milestone 4, Integration & Refinements (Waves 1-4).
  *
  * Renders all course-aligned visualizers plus generic exploration tables across three layout modes:
  *   - `Step view` (default across ALL 13 fields `m in {2..8, 163..571}`): single card on Step 0,

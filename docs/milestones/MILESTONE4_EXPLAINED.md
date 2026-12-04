@@ -1,7 +1,7 @@
-# Milestones 4 & 5 — Educational Web Workbench, Explorations & End-to-End Integration
+# Milestone 4 — Educational Web Workbench, Explorations & End-to-End Integration
 
 **Project:** EECE 455 — Project-3: Polynomial Arithmetic in $GF(2^m)$  
-**Assigned Owner:** Ali Zahreddine (Milestone 4 GUI & Bonus Explorations; Milestone 5 End-to-End Integration with the full team)  
+**Assigned Owner:** Ali Zahreddine (GUI, Bonus Explorations, and End-to-End Integration with the full team)  
 **Unified Code Locations:** [frontend/](../../frontend/index.html), [backend/engine/explorations.py](../../backend/engine/explorations.py), [backend/api/exploration_routes.py](../../backend/api/exploration_routes.py), [backend/api/main.py](../../backend/api/main.py), [run.py](../../run.py), and [tests/e2e/test_workbench_e2e.py](../../tests/e2e/test_workbench_e2e.py)  
 **Textbook References:** William Stallings, *Cryptography and Network Security*, **Chapter 4** (Finite Fields), **Chapter 5** (AES $GF(2^8)$ arithmetic), **Chapter 6** (XTS-AES over $GF(2^{128})$), **Chapter 10** (Binary ECC over $GF(2^{163}) \dots GF(2^{571})$), and **Chapter 12** (GCM / GHASH over $GF(2^{128})$).
 
@@ -52,7 +52,7 @@ Built in [backend/engine/explorations.py](../../backend/engine/explorations.py),
 1. **Modulus Explorer (`#modulus` / `POST /api/explorations/modulus`):**
    * Checks irreducibility of any binary polynomial of degree $2 \le d \le 571$ by computing Frobenius GCD checkpoints $\gcd(f(x), x^{2^i} + x)$ for $1 \le i \le \lfloor d / 2 \rfloor$.
    * When $f(x)$ is reducible, extracts and verifies two nonzero factors $a(x), b(x)$ whose product equals $f(x)$ (remainder $0$). When all irreducible factors have equal degree so the first nontrivial GCD equals $f(x)$ itself, splits $f(x)$ via Berlekamp's $GF(2)$ linear kernel (**bonus mathematical extension beyond Stallings Chapter 4**).
-2. **Applications (`#applications` — upgraded in Milestone 6 from the initial byte-level walkthrough to full multi-standard $GF(2^m)$ demos):**
+2. **Applications (`#applications` — later upgraded from the initial byte-level walkthrough to full multi-standard $GF(2^m)$ demos):**
    * **XTS-AES $GF(2^{128})$ Tweak Multiplier (`POST /api/explorations/xts-tweak`):** Demonstrates IEEE 1619-2007 / Stallings Chapter 6 sector tweak shifts modulo $x^{128} + x^7 + x^2 + x + 1$ (`XOR 0x87` on $b_{127} = 1$).
    * **Polynomial / Binary ECC ($E_{2^m}(a,b)$) Explorer (`POST /api/explorations/binary-ecc`):** Demonstrates Stallings Chapter 10 & NIST FIPS 186-4 / SEC 2 point doubling ($R = 2P$), point addition ($R = P + Q$) in classroom slide notation (`Xp`, `Yp`, `s`, `Xr`, `Yr`), curve membership verification, and ECDH key exchange on both Teaching Curve $GF(2^4)$ and official **NIST B-163** ($GF(2^{163})$).
    * **GCM · GHASH ($GF(2^{128})$) Authenticator (`POST /api/explorations/gcm-ghash`):** Demonstrates NIST SP 800-38D / Stallings Chapter 12 authenticated encryption hashing $Y_i = (Y_{i-1} \oplus X_i) \cdot H \pmod{x^{128} + x^7 + x^2 + x + 1}$ across $1$–$8$ 128-bit blocks using canonical XOR and Shift-and-XOR multiplication, with `Save key` and `Share key`.
@@ -64,9 +64,9 @@ Built in [backend/engine/explorations.py](../../backend/engine/explorations.py),
 
 ---
 
-## 3. Milestone 5 End-to-End Integration & Verification
+## 3. End-to-End Integration & Verification
 
-During Milestone 5 unification, the four parallel tracks were consolidated into a single Python package (`backend/engine/` + `backend/api/`), single frontend (`frontend/`), single data folder (`data/`), single launcher (`run.py`), and unified `pytest` suite (`tests/`):
+During integration, the four parallel tracks were consolidated into a single Python package (`backend/engine/` + `backend/api/`), single frontend (`frontend/`), single data folder (`data/`), single launcher (`run.py`), and unified `pytest` suite (`tests/`):
 
 * **Zero `_reference/` stand-ins:** Every operation and exploration invokes the single canonical engine implementation directly.
 * **8-Row Verification Matrix:** Automated across both Hex and Binary inputs in [tests/api/test_integration_matrix.py](../../tests/api/test_integration_matrix.py).

@@ -103,7 +103,7 @@ Offline Lab Guide engine:
 ### `backend/engine/assistant_ai.py` — Hassan Tarhini
 Optional OpenAI answers for every non-exact platform question. `ai_available()` requires `OPENAI_API_KEY` and `LAB_GUIDE_AI != off`; no other provider is used. `looks_like_injection()` refuses obvious prompt-injection and secret-extraction attempts locally. `ask()` sends a fixed system prompt (scope, security rules, the field registry and the whole knowledge base as the platform reference) plus one user message where the page context, recent conversation and question are wrapped as labelled untrusted data. It calls the Chat Completions API (`OPENAI_MODEL`, default `gpt-5-mini`, with `gpt-4.1-mini` as a fallback if the model name is rejected) with a strict JSON schema `{in_scope, answer}`, a 30 s timeout and sliding-window rate limits. It returns `AIReply(in_scope, text)`: out-of-scope replies are replaced by a fixed server message, and answers that leak key-like strings or the hidden instructions are blocked. Any error returns `None`, so the offline reply stands.
 
-### `backend/engine/explorations.py` — Ali Zahreddine (Milestone 4 & Integration) & Husein Zahweh (Milestone 6 Applications)
+### `backend/engine/explorations.py` — Ali Zahreddine (Milestone 4 & Integration) & Husein Zahweh (Milestone 3 Applications)
 Pure-Python exploration and cryptographic application engines:
 * **`_poly_gcd(a, b)` & `_split_square_free(polynomial)`:** Euclidean GCD over $GF(2)[x]$ plus Berlekamp $Q - I$ column elimination (**bonus mathematical extension beyond Stallings Ch. 4**) to split equal-degree square-free products.
 * **`explore_modulus(polynomial)`:** Checks irreducibility for degrees $2 \le d \le 571$ via $\gcd(f, x^{2^i} + x)$ and extracts two nonzero factor witnesses when reducible.
@@ -126,7 +126,7 @@ Defines Pydantic v2 enums (`Operation` with aliases `sub`/`mod`/`mul`/`inv`/`div
 * **`build_field_info` / `field_info` / `element_model`:** Converts engine objects into Pydantic response models.
 * **`_reduce` / `_parse_operand` / `_dispatch` / `calculate(req)`:** Orchestrates strict input parsing (4096-bit cap), initial reduction hex formatting, engine dispatch across all 6 operations, `perf_counter()` timing, live verification badges, and `v1` share-token generation.
 
-### `backend/api/exploration_routes.py` — Ali Zahreddine (Milestone 4 & Integration) & Husein Zahweh (Milestone 6 Applications)
+### `backend/api/exploration_routes.py` — Ali Zahreddine (Milestone 4 & Integration) & Husein Zahweh (Milestone 3 Applications)
 Defines Pydantic request models (`ModulusRequest`, `SBoxRequest`, `XTSTweakRequest`, `BinaryECCRequest`, `GCMGHashRequest`, `MultiplicationRequest`), strict input validation helper `_parse_input` (HTTP 400 on error), and the seven `/api/explorations/*` FastAPI endpoints delegating to `backend.engine.explorations`.
 
 ### `backend/api/assistant_routes.py` — Hassan Tarhini
@@ -139,7 +139,7 @@ Creates the single FastAPI `app`, configures CORS, exposes meta routes (`GET /`,
 
 ## 4. Educational Web Workbench (`frontend/`)
 
-Authored by **Ali Zahreddine (Milestones 4 & 5)** with **Milestone 6** refinements by **Husein Zahweh**:
+Authored by **Ali Zahreddine (Milestone 4)** with refinements by **Husein Zahweh**:
 
 ### `frontend/index.html`, `frontend/lab.css`, `frontend/theme.css`, `frontend/theme.js` & `frontend/gf2m-badge.png`
 * **Custom Brand Emblem & Favicon (`frontend/gf2m-badge.png`):** Crisp $GF(2^m)$ logo asset served under `/workbench/gf2m-badge.png`, rendered inside the header `.brand-badge` rounded crest and wired as `<link rel="icon">`, paired with the header subtitle **`GF(2ᵐ) Polynomial Arithmetic · EECE 455`** (`<sup>m</sup>`).

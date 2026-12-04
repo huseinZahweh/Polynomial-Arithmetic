@@ -1,7 +1,7 @@
 /**
  * @fileoverview Main controller for the Finite Field Lab educational calculator workbench.
  *
- * Original Author: Ali Zahreddine - Milestone 4, Integration & Milestone 6 (Waves 1-4).
+ * Original Author: Ali Zahreddine - Milestone 4, Integration & Refinements (Waves 1-4).
  *
  * Orchestrates all six core REST endpoints (`/api/fields`, `/api/calculate`,
  * `/api/random-polynomials`, `/api/parse-polynomials`, `/api/export-calculation`,

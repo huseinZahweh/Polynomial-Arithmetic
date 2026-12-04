@@ -5,7 +5,7 @@
  * JSON Export/Import, GHASH key save/share, Full-Value Inspector popups on 163-bit ECC
  * coordinates, legacy `#aes` redirect, and top-center error alerts.
  *
- * Original Author: Ali Zahreddine - Milestone 4, Integration & Milestone 6 (Waves 1-4).
+ * Original Author: Ali Zahreddine - Milestone 4, Integration & Refinements (Waves 1-4).
  *
  * Connects the frontend exploration views to `/api/explorations/*`:
  *   - `#modulus`:      Binary polynomial irreducibility checker & factor witnesses (Stallings Ch. 4

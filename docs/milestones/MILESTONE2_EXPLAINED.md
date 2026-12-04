@@ -14,7 +14,7 @@ Milestone 2 provides two pillars of the application:
 1. **The Shift-and-XOR Multiplication Engine (`backend/engine/multiply.py`):** Computes $c(x) = a(x) \times b(x) \bmod m(x)$ in both a fast untraced path (`multiply`) and a structured educational path (`multiply_traced`) driving Tables 1 and 2 in the web workbench.
 2. **The Core FastAPI Backend (`backend/api/`):** Exposes the six primary REST endpoints (`/api/fields`, `/api/calculate`, `/api/random-polynomials`, `/api/parse-polynomials`, `/api/export-calculation`, `/api/tutorial`), Pydantic v2 schemas, CORS middleware, timing/complexity metrics, HTTP `400` validation errors, and interactive OpenAPI documentation at `/docs`.
 
-During Milestone 5 unification, the temporary standalone `_reference/` shims and `providers.py` bridge were retired so `backend/api/services.py` and `backend/api/main.py` import directly from the canonical `backend.engine` modules.
+During the integration stage, the temporary standalone `_reference/` shims and `providers.py` bridge were retired so `backend/api/services.py` and `backend/api/main.py` import directly from the canonical `backend.engine` modules.
 
 ---
 
